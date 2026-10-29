@@ -323,6 +323,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val WORKSPACE_ITEMS_LABEL_HIDDEN = backedUpItem("pref_workspace_items_label_hidden", false)
 
+        const val KEY_BLUR_INTENSITY: String = "pref_blur_intensity"
+
+        @JvmField
+        val BLUR_INTENSITY = backedUpItem(KEY_BLUR_INTENSITY, 100)
+
         @JvmField
         val EXPANDED_POPUP_MENU_SECTION =
             backedUpItem("pref_expanded_popup_menu", ExpandedSection.SYSTEM)

@@ -708,4 +708,9 @@
     <string name="folder_creator_add" translatable="false">Add</string>
     <string name="folder_creator_cancel" translatable="false">Cancel</string>
 
+    <!-- Visuals and blur customization -->
+    <string name="interface_customization_title">Visuals &amp; interface</string>
+    <string name="blur_intensity_title">Background blur intensity</string>
+    <string name="blur_intensity_summary">Adjust blur level on app drawer and recents (0% disables blur)</string>
+
 </resources>

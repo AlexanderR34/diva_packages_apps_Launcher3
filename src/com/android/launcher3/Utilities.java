@@ -942,4 +942,15 @@ public final class Utilities {
         return reduceWorkspaceBlurUsage() && context.getResources().getBoolean(
                 R.bool.reduce_workspace_blur_usage);
     }
+
+    /**
+     * Returns the user configured background blur intensity (0 to 100 percent).
+     */
+    public static int getBlurIntensity(Context context) {
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.BLUR_INTENSITY);
+        } catch (Exception e) {
+            return 100;
+        }
+    }
 }

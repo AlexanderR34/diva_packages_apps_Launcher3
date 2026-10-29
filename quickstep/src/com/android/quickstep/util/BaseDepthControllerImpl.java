@@ -19,6 +19,7 @@ import static android.os.Trace.TRACE_TAG_APP;
 
 import android.app.WallpaperManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.gui.EarlyWakeupInfo;
 import android.os.Binder;
 import android.os.IBinder;
@@ -32,6 +33,8 @@ import androidx.annotation.Nullable;
 
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.Flags;
+import com.android.launcher3.LauncherPrefChangeListener;
+import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.anim.AnimatedFloat;
@@ -165,6 +168,16 @@ public class BaseDepthControllerImpl<
             applyDepthAndBlur();
             return null;
         }));
+
+        LauncherPrefChangeListener blurIntensityListener = key -> {
+            if (LauncherPrefs.KEY_BLUR_INTENSITY.equals(key)) {
+                applyDepthAndBlur(null, true, false);
+            }
+        };
+        LauncherPrefs.get(container.asContext()).addListener(
+                blurIntensityListener, LauncherPrefs.BLUR_INTENSITY);
+        mContainer.closeOnDestroy(() -> LauncherPrefs.get(container.asContext()).removeListener(
+                blurIntensityListener, LauncherPrefs.BLUR_INTENSITY));
     }
 
     @Override
@@ -257,7 +270,9 @@ public class BaseDepthControllerImpl<
         SurfaceControl blurSurface = mBlurSurface != null ? mBlurSurface : mBaseSurface;
 
         int previousBlur = mCurrentBlur;
-        int newBlur = shouldBlur() ? (int) (blurAmount * mMaxBlurRadius) : 0;
+        int blurIntensity = Utilities.getBlurIntensity(mContainer.asContext());
+        float blurScale = blurIntensity / 100f;
+        int newBlur = (shouldBlur() && blurIntensity > 0) ? (int) (blurAmount * mMaxBlurRadius * blurScale) : 0;
         int delta = Math.abs(newBlur - previousBlur);
         if (skipSimilarBlur && delta < Utilities.dpToPx(1) && newBlur != 0 && previousBlur != 0
                 && blurAmount != 1f) {

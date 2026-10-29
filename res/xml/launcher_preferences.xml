@@ -37,4 +37,21 @@
         launcher:logIdOn="613"
         launcher:logIdOff="614" />
 
+    <PreferenceCategory
+        android:key="pref_category_visuals"
+        android:title="@string/interface_customization_title">
+
+        <SeekBarPreference
+            android:key="pref_blur_intensity"
+            android:title="@string/blur_intensity_title"
+            android:summary="@string/blur_intensity_summary"
+            android:defaultValue="100"
+            android:max="100"
+            android:min="0"
+            launcher:min="0"
+            launcher:showSeekBarValue="true"
+            launcher:updatesContinuously="true" />
+
+    </PreferenceCategory>
+
 </androidx.preference.PreferenceScreen>
