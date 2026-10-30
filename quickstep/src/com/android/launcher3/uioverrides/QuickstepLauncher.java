@@ -125,6 +125,7 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.GestureNavContract;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.Launcher;
+import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.QuickstepAccessibilityDelegate;
@@ -309,7 +310,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     private void setupBlurState() {
         ListenableRef<Boolean> blurState = WindowBlurState.getInstance(this);
-        boolean blurEnabled = blurState.getValue();
+        boolean blurEnabled = blurState.getValue() || Utilities.getBlurIntensity(this) > 0;
 
         // Recreate launcher if the blur enabled state changes
         closeOnDestroy(blurState.forEach(getUiExecutor(), v -> {
@@ -326,10 +327,21 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     }
 
     @Override
+    protected com.android.systemui.plugins.shared.LauncherOverlayManager getDefaultOverlay() {
+        if (Utilities.isGoogleDiscoverEnabled(this)) {
+            DiscoverOverlay overlay = new DiscoverOverlay(this);
+            setLauncherOverlay(overlay);
+            return overlay;
+        }
+        return super.getDefaultOverlay();
+    }
+
+    @Override
     protected void setupViews() {
         getAppWidgetHolder().setOnViewCreationCallback(new QuickstepInteractionHandler(this));
         setupBlurState();
         super.setupViews();
+        LauncherPrefs.get(this).addListener(key -> recreateOverlay(), LauncherPrefs.ENABLE_MINUS_ONE);
         SurfaceTransactionApplier surfaceTransactionApplier = new SurfaceTransactionApplier(
                 getRootView());
         mDepthController.setSurfaceTransactionApplier(surfaceTransactionApplier);

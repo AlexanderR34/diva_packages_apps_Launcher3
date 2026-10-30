@@ -43,6 +43,9 @@ import android.graphics.Path;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.os.Build;
 import android.os.Build.VERSION_CODES;
 import android.os.DeadObjectException;
@@ -951,6 +954,95 @@ public final class Utilities {
             return LauncherPrefs.get(context).get(LauncherPrefs.BLUR_INTENSITY);
         } catch (Exception e) {
             return 100;
+        }
+    }
+
+    /**
+     * Checks if double tap on empty workspace to sleep is enabled.
+     */
+    public static boolean isDoubleTapToSleepEnabled(Context context) {
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.DOUBLE_TAP_TO_SLEEP);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /**
+     * Puts the device to sleep when double tapping empty space.
+     */
+    public static void sleepDevice(Context context) {
+        try {
+            PowerManager pm = context.getSystemService(PowerManager.class);
+            if (pm != null) {
+                pm.goToSleep(SystemClock.uptimeMillis());
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private static int sRecentsStyle = 0;
+
+    /**
+     * Returns the user configured recents overview style (0=default, 1=grid, 2=stack, 3=list, 4=oneui).
+     */
+    public static int getRecentsStyle(Context context) {
+        if (context != null) {
+            try {
+                String val = LauncherPrefs.get(context).get(LauncherPrefs.RECENTS_STYLE);
+                sRecentsStyle = Integer.parseInt(val);
+            } catch (Exception ignored) {}
+        }
+        return sRecentsStyle;
+    }
+
+    public static int getRecentsStyle() {
+        return sRecentsStyle;
+    }
+
+    /**
+     * Checks if drawer AMOLED black background is enabled.
+     */
+    public static boolean isDrawerAmoledBlack(Context context) {
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.DRAWER_AMOLED_BLACK);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Checks if hotseat app predictions (with colored ring outline) are enabled.
+     */
+    public static boolean isHotseatPredictionsEnabled(Context context) {
+        if (context == null) return true;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.HOTSEAT_PREDICTIONS);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /**
+     * Checks if all apps drawer app predictions are enabled.
+     */
+    public static boolean isAllAppsPredictionsEnabled(Context context) {
+        if (context == null) return true;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.ALL_APPS_PREDICTIONS);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /**
+     * Checks if Google Discover (-1 screen swipe) is enabled.
+     */
+    public static boolean isGoogleDiscoverEnabled(Context context) {
+        if (context == null) return true;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.ENABLE_MINUS_ONE);
+        } catch (Exception e) {
+            return true;
         }
     }
 }

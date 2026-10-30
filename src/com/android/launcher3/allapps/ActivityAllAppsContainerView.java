@@ -829,6 +829,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     int getBackgroundColor() {
+        if (Utilities.isDrawerAmoledBlack(getContext()) && Utilities.isDarkTheme(getContext())) {
+            return 0xFF000000;
+        }
         return isBackgroundBlurEnabled()
                 ? mBottomSheetBackgroundColorOverBlur
                 : mBottomSheetBackgroundColorBlurFallback;

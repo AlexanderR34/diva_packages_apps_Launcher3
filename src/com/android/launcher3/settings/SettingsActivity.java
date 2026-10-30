@@ -178,20 +178,7 @@ public class SettingsActivity extends FragmentActivity
 
         @Override
         public void onCreate(@Nullable Bundle savedInstanceState) {
-            if (BuildConfig.IS_DEBUG_DEVICE) {
-                // Query DEVELOPMENT_SETTINGS_ENABLED and recreate activity if such setting
-                // has changed.
-                Uri devUri = Settings.Global.getUriFor(DEVELOPMENT_SETTINGS_ENABLED);
-                SettingsCache settingsCache = SettingsCache.INSTANCE.get(getContext());
-                mDeveloperOptionsEnabled = settingsCache.getValue(devUri);
-                mSettingCacheSafeCloseable = settingsCache.getListenableRef(devUri).forEach(
-                        MAIN_EXECUTOR, (v) -> {
-                            if (v != mDeveloperOptionsEnabled) {
-                                tryRecreateActivity();
-                            }
-                            return null;
-                        });
-            }
+            mDeveloperOptionsEnabled = true;
             super.onCreate(savedInstanceState);
         }
 

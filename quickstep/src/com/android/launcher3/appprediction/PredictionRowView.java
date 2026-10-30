@@ -75,6 +75,14 @@ public class PredictionRowView<T extends Context & ActivityContext>
 
     private boolean mPredictionUiUpdatePaused = false;
 
+    private final com.android.launcher3.LauncherPrefChangeListener mPrefListener =
+            key -> {
+                updateVisibility();
+                if (mParent != null) {
+                    mParent.onHeightUpdated();
+                }
+            };
+
     public PredictionRowView(@NonNull Context context) {
         this(context, null);
     }
@@ -106,12 +114,16 @@ public class PredictionRowView<T extends Context & ActivityContext>
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         mActivityContext.addOnDeviceProfileChangeListener(this);
+        com.android.launcher3.LauncherPrefs.get(getContext())
+                .addListener(mPrefListener, com.android.launcher3.LauncherPrefs.ALL_APPS_PREDICTIONS);
     }
 
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         mActivityContext.removeOnDeviceProfileChangeListener(this);
+        com.android.launcher3.LauncherPrefs.get(getContext())
+                .removeListener(mPrefListener, com.android.launcher3.LauncherPrefs.ALL_APPS_PREDICTIONS);
     }
 
     public void setup(FloatingHeaderView parent, FloatingHeaderRow[] rows, boolean tabsHidden) {
@@ -119,8 +131,9 @@ public class PredictionRowView<T extends Context & ActivityContext>
     }
 
     private void updateVisibility() {
-        setVisibility(mPredictionsEnabled ? VISIBLE : GONE);
-        if (mPredictionsEnabled) {
+        boolean visible = mPredictionsEnabled && Utilities.isAllAppsPredictionsEnabled(getContext());
+        setVisibility(visible ? VISIBLE : GONE);
+        if (visible) {
             mActivityContext.getActivityComponent().getAppsStore().registerIconContainer(this);
         } else {
             mActivityContext.getActivityComponent().getAppsStore().unregisterIconContainer(this);
@@ -162,12 +175,12 @@ public class PredictionRowView<T extends Context & ActivityContext>
 
     @Override
     public boolean hasVisibleContent() {
-        return mPredictionsEnabled;
+        return mPredictionsEnabled && Utilities.isAllAppsPredictionsEnabled(getContext());
     }
 
     @Override
     public boolean isVisible() {
-        return getVisibility() == VISIBLE;
+        return getVisibility() == VISIBLE && Utilities.isAllAppsPredictionsEnabled(getContext());
     }
 
     /**

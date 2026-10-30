@@ -30,6 +30,7 @@ import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.LauncherUiState;
 import com.android.launcher3.R;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.display.DisplayController;
 import com.android.launcher3.statehandlers.DepthController;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
@@ -174,6 +175,10 @@ public class OverviewState extends LauncherState {
 
     @Override
     public boolean displayOverviewTasksAsGrid(DeviceProfile deviceProfile) {
+        int recentsStyle = Utilities.getRecentsStyle();
+        if (recentsStyle == 1) {
+            return true;
+        }
         return deviceProfile.getDeviceProperties().isLargeScreen();
     }
 

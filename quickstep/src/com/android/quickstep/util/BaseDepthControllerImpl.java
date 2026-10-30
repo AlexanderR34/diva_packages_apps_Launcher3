@@ -263,14 +263,14 @@ public class BaseDepthControllerImpl<
             return;
         }
         mWaitingOnSurfaceValidity = false;
+        int blurIntensity = Utilities.getBlurIntensity(mContainer.asContext());
         boolean hasOpaqueBg = mContainer.getScrimView().isFullyOpaque();
-        boolean isSurfaceOpaque = !mHasContentBehindContainer && hasOpaqueBg && !mPauseBlurs;
+        boolean isSurfaceOpaque = !mHasContentBehindContainer && hasOpaqueBg && !mPauseBlurs && blurIntensity <= 0;
         // Only use depth for blur, not wallpaper zoom amount in case only zoom is applied.
         float blurAmount = mapDepthToBlur(mDepth);
         SurfaceControl blurSurface = mBlurSurface != null ? mBlurSurface : mBaseSurface;
 
         int previousBlur = mCurrentBlur;
-        int blurIntensity = Utilities.getBlurIntensity(mContainer.asContext());
         float blurScale = blurIntensity / 100f;
         int newBlur = (shouldBlur() && blurIntensity > 0) ? (int) (blurAmount * mMaxBlurRadius * blurScale) : 0;
         int delta = Math.abs(newBlur - previousBlur);

@@ -44,6 +44,7 @@ import com.android.launcher3.BoxSelectionHelper;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Launcher;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.Workspace;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.logger.LauncherAtom;
@@ -211,6 +212,15 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
             return;
         }
         maybeShowMenu();
+    }
+
+    @Override
+    public boolean onDoubleTap(MotionEvent e) {
+        if (Utilities.isDoubleTapToSleepEnabled(mLauncher) && canHandleLongPress()) {
+            Utilities.sleepDevice(mLauncher);
+            return true;
+        }
+        return super.onDoubleTap(e);
     }
 
     private void maybeShowMenu() {

@@ -178,7 +178,7 @@
 
     <!-- All Apps -->
     <!-- Search bar text in the apps view. [CHAR_LIMIT=50] -->
-    <string name="all_apps_search_bar_hint">Search apps</string>
+    <string name="all_apps_search_bar_hint">Search web &amp; apps</string>
     <!-- Loading apps text. [CHAR_LIMIT=50] -->
     <string name="all_apps_loading_message">Loading apps&#8230;</string>
     <!-- No-search-results text. [CHAR_LIMIT=50] -->
@@ -712,5 +712,28 @@
     <string name="interface_customization_title">Visuals &amp; interface</string>
     <string name="blur_intensity_title">Background blur intensity</string>
     <string name="blur_intensity_summary">Adjust blur level on app drawer and recents (0% disables blur)</string>
+
+    <string name="double_tap_to_sleep_title">Double-tap to sleep</string>
+    <string name="double_tap_to_sleep_summary">Double-tap on empty space of the home screen to turn off the screen</string>
+
+    <string name="workspace_hide_labels_title">Hide labels on home screen</string>
+    <string name="workspace_hide_labels_summary">Do not display text under app icons on desktop</string>
+
+    <string name="drawer_amoled_black_title">AMOLED pure black drawer</string>
+    <string name="drawer_amoled_black_summary">Use pure pitch black background for app drawer in dark theme</string>
+
+    <string name="recents_style_title">Recent apps window style</string>
+    <string name="recents_style_summary">Choose window layout for multitasking overview</string>
+
+    <!-- App Suggestions -->
+    <string name="pref_category_suggestions_title">App suggestions</string>
+    <string name="hotseat_predictions_title">Suggestions on Home screen</string>
+    <string name="hotseat_predictions_summary">Show suggested apps with dynamic color contour in bottom row</string>
+    <string name="all_apps_predictions_title">Suggestions in all apps list</string>
+    <string name="all_apps_predictions_summary">Show suggested apps at top of app drawer</string>
+
+    <!-- Google Discover -->
+    <string name="google_feed_title">Google Discover</string>
+    <string name="google_feed_summary">Swipe right from home screen to show Google Discover feed</string>
 
 </resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="recents_style_entries">
+        <item>AOSP Classic (Horizontal)</item>
+        <item>Vertical Grid (MIUI)</item>
+        <item>Stacked Cards (iOS)</item>
+        <item>Compact List (Slim)</item>
+        <item>Centered Carousel (One UI)</item>
+    </string-array>
+
+    <string-array name="recents_style_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+    </string-array>
+</resources>
+

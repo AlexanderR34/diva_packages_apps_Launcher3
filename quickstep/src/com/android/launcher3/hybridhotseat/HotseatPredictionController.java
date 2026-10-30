@@ -82,6 +82,9 @@ public class HotseatPredictionController implements
         mHotseat = launcher.getHotseat();
         mLauncher.getDragController().addDragListener(mHotseatOrganizer);
         mLauncher.modelCallbacks.setHybridHotseatOrganizer(mHotseatOrganizer);
+        LauncherPrefs.get(launcher).addListener(key -> {
+            mHotseatOrganizer.fillGapsWithPrediction(true);
+        }, LauncherPrefs.HOTSEAT_PREDICTIONS);
     }
 
     private boolean onPredictedItemLongClicked(View v) {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="recents_style_entries">
+        <item>Horizontal clásico (AOSP)</item>
+        <item>Rejilla vertical (MIUI / 2 columnas)</item>
+        <item>Tarjetas superpuestas (iOS)</item>
+        <item>Lista compacta (Slim)</item>
+        <item>Carrusel centrado (One UI)</item>
+    </string-array>
+</resources>
+

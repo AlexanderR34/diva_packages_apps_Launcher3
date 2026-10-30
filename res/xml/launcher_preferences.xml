@@ -37,9 +37,58 @@
         launcher:logIdOn="613"
         launcher:logIdOff="614" />
 
+    <SwitchPreference
+        android:key="pref_enable_minus_one"
+        android:title="@string/google_feed_title"
+        android:summary="@string/google_feed_summary"
+        android:defaultValue="true"
+        android:persistent="true" />
+
+    <PreferenceCategory
+        android:key="pref_category_gestures"
+        android:title="Gestos">
+
+        <SwitchPreference
+            android:key="pref_double_tap_to_sleep"
+            android:title="@string/double_tap_to_sleep_title"
+            android:summary="@string/double_tap_to_sleep_summary"
+            android:defaultValue="true"
+            android:persistent="true" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="pref_category_suggestions"
+        android:title="@string/pref_category_suggestions_title">
+
+        <SwitchPreference
+            android:key="pref_hotseat_predictions"
+            android:title="@string/hotseat_predictions_title"
+            android:summary="@string/hotseat_predictions_summary"
+            android:defaultValue="true"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_all_apps_predictions"
+            android:title="@string/all_apps_predictions_title"
+            android:summary="@string/all_apps_predictions_summary"
+            android:defaultValue="true"
+            android:persistent="true" />
+
+    </PreferenceCategory>
+
     <PreferenceCategory
         android:key="pref_category_visuals"
         android:title="@string/interface_customization_title">
+
+        <ListPreference
+            android:key="pref_recents_style"
+            android:title="@string/recents_style_title"
+            android:summary="%s"
+            android:entries="@array/recents_style_entries"
+            android:entryValues="@array/recents_style_values"
+            android:defaultValue="0"
+            android:persistent="true" />
 
         <SeekBarPreference
             android:key="pref_blur_intensity"
@@ -52,6 +101,28 @@
             launcher:showSeekBarValue="true"
             launcher:updatesContinuously="true" />
 
+        <SwitchPreference
+            android:key="pref_workspace_items_label_hidden"
+            android:title="@string/workspace_hide_labels_title"
+            android:summary="@string/workspace_hide_labels_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_drawer_amoled_black"
+            android:title="@string/drawer_amoled_black_title"
+            android:summary="@string/drawer_amoled_black_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
     </PreferenceCategory>
+
+    <PreferenceScreen
+        android:key="pref_developer_options"
+        android:title="@string/developer_options_title">
+        <com.android.launcher3.uioverrides.flags.DevOptionsUiHelper
+            android:key="pref_dev_options_ui_helper"
+            android:title="@string/developer_options_title" />
+    </PreferenceScreen>
 
 </androidx.preference.PreferenceScreen>

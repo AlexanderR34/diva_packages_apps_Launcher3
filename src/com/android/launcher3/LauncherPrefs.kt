@@ -328,6 +328,36 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val BLUR_INTENSITY = backedUpItem(KEY_BLUR_INTENSITY, 100)
 
+        const val KEY_DOUBLE_TAP_TO_SLEEP: String = "pref_double_tap_to_sleep"
+
+        @JvmField
+        val DOUBLE_TAP_TO_SLEEP = backedUpItem(KEY_DOUBLE_TAP_TO_SLEEP, true)
+
+        const val KEY_RECENTS_STYLE: String = "pref_recents_style"
+
+        @JvmField
+        val RECENTS_STYLE = backedUpItem(KEY_RECENTS_STYLE, "0")
+
+        const val KEY_DRAWER_AMOLED_BLACK: String = "pref_drawer_amoled_black"
+
+        @JvmField
+        val DRAWER_AMOLED_BLACK = backedUpItem(KEY_DRAWER_AMOLED_BLACK, false)
+
+        const val KEY_HOTSEAT_PREDICTIONS: String = "pref_hotseat_predictions"
+
+        @JvmField
+        val HOTSEAT_PREDICTIONS = backedUpItem(KEY_HOTSEAT_PREDICTIONS, true)
+
+        const val KEY_ALL_APPS_PREDICTIONS: String = "pref_all_apps_predictions"
+
+        @JvmField
+        val ALL_APPS_PREDICTIONS = backedUpItem(KEY_ALL_APPS_PREDICTIONS, true)
+
+        const val KEY_ENABLE_MINUS_ONE: String = "pref_enable_minus_one"
+
+        @JvmField
+        val ENABLE_MINUS_ONE = backedUpItem(KEY_ENABLE_MINUS_ONE, true)
+
         @JvmField
         val EXPANDED_POPUP_MENU_SECTION =
             backedUpItem("pref_expanded_popup_menu", ExpandedSection.SYSTEM)

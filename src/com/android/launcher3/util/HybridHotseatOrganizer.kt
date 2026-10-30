@@ -114,6 +114,17 @@ class HybridHotseatOrganizer(
             return
         }
 
+        val hotseatCount = activity.getDeviceProfile().getHotseatProfile().numShownIcons
+        if (!com.android.launcher3.Utilities.isHotseatPredictionsEnabled(hotseat.context)) {
+            for (rank in 0..<hotseatCount) {
+                val child = hotseat.getChildAt(hotseat.getCellXFromOrder(rank), hotseat.getCellYFromOrder(rank))
+                if (isPredictedIcon(child)) {
+                    hotseat.removeView(child)
+                }
+            }
+            return
+        }
+
         var predictionIndex = 0
         var numViewsAnimated = 0
         val newItems = ArrayList<WorkspaceItemInfo>()
@@ -126,7 +137,23 @@ class HybridHotseatOrganizer(
             return
         }
 
-        val hotseatCount = activity.getDeviceProfile().getHotseatProfile().numShownIcons
+        val itemsToUse = if (predictedItems.isNotEmpty()) {
+            predictedItems
+        } else {
+            val allApps = activity.appsView?.appsStore?.apps ?: emptyArray()
+            val existingPackages = mutableSetOf<String>()
+            for (rank in 0..<hotseatCount) {
+                val child = hotseat.getChildAt(hotseat.getCellXFromOrder(rank), hotseat.getCellYFromOrder(rank))
+                val target = (child?.tag as? ItemInfo)?.targetComponent?.packageName
+                if (target != null) existingPackages.add(target)
+            }
+            allApps.filter {
+                val cn = it.componentName
+                cn != null && !existingPackages.contains(cn.packageName)
+            }
+                .take(hotseatCount)
+                .map { it.makeWorkspaceItem(hotseat.context) }
+        }
 
         pauseFlags = pauseFlags or FLAG_FILL_IN_PROGRESS
         for (rank in 0..<hotseatCount) {
@@ -135,12 +162,12 @@ class HybridHotseatOrganizer(
 
             if (child != null && !isPredictedIcon(child)) continue
 
-            if (predictedItems.size <= predictionIndex) {
+            if (itemsToUse.size <= predictionIndex) {
                 // Remove predicted apps from the past
                 if (isPredictedIcon(child)) hotseat.removeView(child)
                 continue
             }
-            val predictedItem = predictedItems[predictionIndex++] as WorkspaceItemInfo
+            val predictedItem = itemsToUse[predictionIndex++] as WorkspaceItemInfo
 
             if (isPredictedIcon(child) && child.isEnabled) {
                 val icon = child as PredictedAppIcon
