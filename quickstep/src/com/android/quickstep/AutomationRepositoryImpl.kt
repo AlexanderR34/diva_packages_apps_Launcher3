@@ -57,17 +57,25 @@ constructor(
     private val automationCache: MutableMap<AutomationKey, Set<String>> = mutableMapOf()
 
     init {
-        computerControlExtensions?.registerAutomatedPackageListener(
-            context,
-            packageListenerExecutor,
-            automatedPackageListener,
-        )
-
-        lifecycle.addCloseable {
-            computerControlExtensions?.unregisterAutomatedPackageListener(
+        try {
+            computerControlExtensions?.registerAutomatedPackageListener(
                 context,
+                packageListenerExecutor,
                 automatedPackageListener,
             )
+
+            lifecycle.addCloseable {
+                try {
+                    computerControlExtensions?.unregisterAutomatedPackageListener(
+                        context,
+                        automatedPackageListener,
+                    )
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to unregister automated package listener", e)
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to register automated package listener", e)
         }
     }
 
