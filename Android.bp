@@ -532,6 +532,7 @@ android_library {
 android_app {
     name: "Launcher3QuickStep",
     static_libs: ["Launcher3QuickStepLib"],
+    certificate: "platform",
     optimize: {
         proguard_flags_files: [":launcher-proguard-rules"],
         enabled: true,

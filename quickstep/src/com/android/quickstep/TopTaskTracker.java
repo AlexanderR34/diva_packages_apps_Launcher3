@@ -111,11 +111,15 @@ public class TopTaskTracker extends ISplitScreenListener.Stub implements TaskSta
             mMainStagePosition.stageType = SplitConfigurationOptions.STAGE_TYPE_MAIN;
             mSideStagePosition.stageType = SplitConfigurationOptions.STAGE_TYPE_SIDE;
 
-            TaskStackChangeListeners.getInstance().registerTaskStackListener(this);
-            tracker.addCloseable(() ->
-                    TaskStackChangeListeners.getInstance().unregisterTaskStackListener(this));
+            try {
+                TaskStackChangeListeners.getInstance().registerTaskStackListener(this);
+                tracker.addCloseable(() ->
+                        TaskStackChangeListeners.getInstance().unregisterTaskStackListener(this));
 
-            tracker.addCloseable(systemUiProxy.getSplitScreenListeners().register(this));
+                tracker.addCloseable(systemUiProxy.getSplitScreenListeners().register(this));
+            } catch (Exception e) {
+                android.util.Log.e("TopTaskTracker", "Failed to register task stack listener", e);
+            }
         }
 
         mContext = context;
