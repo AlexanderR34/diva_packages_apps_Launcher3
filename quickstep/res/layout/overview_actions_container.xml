@@ -45,12 +45,22 @@
                 android:text="@string/action_screenshot" />
 
             <Button
+                android:id="@+id/action_clear_all"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/overview_actions_button_spacing"
+                android:drawableStart="@drawable/ic_clear_all"
+                android:text="@string/recents_clear_all"
+                android:visibility="gone" />
+
+            <Button
                 android:id="@+id/action_select"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/overview_actions_button_spacing"
                 android:drawableStart="@drawable/ic_ink_selection"
-                android:text="@string/action_select" />
+                android:text="@string/action_select"
+                android:visibility="gone" />
 
             <Button
                 android:id="@+id/action_split"
@@ -62,20 +72,11 @@
 
         </LinearLayout>
 
-        <Button
-            android:id="@+id/action_clear_all"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginTop="2dp"
-            android:drawableStart="@drawable/ic_clear_all"
-            android:text="@string/recents_clear_all"
-            android:visibility="gone" />
-
         <LinearLayout
             android:id="@+id/mem_info_container"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="6dp"
             android:background="@drawable/bg_mem_info_pill"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"

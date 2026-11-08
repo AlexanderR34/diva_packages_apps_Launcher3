@@ -166,6 +166,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             updatePixelSearchOverlay(q);
         } else {
             if (q.isEmpty()) {
+                setBackground(mPillBackground);
                 hidePixelSearchOverlay();
             }
         }
@@ -187,6 +188,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             mSuperGDrawable.draw(canvas);
         }
 
+        int iconSize = Math.round(22f * density);
         int iconSize = Math.round(20f * density);
         int iconTop = (height - iconSize) / 2;
         if (mLensDrawable != null) {
@@ -195,10 +197,15 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             mLensDrawable.draw(canvas);
         }
         if (mMicDrawable != null) {
+            int micLeft = scrollX + width - Math.round(72f * density);
             int micLeft = scrollX + width - Math.round(68f * density);
             mMicDrawable.setBounds(micLeft, iconTop, micLeft + iconSize, iconTop + iconSize);
             mMicDrawable.draw(canvas);
         }
+        if (mLensDrawable != null) {
+            int lensLeft = scrollX + width - Math.round(36f * density);
+            mLensDrawable.setBounds(lensLeft, iconTop, lensLeft + iconSize, iconTop + iconSize);
+            mLensDrawable.draw(canvas);
         if (mSparkleDrawable != null) {
             int spLeft = scrollX + width - Math.round(102f * density);
             mSparkleDrawable.setBounds(spLeft, iconTop, spLeft + iconSize, iconTop + iconSize);
@@ -212,9 +219,11 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             float density = getResources().getDisplayMetrics().density;
             float x = event.getX();
             int width = getWidth();
+            if (x >= width - 44f * density) {
             if (x >= width - 38f * density) {
                 launchGoogleLens();
                 return true;
+            } else if (x >= width - 82f * density) {
             } else if (x >= width - 72f * density) {
                 launchVoiceSearch();
                 return true;
@@ -289,6 +298,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             voiceIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                     RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH);
             voiceIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(voiceIntent);
             ctx.startActivity(voiceIntent);
         } catch (Exception e) {
             performWebSearch("");
@@ -479,6 +489,10 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         ensurePixelSearchOverlay();
         if (mPixelSearchOverlay == null || mCardsContainer == null) return;
 
+        Context context = getContext();
+        float density = getResources().getDisplayMetrics().density;
+        mCardsContainer.removeAllViews();
+
         mLastQuery = query;
         List<SearchCardItem> cardItems = new ArrayList<>();
         if (query.isEmpty()) {
@@ -502,6 +516,16 @@ public class AppsSearchContainerLayout extends ExtendedEditText
                     R.drawable.ic_pixel_super_g,
                     query,
                     () -> performWebSearch(query)));
+            cardItems.add(new SearchCardItem(
+                    "Buscar \"" + query + "\" en YouTube",
+                    R.drawable.ic_allapps_search,
+                    query,
+                    () -> performUrlSearch(query, "https://www.youtube.com/results?search_query=")));
+            cardItems.add(new SearchCardItem(
+                    "Buscar \"" + query + "\" en Play Store",
+                    R.drawable.ic_allapps_search,
+                    query,
+                    () -> performUrlSearch(query, "market://search?q=")));
             renderCardItems(cardItems);
 
             // Fetch live predictive suggestions from Google Suggest API
@@ -669,7 +693,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
         // When focused with empty query, hide main A-Z recycler below the top prediction row
         // so it looks clean like Pixel Launcher screenshot 2
-        if (mAppsView.getActiveRecyclerView() != null && queryEmpty) {
+        if (mAppsView.getActiveRecyclerView() != null && query.isEmpty()) {
             mAppsView.getActiveRecyclerView().setAlpha(0.12f);
         } else if (mAppsView.getActiveRecyclerView() != null) {
             mAppsView.getActiveRecyclerView().setAlpha(1f);

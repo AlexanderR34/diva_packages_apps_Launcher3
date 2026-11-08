@@ -216,7 +216,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         screenshotButton.setOnClickListener(this);
         mSelectButton = findViewById(R.id.action_select);
         if (mSelectButton != null) {
-            mSelectButton.setOnClickListener(this);
+            mSelectButton.setVisibility(GONE);
         }
         mClearAllButton = findViewById(R.id.action_clear_all);
         if (mClearAllButton != null) {
@@ -477,18 +477,18 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
             return 0;
         }
 
-        if (mDp.getDeviceProperties().isLargeScreen()) {
-            int modalTaskbarHeight = mDp.getTaskbarProfile().isTransientTaskbar()
-                    ? mDp.getTaskbarProfile().getStashedTaskbarHeight()
-                    : mDp.getTaskbarProfile().getHeight();
-            return modalTaskbarHeight + mDp.getOverviewProfile().getActionsTopMarginPx();
-        }
+        float density = getResources().getDisplayMetrics().density;
+        int modalTaskbarHeight = 0;
+        try {
+            if (mDp.getTaskbarProfile() != null) {
+                modalTaskbarHeight = mDp.getTaskbarProfile().isTransientTaskbar()
+                        ? mDp.getTaskbarProfile().getStashedTaskbarHeight()
+                        : mDp.getTaskbarProfile().getHeight();
+            }
+        } catch (Exception ignored) {}
 
-        // Align to bottom of task Rect.
-        return mDp.getDeviceProperties().getHeightPx()
-                - mTaskSize.bottom
-                - mDp.getOverviewProfile().getActionsTopMarginPx()
-                - mDp.getOverviewProfile().getActionsHeight();
+        int baseBottom = Math.max(mInsets.bottom, modalTaskbarHeight);
+        return baseBottom + Math.round(12f * density);
     }
 
     /**
