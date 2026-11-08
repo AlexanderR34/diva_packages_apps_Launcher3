@@ -20,7 +20,7 @@
     android:layout_height="@dimen/all_apps_search_bar_field_height"
     android:layout_centerHorizontal="true"
     android:layout_gravity="top|center_horizontal"
-    android:background="@drawable/bg_pixel_dock_search"
+    android:background="@drawable/bg_all_apps_searchbox"
     android:fontFamily="google-sans-flex"
     android:focusableInTouchMode="true"
     android:gravity="start|center_vertical"
