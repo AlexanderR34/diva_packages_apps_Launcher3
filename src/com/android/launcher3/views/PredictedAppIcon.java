@@ -212,13 +212,17 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
     public void applyIconAndLabel(ItemInfoWithIcon info) {
         super.applyIconAndLabel(info);
         FastBitmapDrawable icon = getIcon();
-        if (icon.isThemed()) {
+        if (icon != null && icon.isThemed()) {
             mPlateColor.endColor = getResources().getColor(android.R.color.system_accent1_300);
-        } else {
+        } else if (icon != null) {
             float[] hctPlateColor = new float[3];
             ColorUtils.colorToM3HCT(icon.getIconColor(), hctPlateColor);
             mPlateColor.endColor = ColorUtils.M3HCTToColor(hctPlateColor[0], 36, 85);
+        } else {
+            mPlateColor.endColor = Themes.getColorAccent(getContext());
         }
+        mPlateColor.startColor = mPlateColor.endColor;
+        mPlateColor.progress.value = 1f;
         mPlateColor.onUpdate();
     }
 
@@ -429,13 +433,13 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
         }
         // Draw ring shadow around canvas.
         canvas.drawPath(mRingPath, mIconRingPaint);
-        mIconRingPaint.setColor(mPlateColor.currentColor);
-        if (Flags.enableLauncherIconShapes()) {
-            mIconRingPaint.setStrokeWidth(getWidth() * ringInsetRatio);
-            // Using FILL_AND_STROKE as there is still some gap to fill,
-            // between inner curve of ring / outer curve of icon.
-            mIconRingPaint.setStyle(Paint.Style.FILL_AND_STROKE);
+        int ringColor = mPlateColor.currentColor;
+        if (ringColor == 0) {
+            ringColor = Themes.getColorAccent(getContext());
         }
+        mIconRingPaint.setColor(ringColor);
+        mIconRingPaint.setStrokeWidth(Math.max(4f, getWidth() * ringInsetRatio));
+        mIconRingPaint.setStyle(Paint.Style.FILL_AND_STROKE);
         mIconRingPaint.setMaskFilter(null);
         // Draw ring around canvas.
         canvas.drawPath(mRingPath, mIconRingPaint);
