@@ -108,16 +108,6 @@
             launcher:showSeekBarValue="true"
             launcher:updatesContinuously="true" />
 
-        <SeekBarPreference
-            android:key="pref_dock_blur_intensity"
-            android:title="@string/dock_blur_intensity_title"
-            android:summary="@string/dock_blur_intensity_summary"
-            android:defaultValue="0"
-            android:max="100"
-            android:min="0"
-            launcher:min="0"
-            launcher:showSeekBarValue="true"
-            launcher:updatesContinuously="true" />
 
         <SwitchPreference
             android:key="pref_workspace_items_label_hidden"
@@ -176,12 +166,6 @@
             android:title="@string/blur_apps_select_title"
             android:summary="@string/blur_apps_select_summary" />
 
-        <SwitchPreference
-            android:key="pref_drawer_amoled_black"
-            android:title="@string/drawer_amoled_black_title"
-            android:summary="@string/drawer_amoled_black_summary"
-            android:defaultValue="false"
-            android:persistent="true" />
 
         <SwitchPreference
             android:key="pref_recents_clear_all_action"

@@ -90,11 +90,17 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     private final Drawable mSuperGDrawable;
     private final Drawable mMicDrawable;
     private final Drawable mLensDrawable;
+    private final Drawable mSparkleDrawable;
     private final Drawable mPillBackground;
     private final CharSequence mDefaultHint;
 
     private LinearLayout mPixelSearchOverlay;
     private LinearLayout mCardsContainer;
+
+    private static final java.util.concurrent.ExecutorService sSuggestExecutor =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    private String mLastQuery = "";
+    private android.speech.SpeechRecognizer mSpeechRecognizer;
 
     public AppsSearchContainerLayout(Context context) {
         this(context, null);
@@ -120,6 +126,10 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         mPillBackground = getBackground();
         int iconTint = context.getColor(R.color.materialColorOnSurface);
         mSuperGDrawable = context.getDrawable(R.drawable.ic_pixel_super_g);
+        mSparkleDrawable = context.getDrawable(R.drawable.ic_pixel_ai_search);
+        if (mSparkleDrawable != null) {
+            mSparkleDrawable.mutate().setTint(iconTint);
+        }
         mMicDrawable = context.getDrawable(R.drawable.ic_pixel_mic);
         if (mMicDrawable != null) {
             mMicDrawable.mutate().setTint(iconTint);
@@ -153,14 +163,12 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         super.onFocusChanged(focused, direction, previouslyFocusedRect);
         if (focused) {
             setHint(mDefaultHint);
-            setBackground(null);
             String q = getEditableText() != null ? getEditableText().toString().trim() : "";
             updatePixelSearchOverlay(q);
         } else {
             String q = getEditableText() != null ? getEditableText().toString().trim() : "";
             if (q.isEmpty()) {
                 setHint("");
-                setBackground(mPillBackground);
                 hidePixelSearchOverlay();
             }
         }
@@ -182,17 +190,22 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             mSuperGDrawable.draw(canvas);
         }
 
-        int iconSize = Math.round(22f * density);
+        int iconSize = Math.round(20f * density);
         int iconTop = (height - iconSize) / 2;
+        if (mLensDrawable != null) {
+            int lensLeft = scrollX + width - Math.round(34f * density);
+            mLensDrawable.setBounds(lensLeft, iconTop, lensLeft + iconSize, iconTop + iconSize);
+            mLensDrawable.draw(canvas);
+        }
         if (mMicDrawable != null) {
-            int micLeft = scrollX + width - Math.round(72f * density);
+            int micLeft = scrollX + width - Math.round(68f * density);
             mMicDrawable.setBounds(micLeft, iconTop, micLeft + iconSize, iconTop + iconSize);
             mMicDrawable.draw(canvas);
         }
-        if (mLensDrawable != null) {
-            int lensLeft = scrollX + width - Math.round(36f * density);
-            mLensDrawable.setBounds(lensLeft, iconTop, lensLeft + iconSize, iconTop + iconSize);
-            mLensDrawable.draw(canvas);
+        if (mSparkleDrawable != null) {
+            int spLeft = scrollX + width - Math.round(102f * density);
+            mSparkleDrawable.setBounds(spLeft, iconTop, spLeft + iconSize, iconTop + iconSize);
+            mSparkleDrawable.draw(canvas);
         }
     }
 
@@ -202,24 +215,84 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             float density = getResources().getDisplayMetrics().density;
             float x = event.getX();
             int width = getWidth();
-            if (x >= width - 44f * density) {
+            if (x >= width - 38f * density) {
                 launchGoogleLens();
                 return true;
-            } else if (x >= width - 82f * density) {
+            } else if (x >= width - 72f * density) {
                 launchVoiceSearch();
+                return true;
+            } else if (x >= width - 108f * density) {
+                launchAiSearch();
                 return true;
             }
         }
         return super.onTouchEvent(event);
     }
 
+    private void launchAiSearch() {
+        try {
+            Intent googleIntent = new Intent("android.search.action.GLOBAL_SEARCH");
+            googleIntent.setPackage("com.google.android.googlequicksearchbox");
+            googleIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(googleIntent);
+        } catch (Exception e) {
+            performWebSearch("");
+        }
+    }
+
     private void launchVoiceSearch() {
+        Context ctx = getContext();
+        try {
+            if (android.speech.SpeechRecognizer.isRecognitionAvailable(ctx)) {
+                if (mSpeechRecognizer != null) {
+                    try { mSpeechRecognizer.destroy(); } catch (Exception ignored) {}
+                }
+                mSpeechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(ctx);
+                Intent sttIntent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                sttIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                sttIntent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+                mSpeechRecognizer.setRecognitionListener(new android.speech.RecognitionListener() {
+                    @Override public void onReadyForSpeech(android.os.Bundle params) {
+                        setHint("Escuchando...");
+                    }
+                    @Override public void onBeginningOfSpeech() {}
+                    @Override public void onRmsChanged(float rmsdB) {}
+                    @Override public void onBufferReceived(byte[] buffer) {}
+                    @Override public void onEndOfSpeech() {}
+                    @Override public void onError(int error) {
+                        setHint(mDefaultHint);
+                    }
+                    @Override public void onResults(android.os.Bundle results) {
+                        setHint(mDefaultHint);
+                        ArrayList<String> matches = results.getStringArrayList(
+                                android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (matches != null && !matches.isEmpty()) {
+                            setText(matches.get(0));
+                            setSelection(matches.get(0).length());
+                        }
+                    }
+                    @Override public void onPartialResults(android.os.Bundle partialResults) {
+                        ArrayList<String> matches = partialResults.getStringArrayList(
+                                android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (matches != null && !matches.isEmpty()) {
+                            setText(matches.get(0));
+                            setSelection(matches.get(0).length());
+                        }
+                    }
+                    @Override public void onEvent(int eventType, android.os.Bundle params) {}
+                });
+                mSpeechRecognizer.startListening(sttIntent);
+                return;
+            }
+        } catch (Exception ignored) {}
+
         try {
             Intent voiceIntent = new Intent(RecognizerIntent.ACTION_WEB_SEARCH);
             voiceIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                     RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH);
             voiceIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(voiceIntent);
+            ctx.startActivity(voiceIntent);
         } catch (Exception e) {
             performWebSearch("");
         }
@@ -409,10 +482,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         ensurePixelSearchOverlay();
         if (mPixelSearchOverlay == null || mCardsContainer == null) return;
 
-        Context context = getContext();
-        float density = getResources().getDisplayMetrics().density;
-        mCardsContainer.removeAllViews();
-
+        mLastQuery = query;
         List<SearchCardItem> cardItems = new ArrayList<>();
         if (query.isEmpty()) {
             for (String recent : getRecentSearches()) {
@@ -420,7 +490,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
                         recent, R.drawable.ic_pixel_history_clock, recent,
                         () -> performWebSearch(recent)));
             }
+            renderCardItems(cardItems);
         } else {
+            // Immediate cards (recent matches + direct google search)
             for (String recent : getRecentSearches()) {
                 if (recent.toLowerCase().contains(query.toLowerCase())) {
                     cardItems.add(new SearchCardItem(
@@ -433,17 +505,62 @@ public class AppsSearchContainerLayout extends ExtendedEditText
                     R.drawable.ic_pixel_super_g,
                     query,
                     () -> performWebSearch(query)));
-            cardItems.add(new SearchCardItem(
-                    "Buscar \"" + query + "\" en YouTube",
-                    R.drawable.ic_allapps_search,
-                    query,
-                    () -> performUrlSearch(query, "https://www.youtube.com/results?search_query=")));
-            cardItems.add(new SearchCardItem(
-                    "Buscar \"" + query + "\" en Play Store",
-                    R.drawable.ic_allapps_search,
-                    query,
-                    () -> performUrlSearch(query, "market://search?q=")));
+            renderCardItems(cardItems);
+
+            // Fetch live predictive suggestions from Google Suggest API
+            final String currentQ = query;
+            sSuggestExecutor.execute(() -> {
+                try {
+                    String enc = java.net.URLEncoder.encode(currentQ, "UTF-8");
+                    java.net.URL url = new java.net.URL(
+                            "https://suggestqueries.google.com/complete/search?client=firefox&q=" + enc);
+                    java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+                    conn.setConnectTimeout(2500);
+                    conn.setReadTimeout(2500);
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                    if (conn.getResponseCode() == 200) {
+                        java.io.BufferedReader reader = new java.io.BufferedReader(
+                                new java.io.InputStreamReader(conn.getInputStream()));
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            sb.append(line);
+                        }
+                        reader.close();
+                        org.json.JSONArray rootArray = new org.json.JSONArray(sb.toString());
+                        if (rootArray.length() > 1) {
+                            org.json.JSONArray suggestions = rootArray.getJSONArray(1);
+                            final List<SearchCardItem> dynamicItems = new ArrayList<>();
+                            for (int i = 0; i < Math.min(suggestions.length(), 6); i++) {
+                                String s = suggestions.getString(i);
+                                dynamicItems.add(new SearchCardItem(
+                                        s, R.drawable.ic_allapps_search, s,
+                                        () -> performWebSearch(s)));
+                            }
+                            dynamicItems.add(new SearchCardItem(
+                                    "Buscar \"" + currentQ + "\" en Google",
+                                    R.drawable.ic_pixel_super_g,
+                                    currentQ,
+                                    () -> performWebSearch(currentQ)));
+
+                            post(() -> {
+                                if (currentQ.equals(mLastQuery)) {
+                                    renderCardItems(dynamicItems);
+                                }
+                            });
+                        }
+                    }
+                    conn.disconnect();
+                } catch (Exception ignored) {}
+            });
         }
+    }
+
+    private void renderCardItems(List<SearchCardItem> cardItems) {
+        if (mCardsContainer == null) return;
+        Context context = getContext();
+        float density = getResources().getDisplayMetrics().density;
+        mCardsContainer.removeAllViews();
 
         float rOuter = 24f * density;
         float rInner = 4f * density;

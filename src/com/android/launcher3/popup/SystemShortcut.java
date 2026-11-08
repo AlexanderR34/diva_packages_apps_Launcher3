@@ -554,6 +554,81 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         }
     }
 
+    public static final Factory<ActivityContext> CHANGE_ICON =
+            (activityContext, itemInfo, originalView) -> {
+                if (originalView == null || itemInfo == null) {
+                    return null;
+                }
+                ComponentName cn = itemInfo.getTargetComponent();
+                if (cn == null && itemInfo instanceof com.android.launcher3.model.data.AppInfo) {
+                    cn = ((com.android.launcher3.model.data.AppInfo) itemInfo).componentName;
+                }
+                if (cn == null) {
+                    return null;
+                }
+                return new ChangeAppIcon(activityContext, itemInfo, originalView, cn);
+            };
+
+    public static class ChangeAppIcon<T extends ActivityContext> extends SystemShortcut<T> {
+        @NonNull
+        final ComponentName mComponentName;
+
+        ChangeAppIcon(T target, ItemInfo itemInfo, @NonNull View originalView,
+                @NonNull ComponentName cn) {
+            super(R.drawable.ic_palette,
+                    R.string.change_app_icon_shortcut_label, target,
+                    itemInfo, originalView);
+            mComponentName = cn;
+        }
+
+        @Override
+        public void onClick(View view) {
+            dismissTaskMenuView();
+            Context context = view.getContext();
+            android.widget.LinearLayout container = new android.widget.LinearLayout(context);
+            container.setOrientation(android.widget.LinearLayout.VERTICAL);
+            container.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            int pad = Utilities.dpToPx(16f, context);
+            container.setPadding(pad, pad, pad, pad);
+
+            android.widget.ImageView preview = new android.widget.ImageView(context);
+            int iconSize = Utilities.dpToPx(64f, context);
+            container.addView(preview, new android.widget.LinearLayout.LayoutParams(iconSize, iconSize));
+            if (mOriginalView instanceof BubbleTextView) {
+                preview.setImageDrawable(((BubbleTextView) mOriginalView).getIcon());
+            }
+
+            android.widget.TextView tv = new android.widget.TextView(context);
+            tv.setText(mItemInfo.title != null ? mItemInfo.title : "");
+            tv.setTextSize(16f);
+            tv.setPadding(0, pad / 2, 0, pad / 2);
+            container.addView(tv);
+
+            new android.app.AlertDialog.Builder(context)
+                    .setTitle(R.string.change_app_icon_shortcut_label)
+                    .setView(container)
+                    .setPositiveButton(R.string.select_new_image, (dialog, which) -> {
+                        try {
+                            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                            intent.setType("image/*");
+                            intent.addCategory(Intent.CATEGORY_OPENABLE);
+                            if (context instanceof android.app.Activity) {
+                                ((android.app.Activity) context).startActivity(
+                                        Intent.createChooser(intent, context.getString(R.string.change_app_icon_shortcut_label)));
+                            }
+                        } catch (Exception ignored) {}
+                    })
+                    .setNeutralButton(R.string.restore_default_icon, (dialog, which) -> {
+                        Utilities.setCustomAppIcon(context, mComponentName, null);
+                        if (mOriginalView instanceof BubbleTextView) {
+                            ((BubbleTextView) mOriginalView).reapplyItemInfo(mItemInfo);
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        }
+    }
+
     protected void dismissTaskMenuView() {
         mAbstractFloatingViewHelper.closeOpenViews(mTarget, true,
                 AbstractFloatingView.TYPE_ALL & ~AbstractFloatingView.TYPE_REBIND_SAFE);

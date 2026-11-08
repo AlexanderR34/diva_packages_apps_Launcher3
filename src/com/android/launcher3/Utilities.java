@@ -1010,16 +1010,6 @@ public final class Utilities {
         return sRecentsStyle;
     }
 
-    /**
-     * Checks if drawer AMOLED black background is enabled.
-     */
-    public static boolean isDrawerAmoledBlack(Context context) {
-        try {
-            return LauncherPrefs.get(context).get(LauncherPrefs.DRAWER_AMOLED_BLACK);
-        } catch (Exception e) {
-            return false;
-        }
-    }
 
     /**
      * Checks if hotseat app predictions (with colored ring outline) are enabled.
@@ -1123,14 +1113,11 @@ public final class Utilities {
      * Checks if a specific package preview should be blurred in recents.
      */
     public static boolean isPackageBlurredInRecents(Context context, String packageName) {
-        if (context == null) return false;
+        if (context == null || packageName == null) return false;
         if (!isBlurAppsInRecentsEnabled(context)) return false;
         try {
             java.util.Set<String> set = getBlurredAppPackages(context);
-            if (set.isEmpty()) {
-                return true;
-            }
-            return packageName != null && set.contains(packageName);
+            return !set.isEmpty() && set.contains(packageName);
         } catch (Exception e) {
             return false;
         }
@@ -1460,6 +1447,30 @@ public final class Utilities {
         String val = LauncherPrefs.getPrefs(context).getString(key, null);
         if (val != null && !val.trim().isEmpty()) {
             return val.trim();
+        }
+        return null;
+    }
+
+    public static void setCustomAppIcon(Context context, android.content.ComponentName cn, android.graphics.Bitmap icon) {
+        if (context == null || cn == null) return;
+        java.io.File dir = new java.io.File(context.getFilesDir(), "custom_icons");
+        if (!dir.exists()) dir.mkdirs();
+        java.io.File file = new java.io.File(dir, cn.flattenToShortString().replace('/', '_') + ".png");
+        if (icon == null) {
+            file.delete();
+            return;
+        }
+        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(file)) {
+            icon.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos);
+        } catch (Exception ignored) {}
+    }
+
+    public static android.graphics.Bitmap getCustomAppIcon(Context context, android.content.ComponentName cn) {
+        if (context == null || cn == null) return null;
+        java.io.File file = new java.io.File(new java.io.File(context.getFilesDir(), "custom_icons"),
+                cn.flattenToShortString().replace('/', '_') + ".png");
+        if (file.exists()) {
+            return android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath());
         }
         return null;
     }

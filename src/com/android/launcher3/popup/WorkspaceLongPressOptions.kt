@@ -193,22 +193,42 @@ object WorkspaceLongPressOptions {
         }
         val intent =
             Intent(Intent.ACTION_SET_WALLPAPER)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(EXTRA_WALLPAPER_OFFSET, launcher.workspace.wallpaperOffsetForCenterPage)
                 .putExtra(EXTRA_WALLPAPER_LAUNCH_SOURCE, "app_launched_launcher")
                 .putExtra(EXTRA_WALLPAPER_FLAVOR, "focus_wallpaper")
+        val pm = launcher.packageManager
         val pickerPackage = launcher.getString(R.string.wallpaper_picker_package)
         if (!TextUtils.isEmpty(pickerPackage)) {
             intent.setPackage(pickerPackage)
+        } else {
+            val candidates = listOf(
+                "com.google.android.apps.wallpaper",
+                "com.android.wallpaper",
+                "com.google.android.apps.wallpaper.nexus"
+            )
+            for (pkg in candidates) {
+                if (pm.getLaunchIntentForPackage(pkg) != null ||
+                    pm.resolveActivity(Intent(Intent.ACTION_SET_WALLPAPER).setPackage(pkg), 0) != null) {
+                    intent.setPackage(pkg)
+                    break
+                }
+            }
         }
-        launcher.startActivitySafely(
-            v,
-            intent,
-            WorkspaceItemInfo().also {
-                it.intent = intent
-                it.container = Favorites.CONTAINER_SETTINGS
-            },
-        )
+        try {
+            launcher.startActivitySafely(
+                v,
+                intent,
+                WorkspaceItemInfo().also {
+                    it.intent = intent
+                    it.container = Favorites.CONTAINER_SETTINGS
+                },
+            )
+        } catch (e: Exception) {
+            try {
+                launcher.startActivity(Intent("android.settings.WALLPAPER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (ignored: Exception) {}
+        }
     }
 
     private fun createNewFolder(ac: ActivityContext) {

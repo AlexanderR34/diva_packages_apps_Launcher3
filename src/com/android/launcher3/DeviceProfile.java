@@ -861,7 +861,8 @@ public class DeviceProfile {
             } else {
                 hotseatBarPadding.left += qsbWidth;
             }
-        } else if (mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()) {
+        } else if (mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
+                && !mDeviceProperties.isPhone()) {
             // Center the QSB vertically with hotseat
             int hotseatBarBottomPadding = getHotseatBarBottomPadding();
             int hotseatBarTopPadding =
@@ -997,7 +998,8 @@ public class DeviceProfile {
             return getHotseatBarBottomPadding()
                     - ((getHotseatProfile().getQsbHeight()
                     - mHotseatProfile.getCellHeightPx()) / 2);
-        } else if (mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()) { // QSB on top
+        } else if (mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
+                && !mDeviceProperties.isPhone()) { // QSB on top
             return mHotseatProfile.getBarSizePx() - getHotseatProfile().getQsbHeight()
                     + getHotseatProfile().getQsbShadowHeight();
         } else {
@@ -1010,7 +1012,8 @@ public class DeviceProfile {
      */
     private int getHotseatBarBottomPadding() {
         // QSB on top or inline
-        if (mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
+        if ((mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
+                && !mDeviceProperties.isPhone())
                 || mHotseatProfile.isQsbInline()) {
             return mHotseatProfile.getBarBottomSpacePx() - (Math.abs(
                     mHotseatProfile.getCellHeightPx()

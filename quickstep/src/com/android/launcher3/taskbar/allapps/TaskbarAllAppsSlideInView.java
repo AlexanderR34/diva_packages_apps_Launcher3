@@ -264,9 +264,6 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
 
     @Override
     protected int getScrimColor(Context context) {
-        if (com.android.launcher3.Utilities.isDrawerAmoledBlack(context)) {
-            return 0xFF000000;
-        }
         return Themes.getAttrColor(context, R.attr.allAppsScrimColor);
     }
 

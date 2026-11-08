@@ -733,8 +733,6 @@
     <string name="blur_apps_select_title">Select apps to blur</string>
     <string name="blur_apps_select_summary">Choose which installed apps will have their preview blurred</string>
 
-    <string name="drawer_amoled_black_title">AMOLED pure black drawer</string>
-    <string name="drawer_amoled_black_summary">Use pure pitch black background for app drawer in dark theme</string>
 
     <string name="recents_clear_all_action_title">Clear all button in actions bar</string>
     <string name="recents_clear_all_action_summary">Show \'Clear all\' alongside Screenshot and Select in overview actions</string>
@@ -787,6 +785,9 @@
     <string name="google_feed_summary">Swipe right from home screen to show Google Discover feed</string>
 
     <string name="rename_app_shortcut_label">Rename</string>
+    <string name="change_app_icon_shortcut_label">Change icon</string>
+    <string name="select_new_image">Select new image</string>
+    <string name="restore_default_icon">Restore default</string>
     <string name="notification_dot_count_title">Notification dot counter</string>
     <string name="notification_dot_count_summary">Show unread notification count inside notification dots</string>
     <string name="title_two_line_toggle">Allow two-line labels</string>

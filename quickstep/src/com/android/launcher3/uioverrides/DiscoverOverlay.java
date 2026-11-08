@@ -39,6 +39,7 @@ public class DiscoverOverlay implements LauncherOverlayManager, LauncherOverlayM
 
     @Override
     public void openOverlay() {
+        if (!Utilities.isGoogleDiscoverEnabled(mLauncher)) return;
         launchGoogleApp();
     }
 
@@ -52,6 +53,13 @@ public class DiscoverOverlay implements LauncherOverlayManager, LauncherOverlayM
 
     @Override
     public void onOverlayMotionEvent(MotionEvent ev, float scrollProgress) {
+        if (!Utilities.isGoogleDiscoverEnabled(mLauncher)) {
+            mProgress = 0f;
+            if (mCallbacks != null) {
+                mCallbacks.onOverlayScrollChanged(0f);
+            }
+            return;
+        }
         mProgress = scrollProgress;
         if (mCallbacks != null) {
             mCallbacks.onOverlayScrollChanged(scrollProgress);
@@ -72,6 +80,7 @@ public class DiscoverOverlay implements LauncherOverlayManager, LauncherOverlayM
 
     @Override
     public void onFlingVelocity(float velocity) {
+        if (!Utilities.isGoogleDiscoverEnabled(mLauncher)) return;
         if (mProgress > 0.05f && velocity > 600 && !mOpened) {
             mOpened = true;
             launchGoogleApp();
@@ -85,16 +94,19 @@ public class DiscoverOverlay implements LauncherOverlayManager, LauncherOverlayM
     }
 
     private void launchGoogleApp() {
+        if (!Utilities.isGoogleDiscoverEnabled(mLauncher)) return;
         try {
             Intent intent = mLauncher.getPackageManager()
                     .getLaunchIntentForPackage("com.google.android.googlequicksearchbox");
+            android.app.ActivityOptions options = android.app.ActivityOptions.makeCustomAnimation(
+                    mLauncher, android.R.anim.slide_in_left, android.R.anim.slide_out_right);
             if (intent != null) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                mLauncher.startActivity(intent);
+                mLauncher.startActivity(intent, options.toBundle());
             } else {
                 Intent webIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://google.com"));
                 webIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                mLauncher.startActivity(webIntent);
+                mLauncher.startActivity(webIntent, options.toBundle());
             }
         } catch (Exception ignored) { }
     }

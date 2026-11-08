@@ -175,9 +175,6 @@ public class AllAppsState extends LauncherState {
 
     @Override
     public ScrimColors getWorkspaceScrimColor(Launcher launcher) {
-        if (com.android.launcher3.Utilities.isDrawerAmoledBlack(launcher)) {
-            return new ScrimColors(Color.BLACK, /* foregroundColor */ Color.TRANSPARENT);
-        }
         if (Flags.allAppsSurface()) {
             // No scrim.
             return super.getWorkspaceScrimColor(launcher);

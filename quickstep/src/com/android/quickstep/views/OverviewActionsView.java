@@ -295,102 +295,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
                 }
             } catch (Exception ignored) {}
         } else if (id == R.id.action_select) {
-            try {
-                RecentsViewContainer container = RecentsViewContainer.containerFromContext(getContext());
-                if (container != null && container.getOverviewPanel() != null) {
-                    RecentsView<?, ?> recentsView = container.getOverviewPanel();
-                    TaskView taskView = recentsView.getSelectedTaskView();
-                    if (taskView == null) {
-                        taskView = recentsView.getCurrentPageTaskView();
-                    }
-                    if (taskView == null) {
-                        taskView = recentsView.getTaskViewNearestToCenterOfScreen();
-                    }
-                    if (taskView != null) {
-                        android.graphics.Bitmap thumbnail = null;
-                        if (!taskView.getTaskContainers().isEmpty()) {
-                            thumbnail = taskView.getTaskContainers().get(0).getThumbnail();
-                        }
-                        if (thumbnail != null) {
-                            showInteractiveSelectDialog(thumbnail);
-                        } else if (mCallbacks != null) {
-                            mCallbacks.onScreenshot();
-                        }
-                    }
-                }
-            } catch (Exception ignored) {}
+            if (mCallbacks != null) {
+                mCallbacks.onScreenshot();
+            }
         }
-    }
-
-    private void showInteractiveSelectDialog(android.graphics.Bitmap srcBitmap) {
-        try {
-            Context ctx = getContext();
-            android.graphics.Bitmap softBitmap = srcBitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
-            if (softBitmap == null) return;
-
-            float density = ctx.getResources().getDisplayMetrics().density;
-            LinearLayout root = new LinearLayout(ctx);
-            root.setOrientation(LinearLayout.VERTICAL);
-            root.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            int pad = (int) (16 * density);
-            root.setPadding(pad, pad, pad, pad);
-
-            android.widget.ImageView preview = new android.widget.ImageView(ctx);
-            LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams(
-                    (int) (260 * density), (int) (420 * density));
-            imgLp.bottomMargin = (int) (12 * density);
-            preview.setLayoutParams(imgLp);
-            preview.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-            preview.setImageBitmap(softBitmap);
-            root.addView(preview);
-
-            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(ctx)
-                    .setTitle(R.string.action_select)
-                    .setView(root)
-                    .setPositiveButton("Google Lens / Compartir imagen", (d, w) -> {
-                        shareTaskBitmap(ctx, softBitmap, true);
-                    })
-                    .setNeutralButton("Guardar / Copiar imagen", (d, w) -> {
-                        shareTaskBitmap(ctx, softBitmap, false);
-                    })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .create();
-            dialog.show();
-        } catch (Exception ignored) {}
-    }
-
-    private void shareTaskBitmap(Context ctx, android.graphics.Bitmap bitmap, boolean preferLens) {
-        try {
-            java.io.File cacheDir = new java.io.File(ctx.getCacheDir(), "MipMap");
-            if (!cacheDir.exists()) cacheDir.mkdirs();
-            java.io.File file = new java.io.File(cacheDir, "overview_select_" + System.currentTimeMillis() + ".png");
-            try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
-                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
-            }
-            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
-                    ctx, ctx.getPackageName() + ".overview.fileprovider", file);
-
-            if (preferLens) {
-                android.content.Intent lensIntent = new android.content.Intent(android.content.Intent.ACTION_SEND);
-                lensIntent.setType("image/png");
-                lensIntent.putExtra(android.content.Intent.EXTRA_STREAM, uri);
-                lensIntent.setPackage("com.google.android.googlequicksearchbox");
-                lensIntent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                try {
-                    ctx.startActivity(lensIntent);
-                    return;
-                } catch (Exception ignored) {}
-            }
-
-            android.content.Intent shareIntent = new android.content.Intent(android.content.Intent.ACTION_SEND);
-            shareIntent.setType("image/png");
-            shareIntent.putExtra(android.content.Intent.EXTRA_STREAM, uri);
-            shareIntent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            android.content.Intent chooser = android.content.Intent.createChooser(shareIntent, null);
-            chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-            ctx.startActivity(chooser);
-        } catch (Exception ignored) {}
     }
 
     @Override

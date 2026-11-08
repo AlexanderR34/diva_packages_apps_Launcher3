@@ -301,8 +301,6 @@
     <string name="blur_apps_select_title">Seleccionar aplicaciones</string>
     <string name="blur_apps_select_summary">Elige qué aplicaciones instaladas mostrarán su vista previa difuminada</string>
 
-    <string name="drawer_amoled_black_title">Cajón negro AMOLED puro</string>
-    <string name="drawer_amoled_black_summary">Usa fondo negro absoluto #000000 en el cajón de aplicaciones en modo oscuro</string>
 
     <string name="recents_clear_all_action_title">Botón \'Cerrar todo\' en la barra inferior</string>
     <string name="recents_clear_all_action_summary">Muestra el botón \'Cerrar todo\' junto a Captura de pantalla y Seleccionar en recientes</string>
@@ -354,6 +352,9 @@
     <string name="google_feed_summary">Desliza a la derecha desde la pantalla principal para ver noticias y temas de interés</string>
 
     <string name="rename_app_shortcut_label">Renombrar</string>
+    <string name="change_app_icon_shortcut_label">Cambiar icono</string>
+    <string name="select_new_image">Seleccionar nueva imagen</string>
+    <string name="restore_default_icon">Restablecer icono predeterminado</string>
     <string name="notification_dot_count_title">Números en puntos de notificación</string>
     <string name="notification_dot_count_summary">Muestra el número de notificaciones no leídas en cada app</string>
     <string name="title_two_line_toggle">Etiquetas en dos líneas</string>

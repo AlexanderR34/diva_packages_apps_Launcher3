@@ -438,10 +438,6 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val RECENTS_STYLE = backedUpItem(KEY_RECENTS_STYLE, "0")
 
-        const val KEY_DRAWER_AMOLED_BLACK: String = "pref_drawer_amoled_black"
-
-        @JvmField
-        val DRAWER_AMOLED_BLACK = backedUpItem(KEY_DRAWER_AMOLED_BLACK, false)
 
         const val KEY_HOTSEAT_PREDICTIONS: String = "pref_hotseat_predictions"
 

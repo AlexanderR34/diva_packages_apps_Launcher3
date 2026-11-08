@@ -127,52 +127,6 @@ public class Hotseat extends CellLayout implements Insettable {
                 VIEW_TRANSLATE_X, ICONS_TRANSLATION_X_CHANNELS_COUNT, Float::sum);
         mQsbAlphaChannels = new MultiValueAlpha(mQsb, ALPHA_CHANNEL_CHANNELS_COUNT);
         mQsbAlphaChannels.setUpdateVisibility(true);
-
-        try {
-            LauncherPrefs.get(context).addListener(
-                    key -> {
-                        if (LauncherPrefs.KEY_DOCK_BLUR_INTENSITY.equals(key)) {
-                            postInvalidate();
-                        }
-                    },
-                    LauncherPrefs.DOCK_BLUR_INTENSITY);
-        } catch (Exception ignored) {}
-    }
-
-    private final Paint mDockBlurPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF mDockBounds = new RectF();
-
-    @Override
-    protected void dispatchDraw(Canvas canvas) {
-        int dockBlur = Utilities.getDockBlurIntensity(getContext());
-        if (dockBlur > 0 && getVisibility() == VISIBLE && getAlpha() > 0f) {
-            float density = getResources().getDisplayMetrics().density;
-            View shortcuts = getShortcutsAndWidgets();
-            if (shortcuts != null && shortcuts.getWidth() > 0 && shortcuts.getHeight() > 0) {
-                float left = shortcuts.getLeft() + shortcuts.getTranslationX() - (12 * density);
-                float top = shortcuts.getTop() + shortcuts.getTranslationY() - (6 * density);
-                float right = shortcuts.getRight() + shortcuts.getTranslationX() + (12 * density);
-                float bottom = shortcuts.getBottom() + shortcuts.getTranslationY() + (6 * density);
-                mDockBounds.set(left, top, right, bottom);
-                float cornerRadius = 28 * density;
-
-                int alpha = Math.min(255, (int) (dockBlur * 2.55f * 0.45f));
-                boolean isDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                        == Configuration.UI_MODE_NIGHT_YES;
-                int baseColor = isDark ? 0x000000 : 0xFFFFFF;
-                mDockBlurPaint.setColor((alpha << 24) | (baseColor & 0x00FFFFFF));
-                mDockBlurPaint.setStyle(Paint.Style.FILL);
-                canvas.drawRoundRect(mDockBounds, cornerRadius, cornerRadius, mDockBlurPaint);
-
-                int strokeAlpha = Math.min(255, (int) (dockBlur * 2.55f * 0.25f));
-                int strokeColor = isDark ? 0xFFFFFF : 0x000000;
-                mDockBlurPaint.setColor((strokeAlpha << 24) | (strokeColor & 0x00FFFFFF));
-                mDockBlurPaint.setStyle(Paint.Style.STROKE);
-                mDockBlurPaint.setStrokeWidth(1.2f * density);
-                canvas.drawRoundRect(mDockBounds, cornerRadius, cornerRadius, mDockBlurPaint);
-            }
-        }
-        super.dispatchDraw(canvas);
     }
 
     /** Provides translation X for hotseat icons for the channel. */
