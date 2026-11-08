@@ -611,20 +611,32 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                     .setView(container)
                     .setPositiveButton(R.string.select_new_image, (dialog, which) -> {
                         try {
-                            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-                            intent.setType("image/*");
-                            intent.addCategory(Intent.CATEGORY_OPENABLE);
-                            if (context instanceof android.app.Activity) {
-                                ((android.app.Activity) context).startActivity(
-                                        Intent.createChooser(intent, context.getString(R.string.change_app_icon_shortcut_label)));
+                            android.app.Activity activity = null;
+                            Context c = context;
+                            while (c instanceof android.content.ContextWrapper) {
+                                if (c instanceof android.app.Activity) {
+                                    activity = (android.app.Activity) c;
+                                    break;
+                                }
+                                c = ((android.content.ContextWrapper) c).getBaseContext();
+                            }
+                            if (activity == null && mTarget instanceof android.app.Activity) {
+                                activity = (android.app.Activity) mTarget;
+                            }
+                            if (activity != null) {
+                                Launcher.sPendingCustomIconComponent = mComponentName;
+                                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                                intent.setType("image/*");
+                                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                                activity.startActivityForResult(
+                                        Intent.createChooser(intent, context.getString(R.string.select_new_image)),
+                                        Launcher.REQUEST_PICK_CUSTOM_ICON);
                             }
                         } catch (Exception ignored) {}
                     })
                     .setNeutralButton(R.string.restore_default_icon, (dialog, which) -> {
                         Utilities.setCustomAppIcon(context, mComponentName, null);
-                        if (mOriginalView instanceof BubbleTextView && mItemInfo instanceof ItemInfoWithIcon) {
-                            ((BubbleTextView) mOriginalView).reapplyItemInfo((ItemInfoWithIcon) mItemInfo);
-                        }
+                        com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload("custom_icon_restored");
                     })
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();

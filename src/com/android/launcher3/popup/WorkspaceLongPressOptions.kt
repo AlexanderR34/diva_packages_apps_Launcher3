@@ -191,43 +191,33 @@ object WorkspaceLongPressOptions {
             Toast.makeText(launcher, message, Toast.LENGTH_SHORT).show()
             return
         }
-        val intent =
-            Intent(Intent.ACTION_SET_WALLPAPER)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(EXTRA_WALLPAPER_OFFSET, launcher.workspace.wallpaperOffsetForCenterPage)
-                .putExtra(EXTRA_WALLPAPER_LAUNCH_SOURCE, "app_launched_launcher")
-                .putExtra(EXTRA_WALLPAPER_FLAVOR, "focus_wallpaper")
         val pm = launcher.packageManager
         val pickerPackage = launcher.getString(R.string.wallpaper_picker_package)
+
+        val candidates = mutableListOf<Intent>()
         if (!TextUtils.isEmpty(pickerPackage)) {
-            intent.setPackage(pickerPackage)
-        } else {
-            val candidates = listOf(
-                "com.google.android.apps.wallpaper",
-                "com.android.wallpaper",
-                "com.google.android.apps.wallpaper.nexus"
-            )
-            for (pkg in candidates) {
-                if (pm.getLaunchIntentForPackage(pkg) != null ||
-                    pm.resolveActivity(Intent(Intent.ACTION_SET_WALLPAPER).setPackage(pkg), 0) != null) {
-                    intent.setPackage(pkg)
-                    break
-                }
-            }
+            candidates.add(Intent(Intent.ACTION_SET_WALLPAPER).setPackage(pickerPackage))
         }
-        try {
-            launcher.startActivitySafely(
-                v,
-                intent,
-                WorkspaceItemInfo().also {
-                    it.intent = intent
-                    it.container = Favorites.CONTAINER_SETTINGS
-                },
-            )
-        } catch (e: Exception) {
-            try {
-                launcher.startActivity(Intent("android.settings.WALLPAPER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            } catch (ignored: Exception) {}
+        candidates.addAll(listOf(
+            Intent(Intent.ACTION_SET_WALLPAPER).setPackage("com.google.android.apps.wallpaper"),
+            Intent(Intent.ACTION_SET_WALLPAPER).setPackage("com.android.wallpaper"),
+            Intent(Intent.ACTION_SET_WALLPAPER).setPackage("com.google.android.apps.wallpaper.nexus"),
+            Intent("android.settings.WALLPAPER_SETTINGS"),
+            Intent(Intent.ACTION_SET_WALLPAPER),
+            Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS)
+        ))
+
+        for (cand in candidates) {
+            cand.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            cand.putExtra(EXTRA_WALLPAPER_OFFSET, launcher.workspace.wallpaperOffsetForCenterPage)
+            cand.putExtra(EXTRA_WALLPAPER_LAUNCH_SOURCE, "app_launched_launcher")
+            cand.putExtra(EXTRA_WALLPAPER_FLAVOR, "focus_wallpaper")
+            if (cand.resolveActivity(pm) != null) {
+                try {
+                    launcher.startActivity(cand)
+                    return
+                } catch (ignored: Exception) {}
+            }
         }
     }
 

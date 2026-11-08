@@ -284,6 +284,8 @@ public class Launcher extends StatefulActivity<LauncherState>
      * request codes used internally.
      */
     protected static final int REQUEST_LAST = 100;
+    public static final int REQUEST_PICK_CUSTOM_ICON = 10099;
+    public static ComponentName sPendingCustomIconComponent;
 
     public static final String INTENT_ACTION_ALL_APPS_TOGGLE =
             "launcher.intent_action_all_apps_toggle";
@@ -768,6 +770,26 @@ public class Launcher extends StatefulActivity<LauncherState>
                                 this.getString(R.string.derived_app_name)),
                         Toast.LENGTH_LONG).show();
             }
+            return;
+        }
+
+        if (requestCode == REQUEST_PICK_CUSTOM_ICON) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null
+                    && sPendingCustomIconComponent != null) {
+                android.net.Uri uri = data.getData();
+                try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
+                    android.graphics.Bitmap raw = android.graphics.BitmapFactory.decodeStream(is);
+                    if (raw != null) {
+                        int iconSize = getDeviceProfile().getIconSizePx();
+                        android.graphics.Bitmap scaled = android.graphics.Bitmap.createScaledBitmap(raw, iconSize, iconSize, true);
+                        Utilities.setCustomAppIcon(this, sPendingCustomIconComponent, scaled);
+                        getModel().forceReload("custom_icon_updated");
+                    }
+                } catch (Exception e) {
+                    android.util.Log.e("Launcher", "Error decoding custom icon", e);
+                }
+            }
+            sPendingCustomIconComponent = null;
             return;
         }
 

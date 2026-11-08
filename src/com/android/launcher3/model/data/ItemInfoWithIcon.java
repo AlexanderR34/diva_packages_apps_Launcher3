@@ -359,6 +359,15 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
     }
 
     public FastBitmapDrawable newIcon(Context context, @DrawableCreationFlags int creationFlags) {
+        android.content.ComponentName cn = getTargetComponent();
+        if (cn != null) {
+            android.graphics.Bitmap customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, cn);
+            if (customBmp != null) {
+                FastBitmapDrawable customDrawable = new FastBitmapDrawable(customBmp);
+                customDrawable.setDisabled(isDisabled());
+                return customDrawable;
+            }
+        }
         ThemeManager themeManager = ThemeManager.INSTANCE.get(context);
         IconShape iconShape = null;
         if (HomeScreenFilesUtilsKt.isFileSystemFileItem(this)) {

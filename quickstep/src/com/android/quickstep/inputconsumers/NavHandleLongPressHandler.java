@@ -97,14 +97,9 @@ public class NavHandleLongPressHandler {
     @Nullable
     @VisibleForTesting
     final Runnable getLongPressRunnable(NavHandle navHandle, int displayId) {
-        if (!mContextualSearchInvoker.runContextualSearchInvocationChecksAndLogFailures()) {
-            Log.i(TAG, "Contextual Search invocation failed: precondition not satisfied");
-            mVibratorWrapper.cancelVibrate();
-            return null;
-        }
-
+        boolean canInvokeCS = mContextualSearchInvoker.runContextualSearchInvocationChecksAndLogFailures();
         mPendingInvocation = true;
-        Log.i(TAG, "Contextual Search invocation: invocation runnable created");
+        Log.i(TAG, "Contextual Search invocation: invocation runnable created (canInvokeCS=" + canInvokeCS + ")");
         InstanceId instanceId = new InstanceIdSequence().newInstanceId();
         mStatsLogManager.logger().withInstanceId(instanceId).log(
                 LAUNCHER_OMNI_GET_LONG_PRESS_RUNNABLE);
@@ -113,11 +108,15 @@ public class NavHandleLongPressHandler {
             mStatsLogManager.latencyLogger().withInstanceId(instanceId).withLatency(
                     SystemClock.elapsedRealtime() - startTimeMillis).log(
                     LAUNCHER_LATENCY_OMNI_RUNNABLE);
-            ContextualSearchConfig config = new ContextualSearchConfig.Builder()
-                    .setSourceBounds(navHandle.getBoundsOnScreen()).setDisplayId(displayId).build();
+            boolean invoked = false;
+            if (canInvokeCS) {
+                ContextualSearchConfig config = new ContextualSearchConfig.Builder()
+                        .setSourceBounds(navHandle.getBoundsOnScreen()).setDisplayId(displayId).build();
+                invoked = mContextualSearchInvoker.invokeContextualSearchUncheckedWithHaptic(
+                        ENTRYPOINT_LONG_PRESS_NAV_HANDLE, config);
+            }
 
-            if (mContextualSearchInvoker.invokeContextualSearchUncheckedWithHaptic(
-                    ENTRYPOINT_LONG_PRESS_NAV_HANDLE, config)) {
+            if (invoked) {
                 Log.i(TAG, "Contextual Search invocation successful");
 
                 String runningPackage = mTopTaskTracker.getCachedTopTask(
@@ -155,10 +154,8 @@ public class NavHandleLongPressHandler {
     @VisibleForTesting
     final void onTouchStarted(NavHandle navHandle) {
         mPendingInvocation = false;
-        if (mContextualSearchInvoker.runContextualSearchInvocationChecksAndLogFailures()) {
-            Log.i(TAG, "Contextual Search invocation: touch started");
-            startNavBarAnimation(navHandle);
-        }
+        Log.i(TAG, "Contextual Search invocation: touch started");
+        startNavBarAnimation(navHandle);
     }
 
     /**

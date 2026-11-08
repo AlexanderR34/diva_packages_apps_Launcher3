@@ -536,9 +536,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
                     java.net.URL url = new java.net.URL(
                             "https://suggestqueries.google.com/complete/search?client=firefox&q=" + enc);
                     java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-                    conn.setConnectTimeout(2500);
-                    conn.setReadTimeout(2500);
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                    conn.setConnectTimeout(3000);
+                    conn.setReadTimeout(3000);
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Android; Mobile)");
                     if (conn.getResponseCode() == 200) {
                         java.io.BufferedReader reader = new java.io.BufferedReader(
                                 new java.io.InputStreamReader(conn.getInputStream()));
@@ -572,7 +572,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
                         }
                     }
                     conn.disconnect();
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    android.util.Log.d("AppsSearch", "Suggest error: " + e.getMessage());
+                }
             });
         }
     }
