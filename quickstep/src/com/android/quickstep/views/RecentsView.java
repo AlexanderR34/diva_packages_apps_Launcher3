@@ -2428,7 +2428,7 @@ public abstract class RecentsView<
                     }
                     child.setRotationY(0f);
                     child.setTranslationZ(zIndex);
-                } else if (style == 4) {
+                } else if (style == 3 || style == 4) {
                     // Centered Carousel (One UI): 3D perspective rotation around Y axis ('echado de lado')
                     float absDist = Math.abs(distanceFromCenter);
                     float scale = Math.max(0.78f, 1.0f - (absDist * 0.14f));
@@ -2450,14 +2450,6 @@ public abstract class RecentsView<
                         child.setPivotX(child.getWidth() * 0.5f);
                         child.setRotationY(0f);
                     }
-                } else if (style == 3) {
-                    // Compact List (Slim): cards slightly smaller and tighter
-                    child.setScaleX(0.82f);
-                    child.setScaleY(0.82f);
-                    child.setAlpha(1.0f);
-                    child.setRotationY(0f);
-                    child.setTranslationX(0f);
-                    child.setTranslationZ(0f);
                 } else if (style == 0) {
                     // AOSP Standard
                     child.setScaleX(1.0f);

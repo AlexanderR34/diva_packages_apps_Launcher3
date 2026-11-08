@@ -4,7 +4,6 @@
         <item>AOSP Classic (Horizontal)</item>
         <item>Vertical Grid (MIUI)</item>
         <item>Stacked Cards (iOS)</item>
-        <item>Compact List (Slim)</item>
         <item>Centered Carousel (One UI)</item>
     </string-array>
 
@@ -13,7 +12,6 @@
         <item>1</item>
         <item>2</item>
         <item>3</item>
-        <item>4</item>
     </string-array>
 
     <string-array name="workspace_page_transition_entries">
