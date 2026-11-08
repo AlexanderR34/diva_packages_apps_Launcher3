@@ -626,6 +626,9 @@ public class Launcher extends StatefulActivity<LauncherState>
     @Override
     public void onIdpChanged(boolean modelPropertiesChanged) {
         onHandleConfigurationChanged();
+        if (modelPropertiesChanged) {
+            mModel.forceReload("idp_changed");
+        }
     }
 
     @Override
