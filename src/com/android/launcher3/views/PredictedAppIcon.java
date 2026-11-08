@@ -43,6 +43,9 @@ import android.util.Property;
 
 import androidx.core.graphics.ColorUtils;
 
+import com.android.launcher3.Utilities;
+import com.android.launcher3.util.Themes;
+
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
