@@ -1002,10 +1002,6 @@ public final class Utilities {
      * Returns the user configured recents overview style (0=default, 1=grid, 2=stack, 3=list, 4=oneui).
      */
     public static int getRecentsStyle(Context context) {
-        if (context == null) {
-            LauncherAppState app = LauncherAppState.getInstanceNoCreate();
-            if (app != null) context = app.getContext();
-        }
         if (context != null) {
             try {
                 String val = LauncherPrefs.get(context).get(LauncherPrefs.RECENTS_STYLE);
