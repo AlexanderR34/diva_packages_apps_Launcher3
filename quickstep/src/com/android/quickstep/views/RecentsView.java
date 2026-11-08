@@ -2145,7 +2145,11 @@ public abstract class RecentsView<
                 getStateManager().getState().displayOverviewTasksAsGrid(dp));
         mActionsView.updateHiddenFlags(HIDDEN_ACTIONS_IN_MENU,
                 dp.getDeviceProperties().isLargeScreen());
-        setPageSpacing(dp.getOverviewProfile().getPageSpacing());
+        int pageSpacing = dp.getOverviewProfile().getPageSpacing();
+        if (dp.getDeviceProperties().isLandscape() && Utilities.isForceTaskbarEnabled(getContext())) {
+            pageSpacing = Math.max(pageSpacing, dp.getDeviceProperties().getWidthPx() / 10);
+        }
+        setPageSpacing(pageSpacing);
 
         // Propagate DeviceProfile change event.
         runActionOnRemoteHandles(
@@ -2392,6 +2396,60 @@ public abstract class RecentsView<
 
         // Clear all button alpha was set by the previous line.
         mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
+
+        int style = Utilities.getRecentsStyle(getContext());
+        if (!showAsGrid()) {
+            int halfWidth = getWidth() / 2;
+            int screenCenter = scroll + halfWidth;
+            int count = getTaskViewCount();
+            for (int i = 0; i < count; i++) {
+                TaskView child = getTaskViewAt(i);
+                if (child == null || child.getWidth() == 0) continue;
+                int childCenter = child.getLeft() + child.getWidth() / 2;
+                float distanceFromCenter = (float) (childCenter - screenCenter) / Math.max(1, child.getWidth());
+
+                if (style == 2) {
+                    // Stacked Cards (iOS): Left cards stack over each other with offset and depth
+                    if (distanceFromCenter < 0) {
+                        float progress = Math.max(-1f, distanceFromCenter);
+                        float scale = 1.0f + (progress * 0.10f);
+                        child.setScaleX(scale);
+                        child.setScaleY(scale);
+                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.45f);
+                        child.setTranslationZ(i * 2f);
+                    } else {
+                        child.setScaleX(1.0f);
+                        child.setScaleY(1.0f);
+                        child.setTranslationX(0f);
+                        child.setTranslationZ(i * 2f);
+                    }
+                } else if (style == 4) {
+                    // Centered Carousel (One UI): Focused center card full size, side cards scaled down and dimmed
+                    float absDist = Math.abs(distanceFromCenter);
+                    float scale = Math.max(0.84f, 1.0f - (absDist * 0.16f));
+                    float alpha = Math.max(0.60f, 1.0f - (absDist * 0.30f));
+                    child.setScaleX(scale);
+                    child.setScaleY(scale);
+                    child.setAlpha(alpha);
+                    child.setTranslationX(0f);
+                    child.setTranslationZ(0f);
+                } else if (style == 3) {
+                    // Compact List (Slim): cards slightly smaller and tighter
+                    child.setScaleX(0.85f);
+                    child.setScaleY(0.85f);
+                    child.setAlpha(1.0f);
+                    child.setTranslationX(0f);
+                    child.setTranslationZ(0f);
+                } else if (style == 0) {
+                    // AOSP Standard
+                    child.setScaleX(1.0f);
+                    child.setScaleY(1.0f);
+                    child.setAlpha(1.0f);
+                    child.setTranslationX(0f);
+                    child.setTranslationZ(0f);
+                }
+            }
+        }
     }
 
     @Override
@@ -5628,6 +5686,13 @@ public abstract class RecentsView<
 
     /** Returns {@code true} if the overview tasks are displayed as a grid. */
     public boolean showAsGrid() {
+        int recentsStyle = Utilities.getRecentsStyle(getContext());
+        if (recentsStyle == 1) {
+            return true;
+        }
+        if (recentsStyle != 0) {
+            return false;
+        }
         return mOverviewGridEnabled || (mCurrentGestureEndTarget != null
                 && mContainerInterface.stateFromGestureEndTarget(mCurrentGestureEndTarget)
                 .displayOverviewTasksAsGrid(mContainer.getDeviceProfile()));

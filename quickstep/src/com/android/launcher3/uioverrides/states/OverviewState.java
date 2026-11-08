@@ -179,6 +179,9 @@ public class OverviewState extends LauncherState {
         if (recentsStyle == 1) {
             return true;
         }
+        if (recentsStyle != 0) {
+            return false;
+        }
         return deviceProfile.getDeviceProperties().isLargeScreen();
     }
 
