@@ -986,6 +986,11 @@ public final class Utilities {
         try {
             PowerManager pm = context.getSystemService(PowerManager.class);
             if (pm != null) {
+                try {
+                    java.lang.reflect.Method m = PowerManager.class.getMethod("goToSleep", long.class, int.class, int.class);
+                    m.invoke(pm, SystemClock.uptimeMillis(), 4 /* GO_TO_SLEEP_REASON_POWER_BUTTON */, 0);
+                    return;
+                } catch (Exception ignored) {}
                 pm.goToSleep(SystemClock.uptimeMillis());
             }
         } catch (Exception ignored) {}

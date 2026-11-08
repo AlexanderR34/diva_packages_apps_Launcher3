@@ -823,7 +823,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         int numViewsAnimated = 0;
         final int numMaxIcons = Math.min(
                 mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons(),
-                Math.max(1, mMaxNumIcons - 2));
+                mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
+                        ? 2
+                        : Math.max(1, mMaxNumIcons - 2));
         final int hotseatLength = hotseatItemInfos.length;
         final boolean hasOverflow =
                 mTaskbarPinnedOverflowView != null && hotseatLength > numMaxIcons;

@@ -1971,6 +1971,12 @@ public class Launcher extends StatefulActivity<LauncherState>
         return mTemporarilyUnlockedApps.contains(packageName);
     }
 
+    public void setAppTemporarilyUnlocked(String packageName) {
+        if (packageName != null) {
+            mTemporarilyUnlockedApps.add(packageName);
+        }
+    }
+
     @Override
     public RunnableList startActivitySafely(View v, Intent intent, ItemInfo item) {
         if (!hasBeenResumed()) {
@@ -1998,6 +2004,18 @@ public class Launcher extends StatefulActivity<LauncherState>
             targetPkg = intent.getPackage();
             if (targetPkg == null && intent.getComponent() != null) {
                 targetPkg = intent.getComponent().getPackageName();
+            }
+        }
+        if (targetPkg == null && item != null) {
+            ComponentName cn = item.getTargetComponent();
+            if (cn == null && item instanceof com.android.launcher3.model.data.AppInfo) {
+                cn = ((com.android.launcher3.model.data.AppInfo) item).componentName;
+            }
+            if (cn == null && item.getIntent() != null) {
+                cn = item.getIntent().getComponent();
+            }
+            if (cn != null) {
+                targetPkg = cn.getPackageName();
             }
         }
         if (targetPkg != null && Utilities.isAppLocked(this, targetPkg) && !isAppTemporarilyUnlocked(targetPkg)) {

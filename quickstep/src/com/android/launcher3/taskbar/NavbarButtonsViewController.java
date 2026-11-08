@@ -993,7 +993,9 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
      * Sets the translationY of the nav buttons based on the current device state.
      */
     public void updateNavButtonTranslationY() {
-        if (mContext.isPhoneButtonNavMode()) {
+        if (mContext.isPhoneButtonNavMode() || mContext.getDeviceProfile().getDeviceProperties().isPhone()) {
+            mNavButtonsView.setTranslationY(0f);
+            notifyRecentsButtonPosition();
             return;
         }
         final float normalTranslationY = mTaskbarNavButtonTranslationY.value;

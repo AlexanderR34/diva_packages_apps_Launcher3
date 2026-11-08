@@ -693,6 +693,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      * Only if actual text can be displayed in two line, the {@code true} value will be effective.
      */
     protected boolean shouldUseTwoLine() {
+        try {
+            if (LauncherPrefs.get(getContext()).get(LauncherPrefs.ENABLE_TWOLINE_ALLAPPS_TOGGLE)) {
+                return true;
+            }
+        } catch (Exception ignored) {}
         if (mDeviceProfile.inv.enableTwoLinesInAllApps) {
             return true;
         }
@@ -750,6 +755,14 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     private void applyLabel(@Nullable CharSequence label, @Nullable CharSequence contentDescription,
             boolean isTextWithArchivingIcon, boolean isItemDisabled) {
+        if (mDisplay == DISPLAY_WORKSPACE) {
+            try {
+                if (LauncherPrefs.get(getContext()).get(LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN)) {
+                    setText("");
+                    return;
+                }
+            } catch (Exception ignored) {}
+        }
         if (label != null) {
             mLastOriginalText = label;
             mLastModifiedText = mLastOriginalText;

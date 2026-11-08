@@ -129,6 +129,18 @@ public class NavHandleLongPressHandler {
                     navHandle.animateNavBarLongPress(
                             /*isTouchDown*/false, /*shrink*/ false, /*durationMs*/160);
                 }
+                try {
+                    android.content.Intent omniIntent = new android.content.Intent("com.google.android.apps.search.assistant.surfaces.omni.action.INVOKE")
+                            .setPackage("com.google.android.googlequicksearchbox")
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    navHandle.getContext().startActivity(omniIntent);
+                } catch (Exception e) {
+                    try {
+                        android.content.Intent assist = new android.content.Intent(android.content.Intent.ACTION_ASSIST)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                        navHandle.getContext().startActivity(assist);
+                    } catch (Exception ignored) {}
+                }
             }
         };
     }

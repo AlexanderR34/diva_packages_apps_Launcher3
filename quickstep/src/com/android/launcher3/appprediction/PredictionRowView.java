@@ -205,8 +205,15 @@ public class PredictionRowView<T extends Context & ActivityContext>
 
     private void applyPredictedApps(List<ItemInfo> items) {
         mPredictedApps.clear();
+        Context ctx = getContext();
         mPredictedApps.addAll(items.stream()
                 .filter(itemInfo -> itemInfo instanceof WorkspaceItemInfo)
+                .filter(itemInfo -> {
+                    if (ctx != null && itemInfo.getTargetComponent() != null) {
+                        return !Utilities.isAppHidden(ctx, itemInfo.getTargetComponent().getPackageName());
+                    }
+                    return true;
+                })
                 .map(itemInfo -> (WorkspaceItemInfo) itemInfo).collect(Collectors.toList()));
         applyPredictionApps();
     }

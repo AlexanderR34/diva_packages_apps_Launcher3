@@ -1305,6 +1305,29 @@ constructor(
 
     /** Launch of the current task (both live and inactive tasks) with an animation. */
     fun launchWithAnimation(): RunnableList? {
+        val pkg = taskContainers.firstOrNull()?.task?.key?.packageName
+        val launcher = container as? com.android.launcher3.Launcher
+        if (pkg != null && Utilities.isAppLocked(context, pkg) && launcher?.isAppTemporarilyUnlocked(pkg) != true) {
+            launcher?.let { l ->
+                try {
+                    val prompt = android.hardware.biometrics.BiometricPrompt.Builder(context)
+                        .setTitle(context.getString(R.string.app_lock_biometric_title))
+                        .setAllowedAuthenticators(
+                            android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
+                                or android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                        .build()
+                    prompt.authenticate(android.os.CancellationSignal(), context.mainExecutor,
+                        object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) {
+                                l.setAppTemporarilyUnlocked(pkg)
+                                launchWithAnimation()
+                            }
+                        })
+                    return RunnableList()
+                } catch (ignored: Exception) {}
+            }
+        }
+
         Log.d(
             TAG,
             "${taskIds.contentToString()} - launchWithAnimation - initiating launch, " +
