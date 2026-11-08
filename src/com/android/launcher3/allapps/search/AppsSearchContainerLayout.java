@@ -119,9 +119,8 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         mSearchQueryBuilder = new SpannableStringBuilder();
         Selection.setSelection(mSearchQueryBuilder, 0);
 
-        mDefaultHint = getHint() != null ? getHint() : "Búsqueda web y más";
-        // Unfocused Pixel Launcher style shows clean pill without hint text
-        setHint("");
+        mDefaultHint = getHint() != null && getHint().length() > 0 ? getHint() : "Buscar apps...";
+        setHint(mDefaultHint);
 
         mPillBackground = getBackground();
         int iconTint = context.getColor(R.color.materialColorOnSurface);
@@ -161,14 +160,12 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     @Override
     protected void onFocusChanged(boolean focused, int direction, Rect previouslyFocusedRect) {
         super.onFocusChanged(focused, direction, previouslyFocusedRect);
+        setHint(mDefaultHint);
+        String q = getEditableText() != null ? getEditableText().toString().trim() : "";
         if (focused) {
-            setHint(mDefaultHint);
-            String q = getEditableText() != null ? getEditableText().toString().trim() : "";
             updatePixelSearchOverlay(q);
         } else {
-            String q = getEditableText() != null ? getEditableText().toString().trim() : "";
             if (q.isEmpty()) {
-                setHint("");
                 hidePixelSearchOverlay();
             }
         }
@@ -564,8 +561,8 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
         float rOuter = 24f * density;
         float rInner = 4f * density;
-        int cardBgColor = 0xCC1E1F1A;
-        int textColor = context.getColor(R.color.materialColorOnSurface);
+        int cardBgColor = Themes.getAttrColor(context, R.attr.popupColorPrimary);
+        int textColor = Themes.getAttrColor(context, android.R.attr.textColorPrimary);
         int gapPx = Math.round(2f * density);
 
         int total = cardItems.size();
@@ -655,13 +652,15 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             mCardsContainer.addView(row);
         }
 
-        // Position overlay right below the top row of apps
+        // Position overlay cleanly below search bar or predictions
         android.widget.RelativeLayout.LayoutParams overlayLp =
                 (android.widget.RelativeLayout.LayoutParams) mPixelSearchOverlay.getLayoutParams();
         boolean queryEmpty = mLastQuery == null || mLastQuery.isEmpty();
-        int topOffset = getBottom() + Math.round((queryEmpty ? 116f : 124f) * density);
-        if (topOffset < Math.round(180f * density)) {
-            topOffset = Math.round(212f * density);
+        int topOffset;
+        if (queryEmpty) {
+            topOffset = getBottom() + Math.round(116f * density);
+        } else {
+            topOffset = getBottom() + Math.round(10f * density);
         }
         overlayLp.topMargin = topOffset;
         mPixelSearchOverlay.setLayoutParams(overlayLp);
@@ -714,20 +713,17 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        // Update the width to match the grid padding
-        DeviceProfile dp = mLauncher.getDeviceProfile();
         int myRequestedWidth = getSize(widthMeasureSpec);
-        int rowWidth = myRequestedWidth - mAppsView.getActiveRecyclerView().getPaddingLeft()
-                - mAppsView.getActiveRecyclerView().getPaddingRight();
-
-        int cellWidth = DeviceProfile.calculateCellWidth(rowWidth,
-                dp.getWorkspaceProfile().getCellLayoutBorderSpacePx().x,
-                dp.getHotseatProfile().getNumShownIcons());
-        int iconVisibleSize =
-                Math.round(ICON_VISIBLE_AREA_FACTOR * dp.getWorkspaceProfile().getIconSizePx());
-        int iconPadding = cellWidth - iconVisibleSize;
-
-        int myWidth = rowWidth - iconPadding + getPaddingLeft() + getPaddingRight();
+        int parentWidth = myRequestedWidth;
+        if (mAppsView != null && mAppsView.getWidth() > 0) {
+            parentWidth = mAppsView.getWidth();
+        }
+        float density = getResources().getDisplayMetrics().density;
+        int marginH = Math.round(16f * density);
+        int myWidth = parentWidth - (marginH * 2);
+        if (myWidth <= 0) {
+            myWidth = myRequestedWidth;
+        }
         super.onMeasure(makeMeasureSpec(myWidth, EXACTLY), heightMeasureSpec);
     }
 
@@ -735,15 +731,14 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
 
-        // Shift the widget horizontally so that its centered in the parent (b/63428078)
         View parent = (View) getParent();
-        int availableWidth = parent.getWidth() - parent.getPaddingLeft() - parent.getPaddingRight();
-        int myWidth = right - left;
-        int expectedLeft = parent.getPaddingLeft() + (availableWidth - myWidth) / 2;
-        int shift = expectedLeft - left;
-        setTranslationX(shift);
-
-        offsetTopAndBottom(mContentOverlap);
+        if (parent != null) {
+            int availableWidth = parent.getWidth() - parent.getPaddingLeft() - parent.getPaddingRight();
+            int myWidth = right - left;
+            int expectedLeft = parent.getPaddingLeft() + (availableWidth - myWidth) / 2;
+            int shift = expectedLeft - left;
+            setTranslationX(shift);
+        }
     }
 
     @Override
