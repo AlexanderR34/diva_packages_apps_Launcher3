@@ -38,25 +38,41 @@ public class NotificationKeyData {
     @NonNull
     public final String[] personKeysFromNotification;
     public int count;
+    public final boolean isGroupSummary;
 
     @VisibleForTesting
     public NotificationKeyData(String notificationKey) {
-        this(notificationKey, null, 1, new String[]{});
+        this(notificationKey, null, 1, new String[]{}, false);
     }
 
     private NotificationKeyData(String notificationKey, String shortcutId, int count,
-            String[] personKeysFromNotification) {
+            String[] personKeysFromNotification, boolean isGroupSummary) {
         this.notificationKey = notificationKey;
         this.shortcutId = shortcutId;
         this.count = Math.max(1, count);
         this.personKeysFromNotification = personKeysFromNotification;
+        this.isGroupSummary = isGroupSummary;
     }
 
     public static NotificationKeyData fromNotification(StatusBarNotification sbn) {
         Notification notif = sbn.getNotification();
-        return new NotificationKeyData(sbn.getKey(), notif.getShortcutId(), notif.number,
-                extractPersonKeyOnly(notif.extras.getParcelableArrayList(
-                        Notification.EXTRA_PEOPLE_LIST)));
+        int count = notif.number;
+        if (count <= 0 && notif.extras != null) {
+            java.util.List<?> messages = notif.extras.getParcelableArrayList(
+                    Notification.EXTRA_MESSAGES, android.os.Bundle.class);
+            if (messages != null && !messages.isEmpty()) {
+                count = messages.size();
+            } else {
+                Object[] rawMessages = (Object[]) notif.extras.get(Notification.EXTRA_MESSAGES);
+                if (rawMessages != null && rawMessages.length > 0) {
+                    count = rawMessages.length;
+                }
+            }
+        }
+        boolean isSummary = (notif.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
+        return new NotificationKeyData(sbn.getKey(), notif.getShortcutId(), count,
+                extractPersonKeyOnly(notif.extras != null ? notif.extras.getParcelableArrayList(
+                        Notification.EXTRA_PEOPLE_LIST) : null), isSummary);
     }
 
     private static String[] extractPersonKeyOnly(@Nullable ArrayList<Person> people) {

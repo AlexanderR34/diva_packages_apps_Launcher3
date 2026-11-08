@@ -438,8 +438,8 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
             ringColor = Themes.getColorAccent(getContext());
         }
         mIconRingPaint.setColor(ringColor);
-        mIconRingPaint.setStrokeWidth(Math.max(4f, getWidth() * ringInsetRatio));
-        mIconRingPaint.setStyle(Paint.Style.FILL_AND_STROKE);
+        mIconRingPaint.setStrokeWidth(Math.max(6f, Utilities.dpToPx(3.5f, getContext())));
+        mIconRingPaint.setStyle(Paint.Style.STROKE);
         mIconRingPaint.setMaskFilter(null);
         // Draw ring around canvas.
         canvas.drawPath(mRingPath, mIconRingPaint);

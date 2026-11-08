@@ -81,7 +81,20 @@ public class DotInfo {
     }
 
     public int getNotificationCount() {
-        return Math.min(mTotalCount, MAX_COUNT);
+        int summaryCount = 0;
+        int childrenCount = 0;
+        for (NotificationKeyData keyData : mNotificationKeys) {
+            if (keyData.isGroupSummary) {
+                summaryCount = Math.max(summaryCount, keyData.count);
+            } else {
+                childrenCount += keyData.count;
+            }
+        }
+        int effectiveCount = summaryCount > 0 ? Math.max(summaryCount, childrenCount) : childrenCount;
+        if (effectiveCount <= 0 && !mNotificationKeys.isEmpty()) {
+            effectiveCount = mNotificationKeys.size();
+        }
+        return Math.min(Math.max(1, effectiveCount), MAX_COUNT);
     }
 
     @NonNull

@@ -20,6 +20,7 @@ import android.os.Process;
 import android.os.UserHandle;
 import android.text.TextUtils;
 
+import com.android.launcher3.Utilities;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.util.LabelComparator;
@@ -31,11 +32,13 @@ import java.util.Comparator;
  */
 public class AppInfoComparator implements Comparator<AppInfo> {
 
+    private final Context mContext;
     private final UserCache mUserManager;
     private final UserHandle mMyUser;
     private final LabelComparator mLabelComparator;
 
     public AppInfoComparator(Context context) {
+        mContext = context;
         mUserManager = UserCache.INSTANCE.get(context);
         mMyUser = Process.myUserHandle();
         mLabelComparator = new LabelComparator();
@@ -65,6 +68,12 @@ public class AppInfoComparator implements Comparator<AppInfo> {
     }
 
     private String getSortingTitle(AppInfo info) {
+        if (info != null && info.componentName != null && mContext != null) {
+            String custom = Utilities.getCustomAppLabel(mContext, info.componentName);
+            if (!TextUtils.isEmpty(custom)) {
+                return custom;
+            }
+        }
         if (!TextUtils.isEmpty(info.appTitle)) {
             return info.appTitle.toString();
         }

@@ -307,6 +307,19 @@ public class NotificationListener extends NotificationListenerService {
         CharSequence text = notification.extras.getCharSequence(Notification.EXTRA_TEXT);
         boolean missingTitleAndText = TextUtils.isEmpty(title) && TextUtils.isEmpty(text);
         boolean isGroupHeader = (notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
-        return !isGroupHeader && !missingTitleAndText;
+        if (isGroupHeader) {
+            NotificationGroup group = mNotificationGroupMap.get(sbn.getGroupKey());
+            boolean groupHasNoChildren = group == null || group.isEmpty();
+            boolean hasCount = notification.number > 0;
+            if (notification.extras != null && !hasCount) {
+                Object[] msgs = (Object[]) notification.extras.get(Notification.EXTRA_MESSAGES);
+                hasCount = msgs != null && msgs.length > 0;
+            }
+            if (groupHasNoChildren || hasCount) {
+                return !missingTitleAndText || hasCount;
+            }
+            return false;
+        }
+        return !missingTitleAndText;
     }
 }

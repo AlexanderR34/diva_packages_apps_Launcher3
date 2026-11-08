@@ -573,7 +573,13 @@ constructor(
         bitmap?.withFlags(getUserFlagOpLocked(user)) ?: getDefaultIcon(user)
 
     private fun applyCacheEntry(entry: CacheEntry, info: ItemInfoWithIcon) {
-        info.title = Utilities.trim(entry.title)
+        val cn = info.targetComponent
+        val custom = if (cn != null) Utilities.getCustomAppLabel(context, cn) else null
+        if (!custom.isNullOrEmpty()) {
+            info.title = custom
+        } else {
+            info.title = Utilities.trim(entry.title)
+        }
         info.contentDescription =
             if (info.isFileSystemFolderItem())
                 context.getString(

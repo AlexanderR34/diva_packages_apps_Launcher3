@@ -544,10 +544,12 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                     .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                         String newName = input.getText().toString().trim();
                         Utilities.setCustomAppLabel(context, mComponentName, newName);
-                        mItemInfo.title = !newName.isEmpty() ? newName : Utilities.getDefaultAppLabel(context, mComponentName);
+                        CharSequence finalTitle = !newName.isEmpty() ? newName : Utilities.getDefaultAppLabel(context, mComponentName);
+                        mItemInfo.title = finalTitle;
                         if (mOriginalView instanceof BubbleTextView) {
                             ((BubbleTextView) mOriginalView).applyLabel(mItemInfo);
                         }
+                        com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload();
                     })
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
