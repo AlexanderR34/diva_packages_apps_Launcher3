@@ -163,7 +163,7 @@ public class AllAppsList {
             return;
         }
         if (loadIcon) {
-            mIconCache.getTitleAndIcon(info, activityInfo, DEFAULT_LOOKUP_FLAG);
+            mIconCache.getTitleAndIcon(info, activityInfo, DEFAULT_LOOKUP_FLAG.withThemeIcon());
             info.sectionName = mIndex.computeSectionName(info.title);
         } else {
             info.title = "";
@@ -283,7 +283,7 @@ public class AllAppsList {
                     }
                 } else {
                     appInfo.intent = AppInfo.makeLaunchIntent(lai);
-                    mIconCache.getTitleAndIcon(appInfo, lai, DEFAULT_LOOKUP_FLAG);
+                    mIconCache.getTitleAndIcon(appInfo, lai, DEFAULT_LOOKUP_FLAG.withThemeIcon());
                     appInfo.sectionName = mIndex.computeSectionName(appInfo.title);
                     AppInfo.updateRuntimeFlagsForActivityTarget(appInfo, lai,
                             userCache.getUserInfo(user), apiWrapper, pmHelper, automationRepo);

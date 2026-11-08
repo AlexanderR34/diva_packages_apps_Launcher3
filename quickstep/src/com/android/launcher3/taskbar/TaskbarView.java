@@ -802,6 +802,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
      * Calculate how many icon we need to not show in Taskbar that are present in hotseat.
      */
     private int getIgnoreCountForTaskbarIcons(int recentsIcons, int hotseatIcons) {
+        if (mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()) {
+            return Math.max(0, hotseatIcons - 2);
+        }
         if (TaskbarPopupController.canPinAppsOverflow()
                 && !mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()) {
             return 0;

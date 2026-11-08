@@ -620,8 +620,8 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                     })
                     .setNeutralButton(R.string.restore_default_icon, (dialog, which) -> {
                         Utilities.setCustomAppIcon(context, mComponentName, null);
-                        if (mOriginalView instanceof BubbleTextView) {
-                            ((BubbleTextView) mOriginalView).reapplyItemInfo(mItemInfo);
+                        if (mOriginalView instanceof BubbleTextView && mItemInfo instanceof ItemInfoWithIcon) {
+                            ((BubbleTextView) mOriginalView).reapplyItemInfo((ItemInfoWithIcon) mItemInfo);
                         }
                     })
                     .setNegativeButton(android.R.string.cancel, null)

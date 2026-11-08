@@ -658,7 +658,8 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         // Position overlay right below the top row of apps
         android.widget.RelativeLayout.LayoutParams overlayLp =
                 (android.widget.RelativeLayout.LayoutParams) mPixelSearchOverlay.getLayoutParams();
-        int topOffset = getBottom() + Math.round((query.isEmpty() ? 116f : 124f) * density);
+        boolean queryEmpty = mLastQuery == null || mLastQuery.isEmpty();
+        int topOffset = getBottom() + Math.round((queryEmpty ? 116f : 124f) * density);
         if (topOffset < Math.round(180f * density)) {
             topOffset = Math.round(212f * density);
         }
@@ -669,7 +670,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
         // When focused with empty query, hide main A-Z recycler below the top prediction row
         // so it looks clean like Pixel Launcher screenshot 2
-        if (mAppsView.getActiveRecyclerView() != null && query.isEmpty()) {
+        if (mAppsView.getActiveRecyclerView() != null && queryEmpty) {
             mAppsView.getActiveRecyclerView().setAlpha(0.12f);
         } else if (mAppsView.getActiveRecyclerView() != null) {
             mAppsView.getActiveRecyclerView().setAlpha(1f);

@@ -52,6 +52,7 @@ import javax.inject.Inject;
 public class NavHandleLongPressHandler {
 
     private static final String TAG = "NavHandleLongPressHandler";
+    protected final Context mContext;
     protected final VibratorWrapper mVibratorWrapper;
     protected final ContextualSearchHapticManager mContextualSearchHapticManager;
     protected final ContextualSearchInvoker mContextualSearchInvoker;
@@ -68,6 +69,7 @@ public class NavHandleLongPressHandler {
             StatsLogManager.StatsLogManagerFactory logManagerFactory,
             ContextualSearchStateManager contextualSearchStateManager,
             ContextualSearchInvoker contextualSearchInvoker) {
+        mContext = context;
         mStatsLogManager = logManagerFactory.create(context);
         mVibratorWrapper = vibratorWrapper;
         mContextualSearchHapticManager = hapticManager;
@@ -133,12 +135,12 @@ public class NavHandleLongPressHandler {
                     android.content.Intent omniIntent = new android.content.Intent("com.google.android.apps.search.assistant.surfaces.omni.action.INVOKE")
                             .setPackage("com.google.android.googlequicksearchbox")
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                    navHandle.getContext().startActivity(omniIntent);
+                    mContext.startActivity(omniIntent);
                 } catch (Exception e) {
                     try {
                         android.content.Intent assist = new android.content.Intent(android.content.Intent.ACTION_ASSIST)
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                        navHandle.getContext().startActivity(assist);
+                        mContext.startActivity(assist);
                     } catch (Exception ignored) {}
                 }
             }

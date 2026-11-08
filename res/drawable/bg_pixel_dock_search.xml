@@ -4,3 +4,4 @@
     <corners android:radius="@dimen/rounded_button_radius" />
     <stroke android:color="?attr/allappsHeaderProtectionColor" android:width=".5dp" />
 </shape>
+
