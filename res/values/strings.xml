@@ -773,6 +773,19 @@
     <string name="recents_style_title">Recent apps window style</string>
     <string name="recents_style_summary">Choose window layout for multitasking overview</string>
 
+    <string name="workspace_page_transition_title">Page transition effect</string>
+    <string name="workspace_page_transition_summary">Transition animation when sliding between home screen pages</string>
+    <string name="page_transition_default">Default (Slide)</string>
+    <string name="page_transition_cube_out">Cube (Outside)</string>
+    <string name="page_transition_cube_in">Cube (Inside)</string>
+    <string name="page_transition_accordion">Accordion</string>
+    <string name="page_transition_zoom_out">Zoom &amp; Depth</string>
+    <string name="page_transition_stack">Stack</string>
+    <string name="page_transition_flip">Flip</string>
+    <string name="page_transition_carousel">Carousel</string>
+    <string name="page_transition_fade">Fade</string>
+    <string name="page_transition_cards">Cards</string>
+
     <!-- App Suggestions -->
     <string name="pref_category_suggestions_title">App suggestions</string>
     <string name="hotseat_predictions_title">Suggestions on Home screen</string>

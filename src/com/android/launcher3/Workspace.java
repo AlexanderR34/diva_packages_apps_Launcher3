@@ -656,6 +656,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     protected void initWorkspace() {
         mCurrentPage = DEFAULT_PAGE;
         setClipToPadding(false);
+        setClipChildren(false);
 
         setupLayoutTransition();
 
@@ -1591,6 +1592,171 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             if (child != null) {
                 float scrollProgress = getScrollProgress(screenCenter, child, i);
                 child.setScrollProgress(scrollProgress);
+                applyPageTransitionEffect(child, scrollProgress);
+            }
+        }
+    }
+
+    private void applyPageTransitionEffect(CellLayout page, float progress) {
+        int effect = Utilities.getWorkspacePageTransition(getContext());
+        if (effect == 0) {
+            if (page.getTranslationX() != 0) page.setTranslationX(0);
+            if (page.getTranslationY() != 0) page.setTranslationY(0);
+            if (page.getScaleX() != 1f) page.setScaleX(1f);
+            if (page.getScaleY() != 1f) page.setScaleY(1f);
+            if (page.getRotation() != 0) page.setRotation(0);
+            if (page.getRotationX() != 0) page.setRotationX(0);
+            if (page.getRotationY() != 0) page.setRotationY(0);
+            if (page.getAlpha() != 1f) page.setAlpha(1f);
+            return;
+        }
+
+        int width = page.getMeasuredWidth();
+        int height = page.getMeasuredHeight();
+        if (width <= 0 || height <= 0) return;
+
+        page.setCameraDistance(width * 10f);
+
+        switch (effect) {
+            case 1: { // Cubo exterior (Cube Out)
+                page.setPivotX(progress < 0 ? width : 0);
+                page.setPivotY(height * 0.5f);
+                page.setRotationY(90f * progress);
+                page.setAlpha(Math.max(0f, 1f - Math.abs(progress) * 0.4f));
+                page.setScaleX(1f);
+                page.setScaleY(1f);
+                page.setTranslationX(0);
+                page.setTranslationY(0);
+                page.setRotation(0);
+                page.setRotationX(0);
+                break;
+            }
+            case 2: { // Cubo interior (Cube In)
+                page.setPivotX(progress < 0 ? 0 : width);
+                page.setPivotY(height * 0.5f);
+                page.setRotationY(-90f * progress);
+                page.setAlpha(Math.max(0f, 1f - Math.abs(progress) * 0.4f));
+                page.setScaleX(1f);
+                page.setScaleY(1f);
+                page.setTranslationX(0);
+                page.setTranslationY(0);
+                page.setRotation(0);
+                page.setRotationX(0);
+                break;
+            }
+            case 3: { // Acordeón (Accordion)
+                if (progress < 0) {
+                    page.setPivotX(0);
+                    page.setScaleX(Math.max(0f, 1f + progress));
+                } else {
+                    page.setPivotX(width);
+                    page.setScaleX(Math.max(0f, 1f - progress));
+                }
+                page.setPivotY(height * 0.5f);
+                page.setScaleY(1f);
+                page.setRotationY(0);
+                page.setAlpha(1f);
+                page.setTranslationX(0);
+                page.setTranslationY(0);
+                page.setRotation(0);
+                page.setRotationX(0);
+                break;
+            }
+            case 4: { // Zoom / Profundidad (Zoom Out / Depth)
+                float scale = Math.max(0.7f, 1f - Math.abs(progress) * 0.3f);
+                page.setScaleX(scale);
+                page.setScaleY(scale);
+                page.setPivotX(width * 0.5f);
+                page.setPivotY(height * 0.5f);
+                page.setAlpha(Math.max(0f, 1f - Math.abs(progress) * 0.5f));
+                page.setRotationY(0);
+                page.setTranslationX(0);
+                page.setTranslationY(0);
+                page.setRotation(0);
+                page.setRotationX(0);
+                break;
+            }
+            case 5: { // Pila (Stack)
+                if (progress <= 0) {
+                    page.setTranslationX(0);
+                    page.setScaleX(1f);
+                    page.setScaleY(1f);
+                    page.setAlpha(1f);
+                } else {
+                    float scale = Math.max(0.6f, 1f - progress * 0.35f);
+                    page.setScaleX(scale);
+                    page.setScaleY(scale);
+                    page.setAlpha(Math.max(0f, 1f - progress * 0.7f));
+                    page.setPivotX(width * 0.5f);
+                    page.setPivotY(height * 0.5f);
+                }
+                page.setRotationY(0);
+                page.setTranslationY(0);
+                page.setRotation(0);
+                page.setRotationX(0);
+                break;
+            }
+            case 6: { // Rotación / Giro (Flip)
+                page.setPivotX(width * 0.5f);
+                page.setPivotY(height * 0.5f);
+                page.setRotationY(180f * progress);
+                page.setAlpha(Math.abs(progress) > 0.5f ? 0f : 1f);
+                page.setScaleX(1f);
+                page.setScaleY(1f);
+                page.setTranslationX(0);
+                page.setTranslationY(0);
+                page.setRotation(0);
+                page.setRotationX(0);
+                break;
+            }
+            case 7: { // Carrusel (Carousel)
+                page.setPivotX(progress < 0 ? width : 0);
+                page.setPivotY(height * 0.5f);
+                page.setRotationY(-45f * progress);
+                page.setAlpha(Math.max(0f, 1f - Math.abs(progress) * 0.35f));
+                page.setScaleX(1f);
+                page.setScaleY(1f);
+                page.setTranslationX(0);
+                page.setTranslationY(0);
+                page.setRotation(0);
+                page.setRotationX(0);
+                break;
+            }
+            case 8: { // Desvanecimiento (Fade)
+                page.setAlpha(Math.max(0f, 1f - Math.abs(progress)));
+                page.setScaleX(1f);
+                page.setScaleY(1f);
+                page.setRotationY(0);
+                page.setTranslationX(0);
+                page.setTranslationY(0);
+                page.setRotation(0);
+                page.setRotationX(0);
+                break;
+            }
+            case 9: { // Tarjetas (Cards / Tablet)
+                page.setPivotX(progress < 0 ? width : 0);
+                page.setPivotY(height * 0.5f);
+                page.setRotationY(30f * progress);
+                float cardScale = Math.max(0.85f, 1f - Math.abs(progress) * 0.15f);
+                page.setScaleX(cardScale);
+                page.setScaleY(cardScale);
+                page.setAlpha(Math.max(0.2f, 1f - Math.abs(progress) * 0.4f));
+                page.setTranslationX(0);
+                page.setTranslationY(0);
+                page.setRotation(0);
+                page.setRotationX(0);
+                break;
+            }
+            default: {
+                page.setTranslationX(0);
+                page.setTranslationY(0);
+                page.setScaleX(1f);
+                page.setScaleY(1f);
+                page.setRotation(0);
+                page.setRotationX(0);
+                page.setRotationY(0);
+                page.setAlpha(1f);
+                break;
             }
         }
     }

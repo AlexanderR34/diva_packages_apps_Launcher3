@@ -824,13 +824,12 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     private void updateHotseatItems(ItemInfo[] hotseatItemInfos, boolean forceUpdate) {
         traceBegin(TRACE_TAG_APP, "TaskbarView#updateHotseatItems");
         int numViewsAnimated = 0;
-        final int numMaxIcons = Math.min(
+        final boolean isPhone = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone();
+        final int numMaxIcons = isPhone ? 2 : Math.min(
                 mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons(),
-                mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
-                        ? 2
-                        : Math.max(1, mMaxNumIcons - 2));
+                Math.max(1, mMaxNumIcons - 2));
         final int hotseatLength = hotseatItemInfos.length;
-        final boolean hasOverflow =
+        final boolean hasOverflow = !isPhone &&
                 mTaskbarPinnedOverflowView != null && hotseatLength > numMaxIcons;
 
         // The starting index of the pinned items on the taskbar.

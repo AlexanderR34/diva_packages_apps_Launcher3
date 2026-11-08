@@ -16,6 +16,32 @@
         <item>4</item>
     </string-array>
 
+    <string-array name="workspace_page_transition_entries">
+        <item>@string/page_transition_default</item>
+        <item>@string/page_transition_cube_out</item>
+        <item>@string/page_transition_cube_in</item>
+        <item>@string/page_transition_accordion</item>
+        <item>@string/page_transition_zoom_out</item>
+        <item>@string/page_transition_stack</item>
+        <item>@string/page_transition_flip</item>
+        <item>@string/page_transition_carousel</item>
+        <item>@string/page_transition_fade</item>
+        <item>@string/page_transition_cards</item>
+    </string-array>
+
+    <string-array name="workspace_page_transition_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+    </string-array>
+
     <string-array name="hotseat_columns_entries">
         <item>Default</item>
         <item>3</item>

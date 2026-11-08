@@ -1015,6 +1015,21 @@ public final class Utilities {
         return getRecentsStyle(null);
     }
 
+    private static int sWorkspacePageTransition = 0;
+
+    /**
+     * Returns the user configured workspace page transition effect.
+     */
+    public static int getWorkspacePageTransition(Context context) {
+        if (context != null) {
+            try {
+                String val = LauncherPrefs.get(context).get(LauncherPrefs.WORKSPACE_PAGE_TRANSITION);
+                sWorkspacePageTransition = Integer.parseInt(val);
+            } catch (Exception ignored) {}
+        }
+        return sWorkspacePageTransition;
+    }
+
 
     /**
      * Checks if hotseat app predictions (with colored ring outline) are enabled.

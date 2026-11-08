@@ -438,6 +438,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val RECENTS_STYLE = backedUpItem(KEY_RECENTS_STYLE, "0")
 
+        const val KEY_WORKSPACE_PAGE_TRANSITION: String = "pref_workspace_page_transition"
+
+        @JvmField
+        val WORKSPACE_PAGE_TRANSITION = backedUpItem(KEY_WORKSPACE_PAGE_TRANSITION, "0")
+
 
         const val KEY_HOTSEAT_PREDICTIONS: String = "pref_hotseat_predictions"
 

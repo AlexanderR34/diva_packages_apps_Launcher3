@@ -341,6 +341,19 @@
     <string name="recents_style_title">Estilo de ventanas recientes</string>
     <string name="recents_style_summary">Selecciona el diseño de las tarjetas en la multitarea</string>
 
+    <string name="workspace_page_transition_title">Efecto de transición de páginas</string>
+    <string name="workspace_page_transition_summary">Efecto de animación al deslizar entre páginas del escritorio</string>
+    <string name="page_transition_default">Predeterminado (Deslizar)</string>
+    <string name="page_transition_cube_out">Cubo exterior</string>
+    <string name="page_transition_cube_in">Cubo interior</string>
+    <string name="page_transition_accordion">Acordeón</string>
+    <string name="page_transition_zoom_out">Zoom y profundidad</string>
+    <string name="page_transition_stack">Pila (Stack)</string>
+    <string name="page_transition_flip">Giro (Flip)</string>
+    <string name="page_transition_carousel">Carrusel</string>
+    <string name="page_transition_fade">Desvanecimiento (Fade)</string>
+    <string name="page_transition_cards">Tarjetas</string>
+
     <!-- Sugerencias de apps -->
     <string name="pref_category_suggestions_title">Sugerencias de apps</string>
     <string name="hotseat_predictions_title">Sugerencias en la pantalla principal</string>
