@@ -192,9 +192,72 @@ public class SettingsActivity extends FragmentActivity
             }
 
             getPreferenceManager().setSharedPreferencesName(LauncherFiles.SHARED_PREFERENCES_KEY);
+            if ("pref_blur_apps_screen".equals(rootKey)) {
+                PreferenceScreen subScreen = getPreferenceManager().createPreferenceScreen(
+                        requireContext());
+                subScreen.setTitle(R.string.blur_apps_select_title);
+                setPreferenceScreen(subScreen);
+                populateBlurAppsScreen(subScreen);
+                if (getActivity() != null) {
+                    getActivity().setTitle(R.string.blur_apps_select_title);
+                }
+                return;
+            } else if ("pref_hidden_apps_screen".equals(rootKey)) {
+                PreferenceScreen subScreen = getPreferenceManager().createPreferenceScreen(
+                        requireContext());
+                subScreen.setTitle(R.string.hidden_apps_title);
+                setPreferenceScreen(subScreen);
+                populateHiddenAppsScreen(subScreen);
+                if (getActivity() != null) {
+                    getActivity().setTitle(R.string.hidden_apps_title);
+                }
+                return;
+            } else if ("pref_app_lock_screen".equals(rootKey)) {
+                PreferenceScreen subScreen = getPreferenceManager().createPreferenceScreen(
+                        requireContext());
+                subScreen.setTitle(R.string.app_lock_title);
+                setPreferenceScreen(subScreen);
+                populateAppLockScreen(subScreen);
+                if (getActivity() != null) {
+                    getActivity().setTitle(R.string.app_lock_title);
+                }
+                return;
+            } else if ("pref_icon_pack_screen".equals(rootKey)) {
+                PreferenceScreen subScreen = getPreferenceManager().createPreferenceScreen(
+                        requireContext());
+                subScreen.setTitle(R.string.icon_pack_title);
+                setPreferenceScreen(subScreen);
+                populateIconPackScreen(subScreen);
+                if (getActivity() != null) {
+                    getActivity().setTitle(R.string.icon_pack_title);
+                }
+                return;
+            }
+
             setPreferencesFromResource(R.xml.launcher_preferences, rootKey);
 
             PreferenceScreen screen = getPreferenceScreen();
+            String[] customSubScreens = new String[] {
+                "pref_blur_apps_screen",
+                "pref_hidden_apps_screen",
+                "pref_app_lock_screen",
+                "pref_icon_pack_screen"
+            };
+            for (String subKey : customSubScreens) {
+                Preference subPref = screen.findPreference(subKey);
+                if (subPref != null) {
+                    subPref.setOnPreferenceClickListener(p -> {
+                        if (getActivity() != null) {
+                            Bundle subArgs = new Bundle();
+                            subArgs.putString(ARG_PREFERENCE_ROOT, subKey);
+                            startActivity(new Intent(getActivity(), SettingsActivity.class)
+                                    .putExtra(EXTRA_FRAGMENT_ARGS, subArgs)
+                                    .putExtra(EXTRA_FRAGMENT_ROOT_KEY, subKey));
+                        }
+                        return true;
+                    });
+                }
+            }
             for (int i = screen.getPreferenceCount() - 1; i >= 0; i--) {
                 Preference preference = screen.getPreference(i);
                 if (!initPreference(preference)) {
@@ -220,6 +283,205 @@ public class SettingsActivity extends FragmentActivity
 
             if (getActivity() != null && !TextUtils.isEmpty(getPreferenceScreen().getTitle())) {
                 getActivity().setTitle(getPreferenceScreen().getTitle());
+            }
+        }
+
+        @Override
+        public void onDisplayPreferenceDialog(Preference preference) {
+            if (preference instanceof androidx.preference.ListPreference) {
+                androidx.preference.ListPreference listPref =
+                        (androidx.preference.ListPreference) preference;
+                CharSequence[] entries = listPref.getEntries();
+                CharSequence[] entryValues = listPref.getEntryValues();
+                if (entries != null && entryValues != null && getContext() != null) {
+                    int checkedIndex = listPref.findIndexOfValue(listPref.getValue());
+                    new android.app.AlertDialog.Builder(getContext())
+                            .setTitle(listPref.getDialogTitle() != null
+                                    ? listPref.getDialogTitle() : listPref.getTitle())
+                            .setSingleChoiceItems(entries, checkedIndex, (dialog, which) -> {
+                                if (which >= 0 && which < entryValues.length) {
+                                    String value = entryValues[which].toString();
+                                    if (listPref.callChangeListener(value)) {
+                                        listPref.setValue(value);
+                                    }
+                                }
+                                dialog.dismiss();
+                            })
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                    return;
+                }
+            }
+            super.onDisplayPreferenceDialog(preference);
+        }
+
+        private void populateBlurAppsScreen(PreferenceScreen screen) {
+            android.content.Context context = getContext();
+            if (context == null || screen == null) return;
+            screen.removeAll();
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
+            mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+            java.util.List<android.content.pm.ResolveInfo> apps = pm.queryIntentActivities(mainIntent, 0);
+            apps.sort(new android.content.pm.ResolveInfo.DisplayNameComparator(pm));
+            java.util.Set<String> blurredPackages = com.android.launcher3.Utilities.getBlurredAppPackages(context);
+            java.util.Set<String> added = new java.util.HashSet<>();
+            for (android.content.pm.ResolveInfo app : apps) {
+                if (app.activityInfo == null || app.activityInfo.packageName == null) continue;
+                String pkg = app.activityInfo.packageName;
+                if (pkg.equals(context.getPackageName()) || added.contains(pkg)) {
+                    continue;
+                }
+                added.add(pkg);
+                androidx.preference.SwitchPreference switchPref = new androidx.preference.SwitchPreference(context);
+                switchPref.setKey("blur_app_" + pkg);
+                switchPref.setTitle(app.loadLabel(pm));
+                switchPref.setSummary(pkg);
+                try {
+                    switchPref.setIcon(app.loadIcon(pm));
+                } catch (Exception ignored) {}
+                switchPref.setPersistent(false);
+                switchPref.setChecked(blurredPackages.contains(pkg));
+                switchPref.setOnPreferenceChangeListener((p, newValue) -> {
+                    boolean checked = (Boolean) newValue;
+                    com.android.launcher3.Utilities.setPackageBlurredInRecents(context, pkg, checked);
+                    return true;
+                });
+                screen.addPreference(switchPref);
+            }
+        }
+
+        private void populateHiddenAppsScreen(PreferenceScreen screen) {
+            android.content.Context context = getContext();
+            if (context == null || screen == null) return;
+            screen.removeAll();
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
+            mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+            java.util.List<android.content.pm.ResolveInfo> apps = pm.queryIntentActivities(mainIntent, 0);
+            apps.sort(new android.content.pm.ResolveInfo.DisplayNameComparator(pm));
+            java.util.Set<String> hiddenPackages = com.android.launcher3.Utilities.getHiddenAppPackages(context);
+            java.util.Set<String> added = new java.util.HashSet<>();
+            for (android.content.pm.ResolveInfo app : apps) {
+                if (app.activityInfo == null || app.activityInfo.packageName == null) continue;
+                String pkg = app.activityInfo.packageName;
+                if (pkg.equals(context.getPackageName()) || added.contains(pkg)) {
+                    continue;
+                }
+                added.add(pkg);
+                androidx.preference.SwitchPreference switchPref = new androidx.preference.SwitchPreference(context);
+                switchPref.setKey("hide_app_" + pkg);
+                switchPref.setTitle(app.loadLabel(pm));
+                switchPref.setSummary(pkg);
+                try {
+                    switchPref.setIcon(app.loadIcon(pm));
+                } catch (Exception ignored) {}
+                switchPref.setPersistent(false);
+                switchPref.setChecked(hiddenPackages.contains(pkg));
+                switchPref.setOnPreferenceChangeListener((p, newValue) -> {
+                    boolean checked = (Boolean) newValue;
+                    com.android.launcher3.Utilities.setAppHidden(context, pkg, checked);
+                    try {
+                        com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload("hidden_apps");
+                    } catch (Exception ignored) {}
+                    return true;
+                });
+                screen.addPreference(switchPref);
+            }
+        }
+
+        private void populateAppLockScreen(PreferenceScreen screen) {
+            android.content.Context context = getContext();
+            if (context == null || screen == null) return;
+            screen.removeAll();
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
+            mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+            java.util.List<android.content.pm.ResolveInfo> apps = pm.queryIntentActivities(mainIntent, 0);
+            apps.sort(new android.content.pm.ResolveInfo.DisplayNameComparator(pm));
+            java.util.Set<String> lockedPackages = com.android.launcher3.Utilities.getAppLockPackages(context);
+            java.util.Set<String> added = new java.util.HashSet<>();
+            for (android.content.pm.ResolveInfo app : apps) {
+                if (app.activityInfo == null || app.activityInfo.packageName == null) continue;
+                String pkg = app.activityInfo.packageName;
+                if (pkg.equals(context.getPackageName()) || added.contains(pkg)) {
+                    continue;
+                }
+                added.add(pkg);
+                androidx.preference.SwitchPreference switchPref = new androidx.preference.SwitchPreference(context);
+                switchPref.setKey("lock_app_" + pkg);
+                switchPref.setTitle(app.loadLabel(pm));
+                switchPref.setSummary(pkg);
+                try {
+                    switchPref.setIcon(app.loadIcon(pm));
+                } catch (Exception ignored) {}
+                switchPref.setPersistent(false);
+                switchPref.setChecked(lockedPackages.contains(pkg));
+                switchPref.setOnPreferenceChangeListener((p, newValue) -> {
+                    boolean checked = (Boolean) newValue;
+                    com.android.launcher3.Utilities.setAppLocked(context, pkg, checked);
+                    return true;
+                });
+                screen.addPreference(switchPref);
+            }
+        }
+
+        private void populateIconPackScreen(PreferenceScreen screen) {
+            android.content.Context context = getContext();
+            if (context == null || screen == null) return;
+            screen.removeAll();
+            android.content.pm.PackageManager pm = context.getPackageManager();
+
+            String currentPack = com.android.launcher3.Utilities.getCustomIconPack(context);
+
+            androidx.preference.Preference defaultPref = new androidx.preference.Preference(context);
+            defaultPref.setKey("icon_pack_default");
+            defaultPref.setTitle(R.string.icon_pack_default);
+            defaultPref.setSummary(TextUtils.isEmpty(currentPack) ? R.string.icon_pack_selected : R.string.icon_pack_default_summary);
+            defaultPref.setOnPreferenceClickListener(p -> {
+                com.android.launcher3.Utilities.setCustomIconPack(context, "");
+                try {
+                    com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload("icon_pack");
+                } catch (Exception ignored) {}
+                populateIconPackScreen(screen);
+                return true;
+            });
+            screen.addPreference(defaultPref);
+
+            java.util.Set<String> iconPackIntents = new java.util.HashSet<>(java.util.Arrays.asList(
+                    "org.adw.launcher.THEMES",
+                    "com.novalauncher.THEME",
+                    "com.teslacoilsw.launcher.THEME",
+                    "com.gau.go.launcherex.theme"
+            ));
+            java.util.Map<String, android.content.pm.ResolveInfo> packMap = new java.util.HashMap<>();
+            for (String action : iconPackIntents) {
+                Intent intent = new Intent(action);
+                for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(intent, 0)) {
+                    if (ri.activityInfo != null && !TextUtils.isEmpty(ri.activityInfo.packageName)) {
+                        packMap.put(ri.activityInfo.packageName, ri);
+                    }
+                }
+            }
+
+            for (android.content.pm.ResolveInfo ri : packMap.values()) {
+                String pkg = ri.activityInfo.packageName;
+                androidx.preference.Preference packPref = new androidx.preference.Preference(context);
+                packPref.setKey("icon_pack_" + pkg);
+                packPref.setTitle(ri.loadLabel(pm));
+                packPref.setSummary(pkg.equals(currentPack) ? context.getString(R.string.icon_pack_selected) : pkg);
+                try {
+                    packPref.setIcon(ri.loadIcon(pm));
+                } catch (Exception ignored) {}
+                packPref.setOnPreferenceClickListener(p -> {
+                    com.android.launcher3.Utilities.setCustomIconPack(context, pkg);
+                    try {
+                        com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload("icon_pack");
+                    } catch (Exception ignored) {}
+                    populateIconPackScreen(screen);
+                    return true;
+                });
+                screen.addPreference(packPref);
             }
         }
 
@@ -274,6 +536,8 @@ public class SettingsActivity extends FragmentActivity
             // Overriding Text Direction in the Androidx preference library to support RTL
             view.setTextDirection(View.TEXT_DIRECTION_LOCALE);
         }
+
+
 
         @Override
         public void onSaveInstanceState(Bundle outState) {

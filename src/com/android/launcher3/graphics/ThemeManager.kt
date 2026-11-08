@@ -101,12 +101,21 @@ constructor(
         lifecycle.addCloseable(overlayChangeHandler.addCallback { verifyIconState() })
 
         val prefListener = LauncherPrefChangeListener {
-            if (it == PREF_ICON_SHAPE.sharedPrefKey) verifyIconState()
+            if (
+                it == PREF_ICON_SHAPE.sharedPrefKey ||
+                    it == LauncherPrefs.FORCE_MONOCHROME_ICONS.sharedPrefKey
+            ) {
+                verifyIconState()
+            }
         }
-        prefs.addListener(prefListener, PREF_ICON_SHAPE)
+        prefs.addListener(prefListener, PREF_ICON_SHAPE, LauncherPrefs.FORCE_MONOCHROME_ICONS)
         lifecycle.addCloseable(themePreference.forEach(mainExecutor) { verifyIconState() })
         lifecycle.addCloseable {
-            prefs.removeListener(prefListener, PREF_ICON_SHAPE)
+            prefs.removeListener(
+                prefListener,
+                PREF_ICON_SHAPE,
+                LauncherPrefs.FORCE_MONOCHROME_ICONS,
+            )
             iconState.closeController()
         }
     }
@@ -181,12 +190,17 @@ constructor(
                     ShapeDelegate.GenericPathShape(path)
                 }
 
-        val themeKey = themePreference.value
-        val themeCode = themeKey?.toString() ?: "no-theme"
+        val forceMono = com.android.launcher3.Utilities.isForceMonochromeIcons(context)
+        val themeKey = if (forceMono) MONO_THEME_VALUE else themePreference.value
+        val themeCode = (themeKey?.toString() ?: "no-theme") + (if (forceMono) "-forced" else "")
 
         val iconControllerFactory =
             if (oldState?.themeCode == themeCode) {
                 oldState.themeController
+            } else if (forceMono) {
+                oldState?.closeController()
+                com.android.launcher3.graphics.theme.MonoIconThemeFactory
+                    .FORCED_MONO_THEME_CONTROLLER
             } else {
                 oldState?.closeController()
                 themeKey?.run { iconThemeFactories[factoryId]?.createController(themeId) }

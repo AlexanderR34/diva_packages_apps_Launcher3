@@ -92,6 +92,8 @@ import static com.android.launcher3.popup.SystemShortcut.APP_INFO;
 import static com.android.launcher3.popup.SystemShortcut.APP_LOCK;
 import static com.android.launcher3.popup.SystemShortcut.INSTALL;
 import static com.android.launcher3.popup.SystemShortcut.REMOVE;
+import static com.android.launcher3.popup.SystemShortcut.RENAME_APP;
+import static com.android.launcher3.popup.SystemShortcut.UNINSTALL_APP;
 import static com.android.launcher3.popup.SystemShortcut.WIDGETS;
 import static com.android.launcher3.states.RotationHelper.REQUEST_LOCK;
 import static com.android.launcher3.states.RotationHelper.REQUEST_NONE;
@@ -934,6 +936,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     @Override
     protected void onStop() {
         super.onStop();
+        mTemporarilyUnlockedApps.clear();
         hideKeyboard();
         logStopAndResume(false /* isResume */);
         mAppWidgetHolder.setActivityStarted(false);
@@ -1961,6 +1964,12 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
     }
 
+    private final java.util.Set<String> mTemporarilyUnlockedApps = new java.util.HashSet<>();
+
+    public boolean isAppTemporarilyUnlocked(String packageName) {
+        return mTemporarilyUnlockedApps.contains(packageName);
+    }
+
     @Override
     public RunnableList startActivitySafely(View v, Intent intent, ItemInfo item) {
         if (!hasBeenResumed()) {
@@ -1981,6 +1990,35 @@ public class Launcher extends StatefulActivity<LauncherState>
                 mOnDeferredActivityLaunchCallback = null;
             }
             return result;
+        }
+
+        String targetPkg = null;
+        if (intent != null) {
+            targetPkg = intent.getPackage();
+            if (targetPkg == null && intent.getComponent() != null) {
+                targetPkg = intent.getComponent().getPackageName();
+            }
+        }
+        if (targetPkg != null && Utilities.isAppLocked(this, targetPkg) && !isAppTemporarilyUnlocked(targetPkg)) {
+            try {
+                final String finalPkg = targetPkg;
+                android.hardware.biometrics.BiometricPrompt prompt =
+                        new android.hardware.biometrics.BiometricPrompt.Builder(this)
+                                .setTitle(getString(R.string.app_lock_biometric_title))
+                                .setAllowedAuthenticators(
+                                        android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
+                                                | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                                .build();
+                prompt.authenticate(new android.os.CancellationSignal(), getMainExecutor(),
+                        new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                            @Override
+                            public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult authResult) {
+                                mTemporarilyUnlockedApps.add(finalPkg);
+                                startActivitySafely(v, intent, item);
+                            }
+                        });
+                return new RunnableList();
+            } catch (Exception ignored) {}
         }
 
         RunnableList result = super.startActivitySafely(v, intent, item);
@@ -2603,7 +2641,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     // Getters and Setters
 
     public boolean isWorkspaceLocked() {
-        return isWorkspaceLoading() || mPendingRequestArgs != null;
+        return isWorkspaceLoading() || mPendingRequestArgs != null || Utilities.isLockDesktopEnabled(this);
     }
 
     public boolean isWorkspaceLoading() {
@@ -2789,18 +2827,18 @@ public class Launcher extends StatefulActivity<LauncherState>
     public Stream<SystemShortcut.Factory> getSupportedShortcuts(ItemInfo itemInfo) {
         int container = itemInfo.container;
         if (container == CONTAINER_DESKTOP || container == CONTAINER_HOTSEAT) {
-            return Stream.of(APP_INFO, WIDGETS, INSTALL, REMOVE, APP_LOCK);
+            return Stream.of(APP_INFO, WIDGETS, RENAME_APP, INSTALL, UNINSTALL_APP, REMOVE, APP_LOCK);
         } else if (container == CONTAINER_ALL_APPS || container == CONTAINER_ALL_APPS_PREDICTION) {
             // TODO(b/444744861): Update private space apps to have its own container.
             boolean isPinnable = itemInfo instanceof ItemInfoWithIcon info
                     && (info.runtimeStatusFlags & FLAG_NOT_PINNABLE) == 0;
             if (isPinnable) {
-                return Stream.of(APP_INFO, WIDGETS, INSTALL, ADD_TO_HOME_SCREEN, APP_LOCK);
+                return Stream.of(APP_INFO, WIDGETS, RENAME_APP, INSTALL, UNINSTALL_APP, ADD_TO_HOME_SCREEN, APP_LOCK);
             } else {
-                return Stream.of(APP_INFO, WIDGETS, INSTALL, APP_LOCK);
+                return Stream.of(APP_INFO, WIDGETS, RENAME_APP, INSTALL, UNINSTALL_APP, APP_LOCK);
             }
         }
-        return Stream.of(APP_INFO, WIDGETS, INSTALL, APP_LOCK);
+        return Stream.of(APP_INFO, WIDGETS, RENAME_APP, INSTALL, UNINSTALL_APP, APP_LOCK);
     }
 
     /**

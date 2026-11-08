@@ -802,7 +802,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
      * Calculate how many icon we need to not show in Taskbar that are present in hotseat.
      */
     private int getIgnoreCountForTaskbarIcons(int recentsIcons, int hotseatIcons) {
-        if (TaskbarPopupController.canPinAppsOverflow()) {
+        if (TaskbarPopupController.canPinAppsOverflow()
+                && !mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()) {
             return 0;
         }
 
@@ -820,8 +821,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     private void updateHotseatItems(ItemInfo[] hotseatItemInfos, boolean forceUpdate) {
         traceBegin(TRACE_TAG_APP, "TaskbarView#updateHotseatItems");
         int numViewsAnimated = 0;
-        final int numMaxIcons =
-                mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons();
+        final int numMaxIcons = Math.min(
+                mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons(),
+                Math.max(1, mMaxNumIcons - 2));
         final int hotseatLength = hotseatItemInfos.length;
         final boolean hasOverflow =
                 mTaskbarPinnedOverflowView != null && hotseatLength > numMaxIcons;

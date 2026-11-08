@@ -726,7 +726,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      */
     public void bindAndInitFirstWorkspaceScreen() {
         // Add the first page
-        insertNewWorkspaceScreen(Workspace.FIRST_SCREEN_ID, getChildCount());
+        CellLayout firstScreen = insertNewWorkspaceScreen(Workspace.FIRST_SCREEN_ID, getChildCount());
+        if (firstScreen != null) {
+            addSmartspaceToFirstScreen(firstScreen);
+        }
     }
 
     public void removeAllWorkspaceScreens() {
@@ -781,12 +784,36 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         mWorkspaceScreens.put(screenId, newScreen);
         mScreenOrder.add(insertIndex, screenId);
         addView(newScreen, insertIndex);
+        if (screenId == FIRST_SCREEN_ID) {
+            addSmartspaceToFirstScreen(newScreen);
+        }
         mStateTransitionAnimation.applyChildState(
                 mLauncher.getStateManager().getState(), newScreen, insertIndex);
 
         updatePageScrollValues();
         updateCellLayoutMeasures();
         return newScreen;
+    }
+
+    public void addSmartspaceToFirstScreen(CellLayout firstScreen) {
+        if (firstScreen == null || firstScreen.findViewById(R.id.search_container_workspace) != null) {
+            return;
+        }
+        boolean enabled = LauncherPrefs.get(getContext()).get(LauncherPrefs.ENABLE_SMARTSPACE);
+        if (!enabled) {
+            return;
+        }
+        try {
+            View smartspace = LayoutInflater.from(getContext()).inflate(
+                    R.layout.smartspace_enhanced, firstScreen, false);
+            smartspace.setId(R.id.search_container_workspace);
+            int countX = firstScreen.getCountX();
+            CellLayoutLayoutParams lp = new CellLayoutLayoutParams(0, 0, countX, 1);
+            lp.canReorder = false;
+            firstScreen.addViewToCellLayout(smartspace, 0, R.id.search_container_workspace, lp, true);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to add Smartspace to first screen", e);
+        }
     }
 
     private void addExtraEmptyScreenOnDrag(DragObject dragObject) {

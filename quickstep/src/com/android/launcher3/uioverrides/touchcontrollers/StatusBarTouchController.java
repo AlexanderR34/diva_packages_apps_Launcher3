@@ -106,6 +106,15 @@ public class StatusBarTouchController implements TouchController {
             float dy = ev.getY() - mDownEvent.y;
             float dx = ev.getX() - mDownEvent.x;
             if (dy > mTouchSlop && dy > Math.abs(dx)) {
+                int swipeAction = com.android.launcher3.Utilities.getSwipeDownAction(mLauncher.asContext());
+                if (swipeAction == 1) {
+                    if (mLauncher instanceof com.android.launcher3.Launcher) {
+                        com.android.launcher3.Launcher launcher = (com.android.launcher3.Launcher) mLauncher;
+                        launcher.getStateManager().goToState(com.android.launcher3.LauncherState.ALL_APPS);
+                    }
+                    cleanupAfterGesture();
+                    return false;
+                }
                 if (!mEventDispatcher.hasConsumer()) {
                     mEventDispatcher.setConsumer(this::dispatchTouchEvent);
                 }
@@ -142,6 +151,10 @@ public class StatusBarTouchController implements TouchController {
             return false;
         }
         if (!mIsEnabledCheck.get()) {
+            return false;
+        }
+        int swipeAction = com.android.launcher3.Utilities.getSwipeDownAction(mLauncher.asContext());
+        if (swipeAction == 2) {
             return false;
         }
         if (AbstractFloatingView.getTopOpenViewWithType(mLauncher,

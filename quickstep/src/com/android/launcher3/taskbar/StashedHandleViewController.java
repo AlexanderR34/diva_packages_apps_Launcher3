@@ -89,8 +89,12 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
     private final WeakReference<TaskbarActivityContext> mActivityRef;
     private final LauncherPrefs mPrefs;
     private final StashedHandleView mStashedHandleView;
+    private int mBaseStashedHandleWidth;
     private int mStashedHandleWidth;
-    private final int mStashedHandleHeight;
+    private final int mBaseStashedHandleHeight;
+    private int mStashedHandleHeight;
+    @Nullable
+    private android.database.ContentObserver mCustomSettingsObserver;
     @Nullable
     private RegionSamplingHelper mRegionSamplingHelper;
     private final MultiValueAlpha mTaskbarStashedHandleAlpha;
@@ -130,8 +134,30 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
         mStashedHandleView.updateHandleColor(
                 mPrefs.get(STASHED_HANDLE_REGION_IS_DARK), false /* animate */);
         final Resources resources = activity.getResources();
-        mStashedHandleHeight = resources.getDimensionPixelSize(
+        mBaseStashedHandleHeight = resources.getDimensionPixelSize(
                 R.dimen.taskbar_stashed_handle_height);
+        mStashedHandleHeight = mBaseStashedHandleHeight;
+    }
+
+    private void updateCustomHandleDimensions(Context context) {
+        int lengthPercent = 100;
+        int thicknessPercent = 100;
+        try {
+            android.content.ContentResolver cr = context.getContentResolver();
+            lengthPercent = android.provider.Settings.System.getInt(
+                    cr, "gesture_navbar_length", 100);
+            thicknessPercent = android.provider.Settings.System.getInt(
+                    cr, "gesture_navbar_thickness", 100);
+        } catch (Exception ignored) {
+        }
+        if (lengthPercent <= 0) {
+            mStashedHandleWidth = 0;
+        } else {
+            mStashedHandleWidth = Math.max(4,
+                    Math.round(mBaseStashedHandleWidth * (lengthPercent / 100f)));
+        }
+        mStashedHandleHeight = Math.max(2,
+                Math.round(mBaseStashedHandleHeight * (thicknessPercent / 100f)));
     }
 
     public void init(TaskbarControllers controllers) {
@@ -142,13 +168,14 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
         if (activity.isPhoneGestureNavMode() || activity.isTinyTaskbar()
                 || activity.isBubbleBarOnPhone()) {
             mTaskbarSize = resources.getDimensionPixelSize(R.dimen.taskbar_phone_size);
-            mStashedHandleWidth =
+            mBaseStashedHandleWidth =
                     resources.getDimensionPixelSize(R.dimen.taskbar_stashed_small_screen);
         } else {
             mTaskbarSize = deviceProfile.getTaskbarProfile().getHeight();
-            mStashedHandleWidth = resources
+            mBaseStashedHandleWidth = resources
                     .getDimensionPixelSize(R.dimen.taskbar_stashed_handle_width);
         }
+        updateCustomHandleDimensions(activity);
         int taskbarBottomMargin = deviceProfile.getTaskbarProfile().getBottomMargin();
         mStashedHandleView.getLayoutParams().height = mTaskbarSize + taskbarBottomMargin;
 
@@ -164,6 +191,7 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
                 if (activity == null) {
                     return;
                 }
+                updateCustomHandleDimensions(activity);
                 final int stashedCenterX = view.getWidth() / 2;
                 final int stashedCenterY = view.getHeight() - stashedTaskbarHeight / 2;
                 mStashedHandleBounds.set(
@@ -172,12 +200,40 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
                         stashedCenterX + mStashedHandleWidth / 2,
                         stashedCenterY + mStashedHandleHeight / 2);
                 mStashedHandleView.updateSampledRegion(mStashedHandleBounds);
-                mStashedHandleRadius = Flags.enableLauncherIconShapes()
-                        ? getShapedTaskbarRadius(activity)
-                        : view.getHeight() / 2f;
+                mStashedHandleRadius = mStashedHandleHeight / 2f;
                 outline.setRoundRect(mStashedHandleBounds, mStashedHandleRadius);
             }
         });
+
+        try {
+            android.content.ContentResolver cr = activity.getContentResolver();
+            mCustomSettingsObserver = new android.database.ContentObserver(
+                    new android.os.Handler(android.os.Looper.getMainLooper())) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    TaskbarActivityContext act = mActivityRef.get();
+                    if (act != null) {
+                        updateCustomHandleDimensions(act);
+                    }
+                    mStashedHandleView.refreshCustomHandleColor();
+                    mStashedHandleView.invalidateOutline();
+                    mStashedHandleView.invalidate();
+                }
+            };
+            cr.registerContentObserver(
+                    android.provider.Settings.System.getUriFor("gesture_navbar_length"),
+                    false, mCustomSettingsObserver);
+            cr.registerContentObserver(
+                    android.provider.Settings.System.getUriFor("gesture_navbar_thickness"),
+                    false, mCustomSettingsObserver);
+            cr.registerContentObserver(
+                    android.provider.Settings.System.getUriFor("gesture_navbar_color_light_bg"),
+                    false, mCustomSettingsObserver);
+            cr.registerContentObserver(
+                    android.provider.Settings.System.getUriFor("gesture_navbar_color_dark_bg"),
+                    false, mCustomSettingsObserver);
+        } catch (Exception ignored) {
+        }
 
         mStashedHandleView.addOnLayoutChangeListener((view, i, i1, i2, i3, i4, i5, i6, i7) -> {
             final int stashedCenterX = view.getWidth() / 2;
@@ -231,6 +287,16 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
 
 
     public void onDestroy() {
+        if (mCustomSettingsObserver != null) {
+            try {
+                TaskbarActivityContext act = mActivityRef.get();
+                if (act != null) {
+                    act.getContentResolver().unregisterContentObserver(mCustomSettingsObserver);
+                }
+            } catch (Exception ignored) {
+            }
+            mCustomSettingsObserver = null;
+        }
         if (mRegionSamplingHelper != null) {
             mRegionSamplingHelper.stopAndDestroy();
         }

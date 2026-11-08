@@ -319,9 +319,11 @@ public class StateManager<S extends BaseState<S>, T extends StatefulContainer<S>
             AnimatorListener listener) {
         // Since state mBaseState can be reached from multiple states, just assume that the
         // transition plays in reverse and use the same duration as previous state.
-        mConfig.duration = state == mBaseState
+        long baseDuration = state == mBaseState
                 ? fromState.getTransitionDuration(mContainer, false /* isToState */)
                 : state.getTransitionDuration(mContainer, true /* isToState */);
+        float scale = com.android.launcher3.Utilities.getAnimationDurationScale(mContainer.asContext());
+        mConfig.duration = Math.round(baseDuration * scale);
         prepareForAtomicAnimation(fromState, state, mConfig);
         AnimatorSet animation = createAnimationToNewWorkspaceInternal(state).buildAnim();
         if (listener != null) {

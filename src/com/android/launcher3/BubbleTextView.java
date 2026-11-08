@@ -694,12 +694,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      * Only if actual text can be displayed in two line, the {@code true} value will be effective.
      */
     protected boolean shouldUseTwoLine() {
-        // For all apps and search UI, respect user selection in home settings. Note that all apps
-        // cell spec can declare support for two line labels, but it's used primarily to decide
-        // whether the BubbleTextView height needs to be increased to accommodate an extra line of
-        // text.
-        if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW) {
-            return mDeviceProfile.inv.enableTwoLinesInAllApps;
+        if (mDeviceProfile.inv.enableTwoLinesInAllApps) {
+            return true;
         }
 
         // Otherwise, show two lines if the cell declares it can fit two line label.
@@ -731,7 +727,16 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     @UiThread
     public void applyLabel(ItemInfo info) {
-        applyLabel(info.title, info.contentDescription,
+        CharSequence title = info.title;
+        android.content.ComponentName cn = info != null ? info.getTargetComponent() : null;
+        if (cn != null) {
+            String custom = Utilities.getCustomAppLabel(getContext(), cn);
+            if (custom != null) {
+                title = custom;
+                info.title = custom;
+            }
+        }
+        applyLabel(title, info.contentDescription,
                 info instanceof ItemInfoWithIcon infoWithIcon
                 && infoWithIcon.isInactiveArchive(), info.isDisabled());
     }
@@ -957,8 +962,62 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             final int scrollY = getScrollY();
             canvas.translate(scrollX, scrollY);
             mDotRenderer.draw(canvas, mDotParams);
+            if (mDotInfo != null && mDotInfo.getNotificationCount() > 0 && mDotParams.scale > 0
+                    && Utilities.isNotificationDotCountEnabled(getContext())) {
+                drawNotificationCountOnDot(canvas);
+            }
             canvas.translate(-scrollX, -scrollY);
         }
+    }
+
+    private void drawNotificationCountOnDot(Canvas canvas) {
+        int count = mDotInfo.getNotificationCount();
+        String text = count > 99 ? "99+" : String.valueOf(count);
+
+        Rect iconBounds = mDotParams.iconBounds;
+        android.graphics.PointF dotPos = mDotParams.getDotPosition();
+        float dotCenterX = iconBounds.left + iconBounds.width() * dotPos.x;
+        float dotCenterY = iconBounds.top + iconBounds.height() * dotPos.y;
+
+        float baseRadius = Math.max(1f, Math.round(0.228f * mIconSize)) * 0.5f;
+        float drawnRadius = baseRadius * (1f + 1f / 12f);
+        Rect canvasBounds = canvas.getClipBounds();
+        float centerX = mDotParams.leftAlign
+                ? (Math.max(dotCenterX - drawnRadius, canvasBounds.left) + drawnRadius)
+                : (Math.min(dotCenterX + drawnRadius, canvasBounds.right) - drawnRadius);
+        float centerY = Math.max(dotCenterY - drawnRadius, canvasBounds.top) + drawnRadius;
+
+        float pillRadius = baseRadius * 1.32f;
+        int dotColor = Themes.getAttrColor(getContext(), R.attr.notificationDotColor);
+        if (Color.luminance(dotColor) < 0.70f) {
+            double[] lab = new double[3];
+            androidx.core.graphics.ColorUtils.colorToLAB(dotColor, lab);
+            dotColor = androidx.core.graphics.ColorUtils.LABToColor(70.0, lab[1], lab[2]);
+        }
+
+        Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bgPaint.setColor(dotColor);
+
+        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        textPaint.setColor(Color.luminance(dotColor) > 0.5f ? 0xFF1C1B1F : Color.WHITE);
+        textPaint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
+                android.graphics.Typeface.BOLD));
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setTextSize(pillRadius * (text.length() > 2 ? 0.95f : (text.length() == 2 ? 1.12f : 1.28f)));
+
+        float textWidth = textPaint.measureText(text);
+        float halfW = Math.max(pillRadius, textWidth * 0.5f + pillRadius * 0.45f);
+
+        canvas.save();
+        canvas.translate(centerX, centerY);
+        canvas.scale(mDotParams.scale, mDotParams.scale);
+        RectF pillRect = new RectF(-halfW, -pillRadius, halfW, pillRadius);
+        canvas.drawRoundRect(pillRect, pillRadius, pillRadius, bgPaint);
+
+        Paint.FontMetrics fm = textPaint.getFontMetrics();
+        float textBaselineY = -(fm.ascent + fm.descent) * 0.5f;
+        canvas.drawText(text, 0f, textBaselineY, textPaint);
+        canvas.restore();
     }
 
     /** Draws a background behind the App Title label when required. **/

@@ -1940,6 +1940,9 @@ public abstract class RecentsView<
         traceEnd(Trace.TRACE_TAG_APP);
 
         addView(mClearAllButton);
+        boolean hideClearAll = com.android.launcher3.Utilities.isClearAllInOverviewActions(getContext());
+        setDisallowScrollToClearAll(hideClearAll);
+        mClearAllButton.setVisibilityAlpha(hideClearAll ? 0f : 1f);
 
         traceBegin(Trace.TRACE_TAG_APP, "RecentsView.applyLoadPlan.layouts");
         updateTaskSize();
@@ -2839,6 +2842,9 @@ public abstract class RecentsView<
             runningTaskViewId = taskView.getTaskViewId();
             if (wasEmpty) {
                 addView(mClearAllButton);
+        boolean hideClearAll = com.android.launcher3.Utilities.isClearAllInOverviewActions(getContext());
+        setDisallowScrollToClearAll(hideClearAll);
+        mClearAllButton.setVisibilityAlpha(hideClearAll ? 0f : 1f);
             }
 
             // Measure and layout immediately so that the scroll values is updated instantly
@@ -3541,7 +3547,7 @@ public abstract class RecentsView<
     }
 
     @SuppressWarnings("unused")
-    private void dismissAllTasks(View view) {
+    public void dismissAllTasks(View view) {
         InteractionJankMonitorWrapper.begin(this, Cuj.CUJ_LAUNCHER_OVERVIEW_CLEAR_ALL);
         mDismissUtils.dismissAllTasks();
         mContainer.getStatsLogManager().logger().log(LAUNCHER_TASK_CLEAR_ALL);

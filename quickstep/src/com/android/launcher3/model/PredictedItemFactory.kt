@@ -140,22 +140,29 @@ class PredictorState(
         lastTargets = emptyList()
 
         predictor =
-            apm.createAppPredictionSession(predictionContext).apply {
-                registerPredictionUpdates(MODEL_EXECUTOR) {
-                    val oldTargets = lastTargets
-                    lastTargets = it
+            try {
+                apm.createAppPredictionSession(predictionContext).apply {
+                    registerPredictionUpdates(MODEL_EXECUTOR) {
+                        val oldTargets = lastTargets
+                        lastTargets = it
 
-                    // If no diff, skip
-                    if (
-                        oldTargets.size != lastTargets.size ||
-                            oldTargets.zip(lastTargets).any { (a1, a2) ->
-                                !areAppTargetsSame(a1, a2)
-                            }
-                    ) {
-                        model.enqueueModelUpdateTask(taskFactory.invoke(this@PredictorState, it))
+                        // If no diff, skip
+                        if (
+                            oldTargets.size != lastTargets.size ||
+                                oldTargets.zip(lastTargets).any { (a1, a2) ->
+                                    !areAppTargetsSame(a1, a2)
+                                }
+                        ) {
+                            model.enqueueModelUpdateTask(
+                                taskFactory.invoke(this@PredictorState, it)
+                            )
+                        }
                     }
+                    requestPredictionUpdate()
                 }
-                requestPredictionUpdate()
+            } catch (e: Exception) {
+                android.util.Log.e("PredictorState", "Failed to create prediction session", e)
+                null
             }
     }
 

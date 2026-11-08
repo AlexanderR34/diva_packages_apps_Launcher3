@@ -26,24 +26,72 @@
     <LinearLayout
         android:id="@+id/action_buttons"
         android:layout_width="wrap_content"
-        android:layout_height="@dimen/overview_actions_height"
+        android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:orientation="horizontal">
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/overview_actions_height"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/action_screenshot"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawableStart="@drawable/ic_screenshot"
+                android:text="@string/action_screenshot" />
+
+            <Button
+                android:id="@+id/action_select"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/overview_actions_button_spacing"
+                android:drawableStart="@drawable/ic_ink_selection"
+                android:text="@string/action_select" />
+
+            <Button
+                android:id="@+id/action_split"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/overview_actions_button_spacing"
+                android:text="@string/action_split"
+                android:visibility="gone" />
+
+        </LinearLayout>
 
         <Button
-            android:id="@+id/action_screenshot"
+            android:id="@+id/action_clear_all"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:drawableStart="@drawable/ic_screenshot"
-            android:text="@string/action_screenshot" />
-
-        <Button
-            android:id="@+id/action_split"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/overview_actions_button_spacing"
-            android:text="@string/action_split"
+            android:layout_height="40dp"
+            android:layout_marginTop="2dp"
+            android:drawableStart="@drawable/ic_clear_all"
+            android:text="@string/recents_clear_all"
             android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/mem_info_container"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_mem_info_pill"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/mem_info_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium" />
+
+        </LinearLayout>
 
     </LinearLayout>
 

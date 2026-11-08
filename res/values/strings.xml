@@ -719,8 +719,58 @@
     <string name="workspace_hide_labels_title">Hide labels on home screen</string>
     <string name="workspace_hide_labels_summary">Do not display text under app icons on desktop</string>
 
+    <string name="force_taskbar_title">Taskbar navigation bar</string>
+    <string name="force_taskbar_summary">Show the tablet-style taskbar and navigation bar on phone without changing DPI</string>
+
+    <string name="recents_mem_info_title">Show memory info in recents</string>
+    <string name="recents_mem_info_summary">Display real-time available, total and virtual RAM in recent apps overview</string>
+
+    <string name="hotseat_columns_title">Dock columns</string>
+    <string name="hotseat_columns_summary">Number of app icons in the bottom dock</string>
+
+    <string name="blur_apps_title">Blur app previews in recents</string>
+    <string name="blur_apps_summary">Hide sensitive content by blurring task windows in recent apps overview</string>
+    <string name="blur_apps_select_title">Select apps to blur</string>
+    <string name="blur_apps_select_summary">Choose which installed apps will have their preview blurred</string>
+
     <string name="drawer_amoled_black_title">AMOLED pure black drawer</string>
     <string name="drawer_amoled_black_summary">Use pure pitch black background for app drawer in dark theme</string>
+
+    <string name="recents_clear_all_action_title">Clear all button in actions bar</string>
+    <string name="recents_clear_all_action_summary">Show \'Clear all\' alongside Screenshot and Select in overview actions</string>
+
+    <string name="lock_desktop_title">Lock desktop layout</string>
+    <string name="lock_desktop_summary">Prevent items and widgets on the home screen from being moved or removed</string>
+
+    <string name="desktop_rows_title">Desktop rows</string>
+    <string name="desktop_columns_title">Desktop columns</string>
+    <string name="drawer_columns_title">Drawer columns</string>
+
+    <string name="hidden_apps_title">Hidden apps</string>
+    <string name="hidden_apps_summary">Hide selected applications from the app drawer</string>
+
+    <string name="app_lock_title">App lock</string>
+    <string name="app_lock_summary">Protect applications with fingerprint or screen lock</string>
+    <string name="app_lock_biometric_title">Unlock application</string>
+
+    <string name="icon_pack_title">Icon pack</string>
+    <string name="icon_pack_summary">Choose an installed icon pack</string>
+    <string name="icon_pack_default">System default</string>
+    <string name="icon_pack_default_summary">Use standard system icons</string>
+    <string name="icon_pack_selected">Active</string>
+
+    <string name="swipe_down_action_title">Swipe down action</string>
+
+    <string name="force_monochrome_icons_title">Force themed icons</string>
+    <string name="force_monochrome_icons_summary">Generate themed monochrome icons for all apps without native support</string>
+
+    <string name="icon_size_scale_title">Icon size scale</string>
+    <string name="icon_size_scale_summary">Adjust size of app icons on desktop and drawer</string>
+
+    <string name="show_dock_search_title">Show dock search bar</string>
+    <string name="show_dock_search_summary">Display Google search bar at the bottom of the home screen</string>
+
+    <string name="animation_speed_title">Animation speed</string>
 
     <string name="recents_style_title">Recent apps window style</string>
     <string name="recents_style_summary">Choose window layout for multitasking overview</string>
@@ -736,4 +786,13 @@
     <string name="google_feed_title">Google Discover</string>
     <string name="google_feed_summary">Swipe right from home screen to show Google Discover feed</string>
 
+    <string name="rename_app_shortcut_label">Rename</string>
+    <string name="notification_dot_count_title">Notification dot counter</string>
+    <string name="notification_dot_count_summary">Show unread notification count inside notification dots</string>
+    <string name="title_two_line_toggle">Allow two-line labels</string>
+    <string name="summary_two_line_toggle">Display long app names on two lines</string>
+    <string name="dock_blur_intensity_title">Dock blur intensity</string>
+    <string name="dock_blur_intensity_summary">Adjust background blur and glass opacity of the bottom dock</string>
+    <string name="pref_enable_smartspace_title">At a Glance (Smartspace)</string>
+    <string name="pref_enable_smartspace_summary">Show date and weather widget on home screen</string>
 </resources>

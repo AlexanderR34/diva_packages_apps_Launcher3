@@ -24,6 +24,13 @@
         android:persistent="false"
         android:widgetLayout="@layout/notification_pref_warning" />
 
+    <SwitchPreference
+        android:key="pref_notification_dot_count"
+        android:title="@string/notification_dot_count_title"
+        android:summary="@string/notification_dot_count_summary"
+        android:defaultValue="true"
+        android:persistent="true" />
+
     <!--
       LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_ENABLED(613)
       LAUNCHER_ADD_NEW_APPS_TO_HOME_SCREEN_DISABLED(614)
@@ -101,6 +108,17 @@
             launcher:showSeekBarValue="true"
             launcher:updatesContinuously="true" />
 
+        <SeekBarPreference
+            android:key="pref_dock_blur_intensity"
+            android:title="@string/dock_blur_intensity_title"
+            android:summary="@string/dock_blur_intensity_summary"
+            android:defaultValue="0"
+            android:max="100"
+            android:min="0"
+            launcher:min="0"
+            launcher:showSeekBarValue="true"
+            launcher:updatesContinuously="true" />
+
         <SwitchPreference
             android:key="pref_workspace_items_label_hidden"
             android:title="@string/workspace_hide_labels_title"
@@ -109,10 +127,159 @@
             android:persistent="true" />
 
         <SwitchPreference
+            android:key="pref_enable_two_line_toggle"
+            android:title="@string/title_two_line_toggle"
+            android:summary="@string/summary_two_line_toggle"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_enable_smartspace"
+            android:title="@string/pref_enable_smartspace_title"
+            android:summary="@string/pref_enable_smartspace_summary"
+            android:defaultValue="true"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_force_taskbar"
+            android:title="@string/force_taskbar_title"
+            android:summary="@string/force_taskbar_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_recents_mem_info"
+            android:title="@string/recents_mem_info_title"
+            android:summary="@string/recents_mem_info_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <ListPreference
+            android:key="pref_hotseat_columns"
+            android:title="@string/hotseat_columns_title"
+            android:summary="%s"
+            android:entries="@array/hotseat_columns_entries"
+            android:entryValues="@array/hotseat_columns_values"
+            android:defaultValue="0"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_enable_recents_blur_apps"
+            android:title="@string/blur_apps_title"
+            android:summary="@string/blur_apps_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <PreferenceScreen
+            android:key="pref_blur_apps_screen"
+            android:dependency="pref_enable_recents_blur_apps"
+            android:title="@string/blur_apps_select_title"
+            android:summary="@string/blur_apps_select_summary" />
+
+        <SwitchPreference
             android:key="pref_drawer_amoled_black"
             android:title="@string/drawer_amoled_black_title"
             android:summary="@string/drawer_amoled_black_summary"
             android:defaultValue="false"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_recents_clear_all_action"
+            android:title="@string/recents_clear_all_action_title"
+            android:summary="@string/recents_clear_all_action_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_lock_desktop"
+            android:title="@string/lock_desktop_title"
+            android:summary="@string/lock_desktop_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <ListPreference
+            android:key="pref_desktop_rows"
+            android:title="@string/desktop_rows_title"
+            android:summary="%s"
+            android:entries="@array/grid_rows_entries"
+            android:entryValues="@array/grid_rows_values"
+            android:defaultValue="0"
+            android:persistent="true" />
+
+        <ListPreference
+            android:key="pref_desktop_columns"
+            android:title="@string/desktop_columns_title"
+            android:summary="%s"
+            android:entries="@array/grid_columns_entries"
+            android:entryValues="@array/grid_columns_values"
+            android:defaultValue="0"
+            android:persistent="true" />
+
+        <ListPreference
+            android:key="pref_drawer_columns"
+            android:title="@string/drawer_columns_title"
+            android:summary="%s"
+            android:entries="@array/drawer_columns_entries"
+            android:entryValues="@array/drawer_columns_values"
+            android:defaultValue="0"
+            android:persistent="true" />
+
+        <PreferenceScreen
+            android:key="pref_hidden_apps_screen"
+            android:title="@string/hidden_apps_title"
+            android:summary="@string/hidden_apps_summary" />
+
+        <PreferenceScreen
+            android:key="pref_app_lock_screen"
+            android:title="@string/app_lock_title"
+            android:summary="@string/app_lock_summary" />
+
+        <PreferenceScreen
+            android:key="pref_icon_pack_screen"
+            android:title="@string/icon_pack_title"
+            android:summary="@string/icon_pack_summary" />
+
+        <ListPreference
+            android:key="pref_swipe_down_action"
+            android:title="@string/swipe_down_action_title"
+            android:summary="%s"
+            android:entries="@array/swipe_down_entries"
+            android:entryValues="@array/swipe_down_values"
+            android:defaultValue="0"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_force_monochrome_icons"
+            android:title="@string/force_monochrome_icons_title"
+            android:summary="@string/force_monochrome_icons_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <SeekBarPreference
+            android:key="pref_icon_size_scale"
+            android:title="@string/icon_size_scale_title"
+            android:summary="@string/icon_size_scale_summary"
+            android:defaultValue="100"
+            android:max="130"
+            android:min="70"
+            launcher:min="70"
+            launcher:showSeekBarValue="true"
+            launcher:updatesContinuously="true" />
+
+        <SwitchPreference
+            android:key="pref_show_dock_search"
+            android:title="@string/show_dock_search_title"
+            android:summary="@string/show_dock_search_summary"
+            android:defaultValue="true"
+            android:persistent="true" />
+
+        <ListPreference
+            android:key="pref_animation_speed"
+            android:title="@string/animation_speed_title"
+            android:summary="%s"
+            android:entries="@array/animation_speed_entries"
+            android:entryValues="@array/animation_speed_values"
+            android:defaultValue="1"
             android:persistent="true" />
 
     </PreferenceCategory>

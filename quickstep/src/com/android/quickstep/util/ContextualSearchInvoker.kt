@@ -87,9 +87,7 @@ internal constructor(
     /** @return Array of AssistUtils.INVOCATION_TYPE_* that we want to handle instead of SysUI. */
     fun getSysUiAssistOverrideInvocationTypes(): IntArray {
         val overrideInvocationTypes = com.android.launcher3.util.IntArray()
-        if (context.packageManager.hasSystemFeature(FEATURE_CONTEXTUAL_SEARCH)) {
-            overrideInvocationTypes.add(AssistUtils.INVOCATION_TYPE_HOME_BUTTON_LONG_PRESS)
-        }
+        overrideInvocationTypes.add(AssistUtils.INVOCATION_TYPE_HOME_BUTTON_LONG_PRESS)
         return overrideInvocationTypes.toArray()
     }
 
@@ -103,11 +101,6 @@ internal constructor(
         config: ContextualSearchConfig? = null,
     ): Boolean {
         if (invocationType == AssistUtils.INVOCATION_TYPE_HOME_BUTTON_LONG_PRESS) {
-            if (!context.packageManager.hasSystemFeature(FEATURE_CONTEXTUAL_SEARCH)) {
-                // When Contextual Search is disabled, fall back to Assistant.
-                return false
-            }
-
             val success = show(ENTRYPOINT_LONG_PRESS_HOME, config)
             if (success) {
                 val displayId = config?.displayId ?: DEFAULT_DISPLAY
@@ -121,10 +114,25 @@ internal constructor(
                     .logger()
                     .withPackageName(runningPackage)
                     .log(LAUNCHER_LAUNCH_OMNI_SUCCESSFUL_HOME)
+                return true
             }
 
-            // Regardless of success, do not fall back to other assistant.
-            return true
+            // Fallback to Omni Circle to Search intent or system assist
+            try {
+                val omniIntent = android.content.Intent("com.google.android.apps.search.assistant.surfaces.omni.action.INVOKE")
+                    .setPackage("com.google.android.googlequicksearchbox")
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(omniIntent)
+                return true
+            } catch (e: Exception) {
+                try {
+                    val assistIntent = android.content.Intent(android.content.Intent.ACTION_ASSIST)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(assistIntent)
+                    return true
+                } catch (ignored: Exception) {}
+            }
+            return false
         }
         return false
     }
@@ -148,17 +156,9 @@ internal constructor(
      * @return true if availability checks were successful, false otherwise.
      */
     fun runContextualSearchInvocationChecksAndLogFailures(): Boolean {
-        if (
-            contextualSearchManager == null ||
-                !context.packageManager.hasSystemFeature(FEATURE_CONTEXTUAL_SEARCH)
-        ) {
+        if (contextualSearchManager == null) {
             Log.i(TAG, "Contextual Search invocation failed: no ContextualSearchManager")
             statsLogManager.logger().log(LAUNCHER_LAUNCH_ASSISTANT_FAILED_SERVICE_ERROR)
-            return false
-        }
-        if (!contextualSearchStateManager.isContextualSearchSettingEnabled) {
-            Log.i(TAG, "Contextual Search invocation failed: setting disabled")
-            statsLogManager.logger().log(LAUNCHER_LAUNCH_OMNI_FAILED_SETTING_DISABLED)
             return false
         }
         if (isNotificationShadeShowing()) {

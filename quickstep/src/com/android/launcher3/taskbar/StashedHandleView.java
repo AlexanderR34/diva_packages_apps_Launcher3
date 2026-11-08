@@ -96,10 +96,34 @@ public class StashedHandleView extends View {
      * @param animate Whether to animate the change, or apply it immediately.
      */
     public void updateHandleColor(boolean isRegionDark, boolean animate) {
-        if (mIsRegionDark != null && mIsRegionDark == isRegionDark) {
+        updateHandleColorInternal(isRegionDark, animate, false);
+    }
+
+    public void refreshCustomHandleColor() {
+        boolean regionDark = mIsRegionDark != null ? mIsRegionDark : false;
+        updateHandleColorInternal(regionDark, false, true);
+    }
+
+    private void updateHandleColorInternal(boolean isRegionDark, boolean animate, boolean force) {
+        if (!force && mIsRegionDark != null && mIsRegionDark == isRegionDark) {
             return;
         }
-        int newColor = isRegionDark ? mStashedHandleLightColor : mStashedHandleDarkColor;
+        int lengthPercent = 100;
+        int colorLightBg = mStashedHandleDarkColor;
+        int colorDarkBg = mStashedHandleLightColor;
+        try {
+            android.content.ContentResolver cr = getContext().getContentResolver();
+            lengthPercent = android.provider.Settings.System.getInt(
+                    cr, "gesture_navbar_length", 100);
+            colorLightBg = android.provider.Settings.System.getInt(
+                    cr, "gesture_navbar_color_light_bg", mStashedHandleDarkColor);
+            colorDarkBg = android.provider.Settings.System.getInt(
+                    cr, "gesture_navbar_color_dark_bg", mStashedHandleLightColor);
+        } catch (Exception ignored) {}
+
+        int newColor = lengthPercent <= 0
+                ? 0x00000000
+                : (isRegionDark ? colorDarkBg : colorLightBg);
         mIsRegionDark = isRegionDark;
         if (mColorChangeAnim != null) {
             mColorChangeAnim.cancel();

@@ -115,10 +115,14 @@ class TaskbarNavLayoutter(
         isA11yButtonPersistent: Boolean,
     ): Int {
         var marginEnd =
-            resources.getDimension(context.deviceProfile.inv.inlineNavButtonsEndSpacing).toInt()
+            if (context.deviceProfile.deviceProperties.isPhone) {
+                resources.getDimensionPixelSize(R.dimen.taskbar_icon_spacing)
+            } else {
+                resources.getDimension(context.deviceProfile.inv.inlineNavButtonsEndSpacing).toInt()
+            }
 
         val bottomRect = context.display.cutout?.boundingRectBottom
-        if (bottomRect != null && !bottomRect.isEmpty) {
+        if (bottomRect != null && !bottomRect.isEmpty && !context.deviceProfile.deviceProperties.isPhone) {
             marginEnd = bottomRect.width()
         }
 
@@ -130,8 +134,13 @@ class TaskbarNavLayoutter(
     }
 
     private fun distributeNavButtonSpacing() {
+        val isPhone = resources.configuration.smallestScreenWidthDp < 600
         val spaceInBetween =
-            resources.getDimensionPixelSize(R.dimen.taskbar_nav_button_space_inbetween)
+            if (isPhone) {
+                resources.getDimensionPixelSize(R.dimen.taskbar_nav_button_space_inbetween) / 4
+            } else {
+                resources.getDimensionPixelSize(R.dimen.taskbar_nav_button_space_inbetween)
+            }
         val lastIndex = navButtonContainer.childCount - 1
 
         for (i in 0..lastIndex) {

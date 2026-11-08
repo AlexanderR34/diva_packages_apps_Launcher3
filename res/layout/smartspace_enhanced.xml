@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.android.launcher3.smartspace.SmartspaceEnhancedView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/search_container_workspace"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="6dp"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <TextView
+        android:id="@+id/smartspace_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="google-sans-medium,sans-serif-medium"
+        android:textSize="22sp"
+        android:textColor="#FFFFFFFF"
+        android:shadowColor="#A0000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="4"
+        android:includeFontPadding="false"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="?android:attr/selectableItemBackgroundBorderless" />
+
+    <LinearLayout
+        android:id="@+id/smartspace_subtitle_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginTop="4dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="?android:attr/selectableItemBackgroundBorderless">
+
+        <ImageView
+            android:id="@+id/smartspace_subtitle_icon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="6dp"
+            android:src="@drawable/ic_smartspace_cloud"
+            android:tint="#FFFFFFFF"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/smartspace_subtitle_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="google-sans,sans-serif"
+            android:textSize="15sp"
+            android:textColor="#FFFFFFFF"
+            android:shadowColor="#A0000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="4"
+            android:includeFontPadding="false"
+            android:text="27°C" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/smartspace_page_indicator"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginTop="6dp"
+        android:visibility="gone" />
+</com.android.launcher3.smartspace.SmartspaceEnhancedView>

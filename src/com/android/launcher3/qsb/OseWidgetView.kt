@@ -119,62 +119,116 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     @SuppressLint("UseCompatLoadingForDrawables")
     override fun getErrorView(): View {
-        val view =
-            View.inflate(context, R.layout.ose_default_bubbletext_layout, null) as BubbleTextView
-        val oseInfo = context.appComponent.getOseManager().oseInfo.value
-        val osePkg: String? =
-            when {
-                oseInfo.isOseConfigured -> oseInfo.pkg
-                else -> null
+        val density = context.resources.displayMetrics.density
+        val iconTint = context.getColor(R.color.materialColorOnSurface)
+        val pill = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            val padH = (16 * density).toInt()
+            setPadding(padH, 0, padH, 0)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = 28 * density
+                setColor(context.getColor(R.color.materialColorSurfaceContainerHigh))
             }
+            elevation = 2 * density
+        }
 
-        val appsStore = activityContext.activityComponent.appsStore
-        val title = context.getText(R.string.abandoned_search)
-        val updateListener =
-            AllAppsStore.OnUpdateListener {
-                val appInfo =
-                    osePkg
-                        ?.let {
-                            appsStore.getApp(
-                                ComponentKey(ComponentName(osePkg, ""), myUserHandle()),
-                                AppInfo.PACKAGE_KEY_COMPARATOR,
-                            )
-                        }
-                        ?.clone()
+        val superGIcon = android.widget.ImageView(context).apply {
+            val size = (24 * density).toInt()
+            layoutParams = android.widget.LinearLayout.LayoutParams(size, size)
+            setImageDrawable(context.getDrawable(R.drawable.ic_pixel_super_g))
+        }
+        pill.addView(superGIcon)
 
-                if (appInfo == null) {
-                    view.tag = null
-                    view.applyIconAndLabel(
-                        context.getDrawable(R.drawable.ic_allapps_search)!!.mutate().apply {
-                            setTint(context.getColor(R.color.materialColorOnSurface))
-                        },
-                        title,
-                        null,
-                    )
-                    // Since we don't have a valid appInfo, just open the default browser
-                    // Set the data to a blank page uri
-                    view.setOnClickIntent(Intent(Intent.ACTION_VIEW).setData("http://".toUri()))
-                } else {
-                    appInfo.title = title
-                    view.applyFromApplicationInfo(appInfo)
-                    view.setOnClickIntent(
-                        when {
-                            // Launch search intent.
-                            oseInfo.supportsSearchIntent ->
-                                Intent(Intent.ACTION_SEARCH).setPackage(appInfo.targetPackage)
-                            // Launch main activity
-                            else -> appInfo.intent
+        val spacer = View(context).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, 1, 1f)
+        }
+        pill.addView(spacer)
+
+        fun createActionIcon(drawableRes: Int, marginStartDp: Int, onClick: () -> Unit): View {
+            return android.widget.ImageView(context).apply {
+                val size = (32 * density).toInt()
+                val pad = (5 * density).toInt()
+                layoutParams = android.widget.LinearLayout.LayoutParams(size, size).apply {
+                    marginStart = (marginStartDp * density).toInt()
+                }
+                setPadding(pad, pad, pad, pad)
+                setImageDrawable(
+                    context.getDrawable(drawableRes)?.mutate()?.apply {
+                        setTint(iconTint)
+                    }
+                )
+                setOnClickListener { onClick() }
+            }
+        }
+
+        val launchGoogleSearch = {
+            try {
+                val googleIntent = Intent("android.search.action.GLOBAL_SEARCH").apply {
+                    setPackage("com.google.android.googlequicksearchbox")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                try {
+                    context.startActivity(googleIntent)
+                } catch (_: Exception) {
+                    val searchIntent = Intent(Intent.ACTION_WEB_SEARCH).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    try {
+                        context.startActivity(searchIntent)
+                    } catch (_: Exception) {
+                        val webIntent = Intent(Intent.ACTION_VIEW, "https://www.google.com".toUri()).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
+                        context.startActivity(webIntent)
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
+        val launchVoiceSearch = {
+            try {
+                val voiceIntent = Intent(android.speech.RecognizerIntent.ACTION_WEB_SEARCH).apply {
+                    putExtra(
+                        android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        android.speech.RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH
                     )
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(voiceIntent)
+            } catch (_: Exception) {
+                launchGoogleSearch()
+            }
+        }
+
+        val launchGoogleLens = {
+            try {
+                val lensIntent = Intent(Intent.ACTION_VIEW, "googleapp://lens".toUri()).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(lensIntent)
+            } catch (_: Exception) {
+                try {
+                    val marketIntent = context.packageManager.getLaunchIntentForPackage("com.google.ar.lens")
+                    if (marketIntent != null) {
+                        marketIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(marketIntent)
+                    } else {
+                        launchGoogleSearch()
+                    }
+                } catch (_: Exception) {
+                    launchGoogleSearch()
                 }
             }
-
-        updateListener.onAppsUpdated()
-        view.registerLifecycleTask {
-            appsStore.addUpdateListener(updateListener)
-            SafeCloseable { appsStore.removeUpdateListener(updateListener) }
         }
-        return view
+
+        pill.addView(createActionIcon(R.drawable.ic_pixel_ai_search, 4, launchGoogleSearch))
+        pill.addView(createActionIcon(R.drawable.ic_pixel_mic, 10, launchVoiceSearch))
+        pill.addView(createActionIcon(R.drawable.ic_pixel_lens, 10, launchGoogleLens))
+
+        pill.setOnClickListener { launchGoogleSearch() }
+        return pill
     }
 
     fun View.setOnClickIntent(intent: Intent) = setOnClickListener {

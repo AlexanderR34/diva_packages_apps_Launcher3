@@ -29,6 +29,7 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.AbstractFloatingViewHelper;
+import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DropTargetHandler;
 import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherModel;
@@ -454,15 +455,7 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
 
     public static final Factory<ActivityContext> UNINSTALL_APP =
             (activityContext, itemInfo, originalView) -> {
-                if (originalView == null) {
-                    return null;
-                }
-                if (!Flags.enablePrivateSpace()) {
-                    return null;
-                }
-                if (!UserCache.INSTANCE.get(originalView.getContext()).getUserInfo(
-                        itemInfo.user).isPrivate()) {
-                    // If app is not Private Space app.
+                if (originalView == null || itemInfo == null) {
                     return null;
                 }
                 ComponentName cn = SecondaryDropTarget.getUninstallTarget(originalView.getContext(),
@@ -482,7 +475,7 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         UninstallApp(T target, ItemInfo itemInfo, @NonNull View originalView,
                 @NonNull ComponentName cn) {
             super(R.drawable.ic_uninstall_no_shadow,
-                    R.string.uninstall_private_system_shortcut_label, target,
+                    R.string.uninstall_drop_target_label, target,
                     itemInfo, originalView);
             mComponentName = cn;
 
@@ -492,10 +485,72 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         public void onClick(View view) {
             dismissTaskMenuView();
             SecondaryDropTarget.performUninstall(view.getContext(), mComponentName, mItemInfo);
-            mTarget.getStatsLogManager()
-                    .logger()
-                    .withItemInfo(mItemInfo)
-                    .log(LAUNCHER_PRIVATE_SPACE_UNINSTALL_SYSTEM_SHORTCUT_TAP);
+            try {
+                mTarget.getStatsLogManager()
+                        .logger()
+                        .withItemInfo(mItemInfo)
+                        .log(LAUNCHER_PRIVATE_SPACE_UNINSTALL_SYSTEM_SHORTCUT_TAP);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    public static final Factory<ActivityContext> RENAME_APP =
+            (activityContext, itemInfo, originalView) -> {
+                if (originalView == null || itemInfo == null) {
+                    return null;
+                }
+                ComponentName cn = itemInfo.getTargetComponent();
+                if (cn == null && itemInfo instanceof com.android.launcher3.model.data.AppInfo) {
+                    cn = ((com.android.launcher3.model.data.AppInfo) itemInfo).componentName;
+                }
+                if (cn == null) {
+                    return null;
+                }
+                return new RenameApp(activityContext, itemInfo, originalView, cn);
+            };
+
+    public static class RenameApp<T extends ActivityContext> extends SystemShortcut<T> {
+        @NonNull
+        final ComponentName mComponentName;
+
+        RenameApp(T target, ItemInfo itemInfo, @NonNull View originalView,
+                @NonNull ComponentName cn) {
+            super(R.drawable.gm_edit_24,
+                    R.string.rename_app_shortcut_label, target,
+                    itemInfo, originalView);
+            mComponentName = cn;
+        }
+
+        @Override
+        public void onClick(View view) {
+            dismissTaskMenuView();
+            Context context = view.getContext();
+            android.widget.EditText input = new android.widget.EditText(context);
+            input.setSingleLine(true);
+            CharSequence currentLabel = mItemInfo.title != null ? mItemInfo.title : "";
+            input.setText(currentLabel);
+            if (currentLabel.length() > 0) {
+                input.setSelection(currentLabel.length());
+            }
+
+            android.widget.FrameLayout container = new android.widget.FrameLayout(context);
+            int padding = Utilities.dpToPx(20f, context);
+            container.setPadding(padding, padding / 2, padding, 0);
+            container.addView(input);
+
+            new android.app.AlertDialog.Builder(context)
+                    .setTitle(R.string.rename_app_shortcut_label)
+                    .setView(container)
+                    .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                        String newName = input.getText().toString().trim();
+                        Utilities.setCustomAppLabel(context, mComponentName, newName);
+                        mItemInfo.title = !newName.isEmpty() ? newName : Utilities.getDefaultAppLabel(context, mComponentName);
+                        if (mOriginalView instanceof BubbleTextView) {
+                            ((BubbleTextView) mOriginalView).applyLabel(mItemInfo);
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
         }
     }
 

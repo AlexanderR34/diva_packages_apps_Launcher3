@@ -23,12 +23,13 @@ import com.android.wm.shell.Flags
 import kotlin.math.max
 import kotlin.math.min
 
-data class DeviceConfiguration(
+data class DeviceConfiguration @JvmOverloads constructor(
     val isExternalDisplay: Boolean,
     val transposeLayoutWithOrientation: Boolean,
     val isMultiDisplay: Boolean,
     val isGestureMode: Boolean,
     val isWorkspaceItemsLabelHidden: Boolean,
+    val isForceTaskbar: Boolean = false,
 )
 
 data class TaskbarConfiguration(val isTaskbarPresent: Boolean)
@@ -92,6 +93,7 @@ data class DeviceProperties(
                     TaskbarConfiguration(
                         isTaskbarPresent =
                             (isLargeScreen ||
+                                deviceConfiguration.isForceTaskbar ||
                                 (taskbarOrBubbleBarOnPhones &&
                                     deviceConfiguration.isGestureMode)) && isTaskbarDrawnInProcess
                     ),

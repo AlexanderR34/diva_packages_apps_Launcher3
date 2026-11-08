@@ -329,6 +329,19 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     @Override
+    public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        if (isVisible) {
+            boolean amoled = Utilities.isDrawerAmoledBlack(getContext());
+            setBackgroundColor(amoled ? 0xFF000000 : 0x00000000);
+            if (mScrimView != null && amoled && isInAllApps()) {
+                mScrimView.setBackgroundColor(0xFF000000);
+            }
+            invalidateHeader();
+        }
+    }
+
+    @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         if (isSearchBarFloating()) {
@@ -823,13 +836,16 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     protected int getHeaderColor(float blendRatio) {
+        if (Utilities.isDrawerAmoledBlack(getContext())) {
+            return ColorUtils.setAlphaComponent(0xFF000000, (int) (blendRatio * 255));
+        }
         return isBackgroundBlurEnabled()
                 ? ColorUtils.setAlphaComponent(mHeaderProtectionColor, (int) (blendRatio * 255))
                 : ColorUtils.blendARGB(getBackgroundColor(), mHeaderProtectionColor, blendRatio);
     }
 
     int getBackgroundColor() {
-        if (Utilities.isDrawerAmoledBlack(getContext()) && Utilities.isDarkTheme(getContext())) {
+        if (Utilities.isDrawerAmoledBlack(getContext())) {
             return 0xFF000000;
         }
         return isBackgroundBlurEnabled()

@@ -157,6 +157,7 @@ public class DeviceProfile {
                         false,
                         false,
                         false,
+                        false,
                         false
                 ),
                 new TaskbarConfiguration(false)
@@ -374,7 +375,7 @@ public class DeviceProfile {
                 /*typeIndex*/ mTypeIndex,
                 /*metrics*/ mMetrics,
                 /*panelCount*/ getPanelCount(),
-                /*iconSizePx*/ max(1, pxFromDp(inv.iconSize[mTypeIndex], mMetrics)),
+                /*iconSizePx*/ max(1, Math.round(pxFromDp(inv.iconSize[mTypeIndex], mMetrics) * Utilities.getIconScale(context))),
                 /*isFirstPass*/ true,
                 /*isSeascape*/ isSeascape(),
                 /*hotseatProfile*/ hotseatProfileInitialValues
@@ -544,6 +545,8 @@ public class DeviceProfile {
                 .setIsMultiDisplay(mDeviceProperties.getDeviceConfiguration().isMultiDisplay())
                 .setExternalDisplay(mDeviceProperties.getDeviceConfiguration().isExternalDisplay())
                 .setGestureMode(mDeviceProperties.getDeviceConfiguration().isGestureMode())
+                .setIsWorkspaceItemsLabelHidden(mDeviceProperties.getDeviceConfiguration().isWorkspaceItemsLabelHidden())
+                .setIsForceTaskbar(mDeviceProperties.getDeviceConfiguration().isForceTaskbar())
                 .setDisplayOptionSpec(mDisplayOptionSpec);
     }
 
@@ -869,14 +872,22 @@ public class DeviceProfile {
             int hotseatWidth = getHotseatRequiredWidth();
             int startSpacing;
             int endSpacing;
-            // Hotseat aligns to the left with nav buttons
-            if (getHotseatProfile().getBarEndOffset() > 0) {
+            // Hotseat aligns to the left with nav buttons on tablets, centered on phones
+            if (getHotseatProfile().getBarEndOffset() > 0 && !mDeviceProperties.isPhone()) {
                 startSpacing = getHotseatProfile().getInlineNavButtonsEndSpacingPx();
                 endSpacing = mDeviceProperties.getAvailableWidthPx() - hotseatWidth - startSpacing
                         + mHotseatProfile.getBorderSpace();
             } else {
-                startSpacing = (mDeviceProperties.getAvailableWidthPx() - hotseatWidth) / 2;
-                endSpacing = startSpacing;
+                float workspaceCellWidth = (float) mDeviceProperties.getWidthPx() / inv.numColumns;
+                float hotseatCellWidth = (float) mDeviceProperties.getWidthPx()
+                        / mHotseatProfile.getNumShownIcons();
+                int hotseatAdjustment = Math.round((workspaceCellWidth - hotseatCellWidth) / 2);
+                startSpacing = hotseatAdjustment + mWorkspaceProfile.getWorkspacePadding().left
+                        + mWorkspaceProfile.getCellLayoutPaddingPx().left
+                        + mDeviceProperties.getInsets().left;
+                endSpacing = hotseatAdjustment + mWorkspaceProfile.getWorkspacePadding().right
+                        + mWorkspaceProfile.getCellLayoutPaddingPx().right
+                        + mDeviceProperties.getInsets().right;
             }
             startSpacing += getAdditionalQsbSpace();
 
@@ -1042,6 +1053,10 @@ public class DeviceProfile {
      * Returns the number of pixels the taskbar is translated from the bottom of the screen.
      */
     public int getTaskbarOffsetY() {
+        if (mDeviceProperties.isPhone()
+                && !mDeviceProperties.getDeviceConfiguration().isGestureMode()) {
+            return 0;
+        }
         int taskbarIconBottomSpace =
                 (getTaskbarProfile().getHeight() - getWorkspaceProfile().getIconSizePx()) / 2;
         int launcherIconBottomSpace = Math.min(
@@ -1614,6 +1629,7 @@ public class DeviceProfile {
         private Boolean mIsGestureMode;
 
         private Boolean mIsWorkspaceItemsLabelHidden = false;
+        private boolean mIsForceTaskbar = false;
 
         private ViewScaleProvider mViewScaleProvider = null;
 
@@ -1653,6 +1669,14 @@ public class DeviceProfile {
          */
         public Builder setIsWorkspaceItemsLabelHidden(boolean isWorkspaceItemsLabelHidden) {
             mIsWorkspaceItemsLabelHidden = isWorkspaceItemsLabelHidden;
+            return this;
+        }
+
+        /**
+         * Sets whether to force taskbar presentation regardless of display DPI.
+         */
+        public Builder setIsForceTaskbar(boolean isForceTaskbar) {
+            mIsForceTaskbar = isForceTaskbar;
             return this;
         }
 
@@ -1726,7 +1750,8 @@ public class DeviceProfile {
                                     mTransposeLayoutWithOrientation,
                                     mIsMultiDisplay,
                                     mIsGestureMode,
-                                    mIsWorkspaceItemsLabelHidden
+                                    mIsWorkspaceItemsLabelHidden,
+                                    mIsForceTaskbar
                             ),
                             mWMProxy.isTaskbarDrawnInProcess()
                     ),

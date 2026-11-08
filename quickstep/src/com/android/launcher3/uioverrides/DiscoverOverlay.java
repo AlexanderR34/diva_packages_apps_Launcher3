@@ -72,7 +72,7 @@ public class DiscoverOverlay implements LauncherOverlayManager, LauncherOverlayM
 
     @Override
     public void onFlingVelocity(float velocity) {
-        if (velocity > 600 && !mOpened) {
+        if (mProgress > 0.05f && velocity > 600 && !mOpened) {
             mOpened = true;
             launchGoogleApp();
             mOpened = false;

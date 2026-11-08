@@ -70,8 +70,38 @@ public class LauncherIconProvider extends IconProvider {
     public void updateSystemState() {
         super.updateSystemState();
         mSystemState = mSystemState.withTheme(
-                mThemeManager.getIconState().getThemeCode(),
+                mThemeManager.getIconState().getThemeCode() + "," + com.android.launcher3.Utilities.getCustomIconPack(mContext),
                 mThemeManager.getIconState().isCircle());
+    }
+
+    @Override
+    public android.graphics.drawable.Drawable getIcon(android.content.pm.ComponentInfo info, int iconDpi) {
+        String iconPack = com.android.launcher3.Utilities.getCustomIconPack(mContext);
+        if (!TextUtils.isEmpty(iconPack)) {
+            android.graphics.drawable.Drawable packIcon = loadIconFromPack(info, iconPack, iconDpi);
+            if (packIcon != null) {
+                return packIcon;
+            }
+        }
+        return super.getIcon(info, iconDpi);
+    }
+
+    private android.graphics.drawable.Drawable loadIconFromPack(android.content.pm.ComponentInfo info, String iconPack, int iconDpi) {
+        if (info == null || TextUtils.isEmpty(info.packageName)) return null;
+        try {
+            android.content.pm.PackageManager pm = mContext.getPackageManager();
+            Resources res = pm.getResourcesForApplication(iconPack);
+            String name = info.packageName.toLowerCase().replace('.', '_');
+            int resId = res.getIdentifier(name, "drawable", iconPack);
+            if (resId == 0 && info.name != null) {
+                String compName = (info.packageName + "_" + info.name).toLowerCase().replace('.', '_');
+                resId = res.getIdentifier(compName, "drawable", iconPack);
+            }
+            if (resId != 0) {
+                return res.getDrawableForDensity(resId, iconDpi, null);
+            }
+        } catch (Exception ignored) {}
+        return null;
     }
 
     private Map<String, ThemeData> getThemedIconMap() {

@@ -136,12 +136,20 @@ constructor(
         if (Utilities.ATLEAST_T && useTheme) {
             val themeController = themeManager.themeController
             if (themeController != null) {
-                result =
+                var themed =
                     themeController.createThemedAdaptiveIcon(
                         context,
                         result,
                         if (info is ItemInfoWithIcon) info.bitmap else null,
-                    ) ?: return null
+                    )
+                if (themed == null && Utilities.isForceMonochromeIcons(context)) {
+                    try {
+                        val mono = com.android.launcher3.icons.MonochromeIconFactory(result.intrinsicWidth).wrap(result)
+                        val withMono = AdaptiveIconDrawable(result.background, result.foreground, mono)
+                        themed = themeController.createThemedAdaptiveIcon(context, withMono, null)
+                    } catch (ignored: Exception) {}
+                }
+                result = themed ?: return null
             }
         }
 

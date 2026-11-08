@@ -151,13 +151,20 @@ data class HotseatProfileInitialValues(
             var navButtonsLayoutWidthPx = 0
             var barEndOffset = 0
             // 3 nav buttons + Spacing between nav buttons
-            if (areNavButtonsInline && !deviceProperties.isPhone) {
+            if (areNavButtonsInline) {
                 inlineNavButtonsEndSpacingPx =
-                    res.getDimensionPixelSize(inv.inlineNavButtonsEndSpacing)
+                    if (deviceProperties.isPhone) {
+                        res.getDimensionPixelSize(R.dimen.taskbar_icon_spacing)
+                    } else if (inv.inlineNavButtonsEndSpacing != 0) {
+                        res.getDimensionPixelSize(inv.inlineNavButtonsEndSpacing)
+                    } else {
+                        res.getDimensionPixelSize(R.dimen.taskbar_nav_button_space_inbetween)
+                    }
                 /* 3 nav buttons + Spacing between nav buttons */
                 navButtonsLayoutWidthPx =
                     3 * res.getDimensionPixelSize(R.dimen.taskbar_nav_buttons_size) +
-                        2 * res.getDimensionPixelSize(R.dimen.taskbar_button_space_inbetween)
+                        (if (deviceProperties.isPhone) 1 else 2) *
+                            res.getDimensionPixelSize(R.dimen.taskbar_button_space_inbetween)
                 barEndOffset = navButtonsLayoutWidthPx + inlineNavButtonsEndSpacingPx
             }
             val springLoadedHotseatBarTopMarginPx =
@@ -193,6 +200,10 @@ data class HotseatProfileInitialValues(
                 barBottomSpacePx = deviceProperties.insets.bottom + minQsbMargin
             } else {
                 barBottomSpacePx = hotseatBarBottomSpace
+            }
+
+            if (areNavButtonsInline && deviceProperties.isPhone && !isVerticalBarLayout) {
+                barBottomSpacePx += res.getDimensionPixelSize(R.dimen.taskbar_size)
             }
 
             // qsbVisualHeight is the total height of the QSB view, we leave some space at the top
@@ -264,13 +275,20 @@ data class HotseatProfileInitialValues(
             var navButtonsLayoutWidthPx = 0
             var barEndOffset = 0
             // 3 nav buttons + Spacing between nav buttons
-            if (areNavButtonsInline && !deviceProperties.isPhone) {
+            if (areNavButtonsInline) {
                 inlineNavButtonsEndSpacingPx =
-                    res.getDimensionPixelSize(inv.inlineNavButtonsEndSpacing)
+                    if (deviceProperties.isPhone) {
+                        res.getDimensionPixelSize(R.dimen.taskbar_icon_spacing)
+                    } else if (inv.inlineNavButtonsEndSpacing != 0) {
+                        res.getDimensionPixelSize(inv.inlineNavButtonsEndSpacing)
+                    } else {
+                        res.getDimensionPixelSize(R.dimen.taskbar_nav_button_space_inbetween)
+                    }
                 /* 3 nav buttons + Spacing between nav buttons */
                 navButtonsLayoutWidthPx =
                     3 * res.getDimensionPixelSize(R.dimen.taskbar_nav_buttons_size) +
-                        2 * res.getDimensionPixelSize(R.dimen.taskbar_button_space_inbetween)
+                        (if (deviceProperties.isPhone) 1 else 2) *
+                            res.getDimensionPixelSize(R.dimen.taskbar_button_space_inbetween)
                 barEndOffset = navButtonsLayoutWidthPx + inlineNavButtonsEndSpacingPx
             }
             val springLoadedHotseatBarTopMarginPx =
@@ -318,6 +336,10 @@ data class HotseatProfileInitialValues(
             if (isVerticalBarLayout) {
                 barBottomSpacePx = 0
                 hotseatQsbSpace = pxFromDp(inv.hotseatQsbSpace[typeIndex], metrics)
+            }
+
+            if (areNavButtonsInline && deviceProperties.isPhone && !isVerticalBarLayout) {
+                barBottomSpacePx += res.getDimensionPixelSize(R.dimen.taskbar_size)
             }
 
             val barEdgePaddingPx = hotseatBarEdgePaddingPx

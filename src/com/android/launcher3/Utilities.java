@@ -958,6 +958,17 @@ public final class Utilities {
     }
 
     /**
+     * Returns the user configured dock blur intensity (0 to 100 percent).
+     */
+    public static int getDockBlurIntensity(Context context) {
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.DOCK_BLUR_INTENSITY);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /**
      * Checks if double tap on empty workspace to sleep is enabled.
      */
     public static boolean isDoubleTapToSleepEnabled(Context context) {
@@ -1043,6 +1054,436 @@ public final class Utilities {
             return LauncherPrefs.get(context).get(LauncherPrefs.ENABLE_MINUS_ONE);
         } catch (Exception e) {
             return true;
+        }
+    }
+
+    /**
+     * Checks if force taskbar navigation bar mode is enabled on phones.
+     */
+    public static boolean isForceTaskbarEnabled(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.FORCE_TASKBAR);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Checks if real-time memory info is enabled in recents.
+     */
+    public static boolean isRecentsMemInfoEnabled(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.RECENTS_MEM_INFO);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Gets customized number of hotseat/dock columns, or 0 if default.
+     */
+    public static int getCustomHotseatColumns(Context context) {
+        if (context == null) return 0;
+        try {
+            String val = LauncherPrefs.get(context).get(LauncherPrefs.HOTSEAT_COLUMNS);
+            return Integer.parseInt(val);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Checks if blurring app previews in recents is enabled.
+     */
+    public static boolean isBlurAppsInRecentsEnabled(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.ENABLE_RECENTS_BLUR_APPS);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Gets the set of package names whose previews should be blurred in recents.
+     */
+    public static java.util.Set<String> getBlurredAppPackages(Context context) {
+        if (context == null) return java.util.Collections.emptySet();
+        try {
+            java.util.Set<String> set = LauncherPrefs.get(context).get(LauncherPrefs.BLURRED_APP_PACKAGES);
+            return set != null ? set : java.util.Collections.emptySet();
+        } catch (Exception e) {
+            return java.util.Collections.emptySet();
+        }
+    }
+
+    /**
+     * Checks if a specific package preview should be blurred in recents.
+     */
+    public static boolean isPackageBlurredInRecents(Context context, String packageName) {
+        if (context == null) return false;
+        if (!isBlurAppsInRecentsEnabled(context)) return false;
+        try {
+            java.util.Set<String> set = getBlurredAppPackages(context);
+            if (set.isEmpty()) {
+                return true;
+            }
+            return packageName != null && set.contains(packageName);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Sets whether a package's preview is blurred in recents.
+     */
+    public static void setPackageBlurredInRecents(Context context, String packageName, boolean blur) {
+        if (context == null || packageName == null) return;
+        try {
+            java.util.Set<String> oldSet = getBlurredAppPackages(context);
+            java.util.Set<String> newSet = new java.util.HashSet<>(oldSet);
+            if (blur) {
+                newSet.add(packageName);
+            } else {
+                newSet.remove(packageName);
+            }
+            LauncherPrefs.get(context).put(LauncherPrefs.BLURRED_APP_PACKAGES, newSet);
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Reads available, total physical and virtual RAM dynamically for any device.
+     * Returns formatted string: e.g. "2365MB / 8192MB (+4GB)"
+     */
+    public static String getFormattedMemInfo(Context context) {
+        if (context == null) return "";
+        try {
+            ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return "";
+            ActivityManager.MemoryInfo memInfo = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(memInfo);
+
+            long availMb = memInfo.availMem / (1024L * 1024L);
+
+            // Dynamically round totalMem to nearest commercial RAM size (4GB, 6GB, 8GB, 12GB, 16GB, etc.)
+            long totalGb = Math.round((double) memInfo.totalMem / (1024.0 * 1024.0 * 1024.0));
+            long totalMb = (totalGb > 0) ? (totalGb * 1024L) : (memInfo.totalMem / (1024L * 1024L));
+
+            long virtualBytes = getVirtualRamBytes();
+            long virtualGb = Math.round((double) virtualBytes / (1024.0 * 1024.0 * 1024.0));
+
+            StringBuilder sb = new StringBuilder();
+            sb.append(availMb).append("MB / ").append(totalMb).append("MB");
+            if (virtualGb > 0) {
+                sb.append(" (+").append(virtualGb).append("GB)");
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static long getVirtualRamBytes() {
+        try {
+            java.io.File disksize = new java.io.File("/sys/block/zram0/disksize");
+            if (disksize.exists()) {
+                try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(disksize))) {
+                    String line = reader.readLine();
+                    if (line != null) {
+                        return Long.parseLong(line.trim());
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        try {
+            try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader("/proc/meminfo"))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (line.startsWith("SwapTotal:")) {
+                        String[] parts = line.split("\\s+");
+                        if (parts.length >= 2) {
+                            return Long.parseLong(parts[1]) * 1024L;
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return 0L;
+    }
+
+    /**
+     * Checks if Clear All button should be displayed in overview actions bar.
+     */
+    public static boolean isClearAllInOverviewActions(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.RECENTS_CLEAR_ALL_ACTION);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Checks if home screen layout is locked.
+     */
+    public static boolean isLockDesktopEnabled(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.LOCK_DESKTOP);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Returns custom desktop rows (0 = default).
+     */
+    public static int getCustomDesktopRows(Context context) {
+        if (context == null) return 0;
+        try {
+            return Integer.parseInt(LauncherPrefs.get(context).get(LauncherPrefs.DESKTOP_ROWS));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Returns custom desktop columns (0 = default).
+     */
+    public static int getCustomDesktopColumns(Context context) {
+        if (context == null) return 0;
+        try {
+            return Integer.parseInt(LauncherPrefs.get(context).get(LauncherPrefs.DESKTOP_COLUMNS));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Returns custom drawer columns (0 = default).
+     */
+    public static int getCustomDrawerColumns(Context context) {
+        if (context == null) return 0;
+        try {
+            return Integer.parseInt(LauncherPrefs.get(context).get(LauncherPrefs.DRAWER_COLUMNS));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Returns set of hidden app packages.
+     */
+    public static java.util.Set<String> getHiddenAppPackages(Context context) {
+        if (context == null) return java.util.Collections.emptySet();
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.HIDDEN_APP_PACKAGES);
+        } catch (Exception e) {
+            return java.util.Collections.emptySet();
+        }
+    }
+
+    /**
+     * Checks if an app is hidden from the drawer.
+     */
+    public static boolean isAppHidden(Context context, String packageName) {
+        if (context == null || packageName == null) return false;
+        try {
+            return getHiddenAppPackages(context).contains(packageName);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Sets whether an app is hidden from the drawer.
+     */
+    public static void setAppHidden(Context context, String packageName, boolean hidden) {
+        if (context == null || packageName == null) return;
+        try {
+            java.util.Set<String> oldSet = getHiddenAppPackages(context);
+            java.util.Set<String> newSet = new java.util.HashSet<>(oldSet);
+            if (hidden) {
+                newSet.add(packageName);
+            } else {
+                newSet.remove(packageName);
+            }
+            LauncherPrefs.get(context).put(LauncherPrefs.HIDDEN_APP_PACKAGES, newSet);
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Returns set of app packages protected by App Lock.
+     */
+    public static java.util.Set<String> getAppLockPackages(Context context) {
+        if (context == null) return java.util.Collections.emptySet();
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.APP_LOCK_PACKAGES);
+        } catch (Exception e) {
+            return java.util.Collections.emptySet();
+        }
+    }
+
+    /**
+     * Checks if an app is locked with biometric/PIN.
+     */
+    public static boolean isAppLocked(Context context, String packageName) {
+        if (context == null || packageName == null) return false;
+        try {
+            return getAppLockPackages(context).contains(packageName);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Sets whether an app is protected with App Lock.
+     */
+    public static void setAppLocked(Context context, String packageName, boolean locked) {
+        if (context == null || packageName == null) return;
+        try {
+            java.util.Set<String> oldSet = getAppLockPackages(context);
+            java.util.Set<String> newSet = new java.util.HashSet<>(oldSet);
+            if (locked) {
+                newSet.add(packageName);
+            } else {
+                newSet.remove(packageName);
+            }
+            LauncherPrefs.get(context).put(LauncherPrefs.APP_LOCK_PACKAGES, newSet);
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Returns custom icon pack package name, or empty string for system default.
+     */
+    public static String getCustomIconPack(Context context) {
+        if (context == null) return "";
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.ICON_PACK);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /**
+     * Sets custom icon pack package name.
+     */
+    public static void setCustomIconPack(Context context, String packageName) {
+        if (context == null) return;
+        try {
+            LauncherPrefs.get(context).put(LauncherPrefs.ICON_PACK, packageName != null ? packageName : "");
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Returns swipe down action: 0 = Notifications, 1 = App Search, 2 = None.
+     */
+    public static int getSwipeDownAction(Context context) {
+        if (context == null) return 0;
+        try {
+            return Integer.parseInt(LauncherPrefs.get(context).get(LauncherPrefs.SWIPE_DOWN_ACTION));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Checks if themed icons should be forced for all applications.
+     */
+    public static boolean isForceMonochromeIcons(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.FORCE_MONOCHROME_ICONS);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Returns user configured icon size scale (70 to 130 percent).
+     */
+    public static float getIconScale(Context context) {
+        if (context == null) return 1.0f;
+        try {
+            int scale = LauncherPrefs.get(context).get(LauncherPrefs.ICON_SIZE_SCALE);
+            return scale / 100.0f;
+        } catch (Exception e) {
+            return 1.0f;
+        }
+    }
+
+    /**
+     * Checks if bottom dock search bar (QSB) should be displayed.
+     */
+    public static boolean isShowDockSearch(Context context) {
+        if (context == null) return true;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.SHOW_DOCK_SEARCH);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /**
+     * Returns animation duration scale factor (0.75f for fast, 1.0f for normal, 1.25f for cinematic).
+     */
+    public static float getAnimationDurationScale(Context context) {
+        if (context == null) return 1.0f;
+        try {
+            String val = LauncherPrefs.get(context).get(LauncherPrefs.ANIMATION_SPEED);
+            int speed = Integer.parseInt(val);
+            if (speed == 0) return 0.75f;
+            if (speed == 2) return 1.25f;
+            return 1.0f;
+        } catch (Exception e) {
+            return 1.0f;
+        }
+    }
+
+    /**
+     * Sets custom renamed label for an app package / component.
+     */
+    public static void setCustomAppLabel(Context context, android.content.ComponentName cn, String customLabel) {
+        if (context == null || cn == null) return;
+        String key = "custom_app_label_" + cn.flattenToString();
+        LauncherPrefs.getPrefs(context).edit().putString(key, customLabel != null ? customLabel.trim() : "").apply();
+    }
+
+    /**
+     * Gets custom renamed label for an app package / component if set.
+     */
+    public static String getCustomAppLabel(Context context, android.content.ComponentName cn) {
+        if (context == null || cn == null) return null;
+        String key = "custom_app_label_" + cn.flattenToString();
+        String val = LauncherPrefs.getPrefs(context).getString(key, null);
+        if (val != null && !val.trim().isEmpty()) {
+            return val.trim();
+        }
+        return null;
+    }
+
+    public static boolean isNotificationDotCountEnabled(Context context) {
+        if (context == null) return true;
+        try {
+            return LauncherPrefs.getPrefs(context).getBoolean("pref_notification_dot_count", true);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /**
+     * Gets default app label from PackageManager.
+     */
+    public static String getDefaultAppLabel(Context context, android.content.ComponentName cn) {
+        if (context == null || cn == null) return "";
+        try {
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            android.content.pm.ActivityInfo ai = pm.getActivityInfo(cn, 0);
+            return ai.loadLabel(pm).toString();
+        } catch (Exception e) {
+            return cn.getPackageName();
         }
     }
 }

@@ -63,7 +63,11 @@ import android.annotation.DrawableRes;
 import android.annotation.IdRes;
 import android.annotation.LayoutRes;
 import android.annotation.SuppressLint;
+import android.content.ContentResolver;
 import android.content.Context;
+import android.database.ContentObserver;
+import android.os.Looper;
+import android.os.UserHandle;
 import android.content.pm.ActivityInfo.Config;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
@@ -571,8 +575,60 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
                                     isA11yButtonPersistent(),
                                     isA11yButtonVisible(),
                                     isMoreOptionsButtonVisible());
+                            updateNavButtonColor();
                             return null;
                         });
+        registerNavbarCustomObserver();
+    }
+
+    private ContentObserver mNavbarCustomObserver;
+
+    private static int readNavbarSettingInt(ContentResolver cr, String key, int def) {
+        try {
+            int v = Settings.Secure.getIntForUser(cr, key, Integer.MIN_VALUE,
+                    UserHandle.USER_CURRENT);
+            if (v != Integer.MIN_VALUE) return v;
+        } catch (Exception ignored) {}
+        try {
+            int v = Settings.Secure.getInt(cr, key, Integer.MIN_VALUE);
+            if (v != Integer.MIN_VALUE) return v;
+        } catch (Exception ignored) {}
+        try {
+            int v = Settings.System.getIntForUser(cr, key, Integer.MIN_VALUE,
+                    UserHandle.USER_CURRENT);
+            if (v != Integer.MIN_VALUE) return v;
+        } catch (Exception ignored) {}
+        try {
+            int v = Settings.System.getInt(cr, key, Integer.MIN_VALUE);
+            if (v != Integer.MIN_VALUE) return v;
+        } catch (Exception ignored) {}
+        return def;
+    }
+
+    private void registerNavbarCustomObserver() {
+        if (mNavbarCustomObserver != null || mContext == null) return;
+        mNavbarCustomObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
+            @Override
+            public void onChange(boolean selfChange) {
+                updateButtonLayoutSpacing();
+            }
+        };
+        try {
+            ContentResolver cr = mContext.getContentResolver();
+            String[] keys = {
+                "nav_bar_buttons_style",
+                "button_navbar_color_light_bg",
+                "button_navbar_color_dark_bg"
+            };
+            for (String k : keys) {
+                cr.registerContentObserver(
+                        Settings.Secure.getUriFor(k), false, mNavbarCustomObserver,
+                        UserHandle.USER_ALL);
+                cr.registerContentObserver(
+                        Settings.System.getUriFor(k), false, mNavbarCustomObserver,
+                        UserHandle.USER_ALL);
+            }
+        } catch (Exception ignored) {}
     }
 
     private void notifyRecentsButtonPosition() {
@@ -964,8 +1020,15 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
     private void updateNavButtonColor() {
         final ArgbEvaluator argbEvaluator = ArgbEvaluator.getInstance();
         int taskbarNavButtonColor = getSysUiIconColorOnHome(argbEvaluator);
-        // Only phone mode foldable button colors should be identical to SysUI navbar colors.
-        if (!mContext.isPhoneMode()) {
+        boolean hasCustomColor = false;
+        if (mContext != null) {
+            ContentResolver cr = mContext.getContentResolver();
+            hasCustomColor = readNavbarSettingInt(cr, "button_navbar_color_light_bg", 0) != 0
+                    || readNavbarSettingInt(cr, "button_navbar_color_dark_bg", 0) != 0;
+        }
+        // Only phone mode foldable button colors should be identical to SysUI navbar colors,
+        // unless the user explicitly customized the button colors.
+        if (!mContext.isPhoneMode() && !hasCustomColor) {
             taskbarNavButtonColor = getTaskbarButtonColor(argbEvaluator, taskbarNavButtonColor);
         }
         applyButtonColors(taskbarNavButtonColor);
@@ -976,8 +1039,17 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
      * {@link #mTaskbarNavButtonDarkIntensity} value piped in from Framework.
      */
     private int getSysUiIconColorOnHome(ArgbEvaluator argbEvaluator) {
+        int colorOnDarkBg = mLightIconColorOnWorkspace;
+        int colorOnLightBg = mDarkIconColorOnWorkspace;
+        if (mContext != null) {
+            ContentResolver cr = mContext.getContentResolver();
+            int customDarkBg = readNavbarSettingInt(cr, "button_navbar_color_dark_bg", 0);
+            int customLightBg = readNavbarSettingInt(cr, "button_navbar_color_light_bg", 0);
+            if (customDarkBg != 0) colorOnDarkBg = customDarkBg;
+            if (customLightBg != 0) colorOnLightBg = customLightBg;
+        }
         return (int) argbEvaluator.evaluate(getTaskbarNavButtonDarkIntensity().value,
-                mLightIconColorOnWorkspace, mDarkIconColorOnWorkspace);
+                colorOnDarkBg, colorOnLightBg);
     }
 
     /**
@@ -1242,6 +1314,12 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         if (mSettingCacheSafeCloseable != null) {
             mSettingCacheSafeCloseable.close();
             mSettingCacheSafeCloseable = null;
+        }
+        if (mNavbarCustomObserver != null && mContext != null) {
+            try {
+                mContext.getContentResolver().unregisterContentObserver(mNavbarCustomObserver);
+            } catch (Exception ignored) {}
+            mNavbarCustomObserver = null;
         }
 
         moveNavButtonsBackToTaskbarWindow();

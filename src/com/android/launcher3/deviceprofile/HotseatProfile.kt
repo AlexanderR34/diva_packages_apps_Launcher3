@@ -145,14 +145,19 @@ data class HotseatProfile(
             isVerticalBarLayout: Boolean,
             numShownHotseatIconsParam: Int,
         ): HotseatWithBorderAndSpace {
-            if (!isScalableGrid)
+            if (!isScalableGrid) {
+                val fallbackQsbWidth =
+                    (deviceProperties.availableWidthPx * 0.86f).toInt().coerceAtLeast(
+                        hotseatProfileInitialValues.minQsbWidthPx
+                    )
                 return HotseatWithBorderAndSpace(
-                    widthPx = 0,
+                    widthPx = deviceProperties.availableWidthPx,
                     numShownIcons = numShownHotseatIconsParam,
                     columnSpan = inv.numColumns,
-                    qsbWidth = 0,
+                    qsbWidth = fallbackQsbWidth,
                     borderSpace = 0,
                 )
+            }
 
             var numShownHotseatIcons = numShownHotseatIconsParam
             var borderAndSpace =

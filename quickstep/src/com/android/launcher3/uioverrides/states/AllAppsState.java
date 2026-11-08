@@ -137,8 +137,17 @@ public class AllAppsState extends LauncherState {
 
     @Override
     public int getVisibleElements(LauncherUiState launcherUiState) {
-        return Flags.allAppsSurface() ? HOTSEAT_ICONS
-                : ALL_APPS_CONTENT | FLOATING_SEARCH_BAR | HOTSEAT_ICONS;
+        return Flags.allAppsSurface() ? 0 : ALL_APPS_CONTENT | FLOATING_SEARCH_BAR;
+    }
+
+    @Override
+    public PageAlphaProvider getWorkspacePageAlphaProvider(Launcher launcher) {
+        return new PageAlphaProvider(com.android.app.animation.Interpolators.DECELERATE_2) {
+            @Override
+            public float getPageAlpha(int pageIndex) {
+                return 0f;
+            }
+        };
     }
 
     @Override
@@ -166,6 +175,9 @@ public class AllAppsState extends LauncherState {
 
     @Override
     public ScrimColors getWorkspaceScrimColor(Launcher launcher) {
+        if (com.android.launcher3.Utilities.isDrawerAmoledBlack(launcher)) {
+            return new ScrimColors(Color.BLACK, /* foregroundColor */ Color.TRANSPARENT);
+        }
         if (Flags.allAppsSurface()) {
             // No scrim.
             return super.getWorkspaceScrimColor(launcher);

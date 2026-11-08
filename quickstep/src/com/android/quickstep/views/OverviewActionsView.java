@@ -144,6 +144,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     /** Container for the action buttons below a focused, non-split Overview tile. */
     protected LinearLayout mActionButtons;
     private Button mSplitButton;
+    private Button mSelectButton;
+    private Button mClearAllButton;
+    private View mMemInfoContainer;
+    private android.widget.TextView mMemInfoText;
     /**
      * The "save app pair" button. Currently this is the only button that is not contained in
      * mActionButtons, since it is the sole button that appears for a grouped task.
@@ -210,9 +214,54 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         // casting this.
         View screenshotButton = findViewById(R.id.action_screenshot);
         screenshotButton.setOnClickListener(this);
+        mSelectButton = findViewById(R.id.action_select);
+        if (mSelectButton != null) {
+            mSelectButton.setOnClickListener(this);
+        }
+        mClearAllButton = findViewById(R.id.action_clear_all);
+        if (mClearAllButton != null) {
+            mClearAllButton.setOnClickListener(this);
+        }
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
         mSaveAppPairButton.setOnClickListener(this);
+
+        mMemInfoContainer = findViewById(R.id.mem_info_container);
+        mMemInfoText = findViewById(R.id.mem_info_text);
+        updateMemInfo();
+        updateClearAllButtonVisibility();
+    }
+
+    /**
+     * Updates the real-time memory information display.
+     */
+    public void updateMemInfo() {
+        if (mMemInfoContainer == null || mMemInfoText == null) return;
+        boolean enabled = com.android.launcher3.Utilities.isRecentsMemInfoEnabled(getContext());
+        if (!enabled || (mHiddenFlags & ~HIDDEN_SPLIT_SCREEN) != 0) {
+            mMemInfoContainer.setVisibility(GONE);
+            return;
+        }
+        mMemInfoContainer.setVisibility(VISIBLE);
+        mMemInfoText.setText(com.android.launcher3.Utilities.getFormattedMemInfo(getContext()));
+    }
+
+    /**
+     * Updates visibility of Clear All button in the bottom actions bar.
+     */
+    public void updateClearAllButtonVisibility() {
+        if (mClearAllButton == null) return;
+        boolean enabled = com.android.launcher3.Utilities.isClearAllInOverviewActions(getContext());
+        mClearAllButton.setVisibility(enabled ? VISIBLE : GONE);
+    }
+
+    @Override
+    public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        if (isVisible) {
+            updateMemInfo();
+            updateClearAllButtonVisibility();
+        }
     }
 
     /**
@@ -222,11 +271,12 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
      */
     public void setCallbacks(T callbacks) {
         mCallbacks = callbacks;
+        updateMemInfo();
     }
 
     @Override
     public void onClick(View view) {
-        if (mCallbacks == null) {
+        if (mCallbacks == null && view.getId() != R.id.action_select) {
             return;
         }
         int id = view.getId();
@@ -236,7 +286,111 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
             mCallbacks.onSplit();
         } else if (id == R.id.action_save_app_pair) {
             mCallbacks.onSaveAppPair();
+        } else if (id == R.id.action_clear_all) {
+            try {
+                RecentsViewContainer container = RecentsViewContainer.containerFromContext(getContext());
+                if (container != null && container.getOverviewPanel() != null) {
+                    RecentsView<?, ?> recentsView = container.getOverviewPanel();
+                    recentsView.dismissAllTasks(view);
+                }
+            } catch (Exception ignored) {}
+        } else if (id == R.id.action_select) {
+            try {
+                RecentsViewContainer container = RecentsViewContainer.containerFromContext(getContext());
+                if (container != null && container.getOverviewPanel() != null) {
+                    RecentsView<?, ?> recentsView = container.getOverviewPanel();
+                    TaskView taskView = recentsView.getSelectedTaskView();
+                    if (taskView == null) {
+                        taskView = recentsView.getCurrentPageTaskView();
+                    }
+                    if (taskView == null) {
+                        taskView = recentsView.getTaskViewNearestToCenterOfScreen();
+                    }
+                    if (taskView != null) {
+                        android.graphics.Bitmap thumbnail = null;
+                        if (!taskView.getTaskContainers().isEmpty()) {
+                            thumbnail = taskView.getTaskContainers().get(0).getThumbnail();
+                        }
+                        if (thumbnail != null) {
+                            showInteractiveSelectDialog(thumbnail);
+                        } else if (mCallbacks != null) {
+                            mCallbacks.onScreenshot();
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
         }
+    }
+
+    private void showInteractiveSelectDialog(android.graphics.Bitmap srcBitmap) {
+        try {
+            Context ctx = getContext();
+            android.graphics.Bitmap softBitmap = srcBitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+            if (softBitmap == null) return;
+
+            float density = ctx.getResources().getDisplayMetrics().density;
+            LinearLayout root = new LinearLayout(ctx);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            int pad = (int) (16 * density);
+            root.setPadding(pad, pad, pad, pad);
+
+            android.widget.ImageView preview = new android.widget.ImageView(ctx);
+            LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams(
+                    (int) (260 * density), (int) (420 * density));
+            imgLp.bottomMargin = (int) (12 * density);
+            preview.setLayoutParams(imgLp);
+            preview.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            preview.setImageBitmap(softBitmap);
+            root.addView(preview);
+
+            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(ctx)
+                    .setTitle(R.string.action_select)
+                    .setView(root)
+                    .setPositiveButton("Google Lens / Compartir imagen", (d, w) -> {
+                        shareTaskBitmap(ctx, softBitmap, true);
+                    })
+                    .setNeutralButton("Guardar / Copiar imagen", (d, w) -> {
+                        shareTaskBitmap(ctx, softBitmap, false);
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .create();
+            dialog.show();
+        } catch (Exception ignored) {}
+    }
+
+    private void shareTaskBitmap(Context ctx, android.graphics.Bitmap bitmap, boolean preferLens) {
+        try {
+            java.io.File cacheDir = new java.io.File(ctx.getCacheDir(), "MipMap");
+            if (!cacheDir.exists()) cacheDir.mkdirs();
+            java.io.File file = new java.io.File(cacheDir, "overview_select_" + System.currentTimeMillis() + ".png");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+            }
+            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                    ctx, ctx.getPackageName() + ".overview.fileprovider", file);
+
+            if (preferLens) {
+                android.content.Intent lensIntent = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                lensIntent.setType("image/png");
+                lensIntent.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+                lensIntent.setPackage("com.google.android.googlequicksearchbox");
+                lensIntent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    ctx.startActivity(lensIntent);
+                    return;
+                } catch (Exception ignored) {}
+            }
+
+            android.content.Intent shareIntent = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            shareIntent.setType("image/png");
+            shareIntent.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+            shareIntent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            android.content.Intent chooser = android.content.Intent.createChooser(shareIntent, null);
+            chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(chooser);
+        } catch (Exception ignored) {}
     }
 
     @Override
@@ -260,6 +414,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         }
         boolean isHidden = mHiddenFlags != 0;
         mAlphaProperties[INDEX_HIDDEN_FLAGS_ALPHA].updateValue(isHidden ? 0 : 1);
+        updateMemInfo();
     }
 
     /**

@@ -287,8 +287,58 @@
     <string name="workspace_hide_labels_title">Ocultar nombres en el escritorio</string>
     <string name="workspace_hide_labels_summary">No mostrar el texto debajo de las aplicaciones en la pantalla de inicio</string>
 
+    <string name="force_taskbar_title">Barra de tareas en navegación</string>
+    <string name="force_taskbar_summary">Mostrar la barra de tareas y botones de navegación estilo tablet en el teléfono sin cambiar DPI</string>
+
+    <string name="recents_mem_info_title">Mostrar información de memoria RAM</string>
+    <string name="recents_mem_info_summary">Muestra la memoria RAM disponible, total y virtual en tiempo real en la pantalla de recientes</string>
+
+    <string name="hotseat_columns_title">Columnas del dock</string>
+    <string name="hotseat_columns_summary">Número de iconos de aplicaciones en el dock inferior</string>
+
+    <string name="blur_apps_title">Difuminar vista previa de apps</string>
+    <string name="blur_apps_summary">Ocultar contenido sensible difuminando las ventanas en la vista de recientes</string>
+    <string name="blur_apps_select_title">Seleccionar aplicaciones</string>
+    <string name="blur_apps_select_summary">Elige qué aplicaciones instaladas mostrarán su vista previa difuminada</string>
+
     <string name="drawer_amoled_black_title">Cajón negro AMOLED puro</string>
     <string name="drawer_amoled_black_summary">Usa fondo negro absoluto #000000 en el cajón de aplicaciones en modo oscuro</string>
+
+    <string name="recents_clear_all_action_title">Botón \'Cerrar todo\' en la barra inferior</string>
+    <string name="recents_clear_all_action_summary">Muestra el botón \'Cerrar todo\' junto a Captura de pantalla y Seleccionar en recientes</string>
+
+    <string name="lock_desktop_title">Bloquear diseño del escritorio</string>
+    <string name="lock_desktop_summary">Evita mover o eliminar iconos y widgets en la pantalla de inicio</string>
+
+    <string name="desktop_rows_title">Filas del escritorio</string>
+    <string name="desktop_columns_title">Columnas del escritorio</string>
+    <string name="drawer_columns_title">Columnas del cajón</string>
+
+    <string name="hidden_apps_title">Aplicaciones ocultas</string>
+    <string name="hidden_apps_summary">Oculta aplicaciones seleccionadas en el cajón de aplicaciones</string>
+
+    <string name="app_lock_title">Bloqueo de aplicaciones</string>
+    <string name="app_lock_summary">Protege el acceso a tus apps con huella dactilar o PIN</string>
+    <string name="app_lock_biometric_title">Desbloquear aplicación</string>
+
+    <string name="icon_pack_title">Paquete de iconos</string>
+    <string name="icon_pack_summary">Elige un paquete de iconos instalado</string>
+    <string name="icon_pack_default">Predeterminado del sistema</string>
+    <string name="icon_pack_default_summary">Usar los iconos originales del sistema</string>
+    <string name="icon_pack_selected">Activo</string>
+
+    <string name="swipe_down_action_title">Acción al deslizar abajo</string>
+
+    <string name="force_monochrome_icons_title">Forzar iconos con tema</string>
+    <string name="force_monochrome_icons_summary">Genera iconos monocromáticos temáticos para apps que no lo traen de fábrica</string>
+
+    <string name="icon_size_scale_title">Tamaño de iconos</string>
+    <string name="icon_size_scale_summary">Escalar el tamaño de los iconos en el escritorio y cajón</string>
+
+    <string name="show_dock_search_title">Mostrar barra de búsqueda del dock</string>
+    <string name="show_dock_search_summary">Mostrar barra de Google en la parte inferior de la pantalla de inicio</string>
+
+    <string name="animation_speed_title">Velocidad de animaciones</string>
 
     <string name="recents_style_title">Estilo de ventanas recientes</string>
     <string name="recents_style_summary">Selecciona el diseño de las tarjetas en la multitarea</string>
@@ -302,4 +352,8 @@
     <!-- Google Discover -->
     <string name="google_feed_title">Google Discover</string>
     <string name="google_feed_summary">Desliza a la derecha desde la pantalla principal para ver noticias y temas de interés</string>
+
+    <string name="rename_app_shortcut_label">Renombrar</string>
+    <string name="pref_enable_smartspace_title">De un vistazo (Smartspace)</string>
+    <string name="pref_enable_smartspace_summary">Mostrar widget de fecha y clima en la pantalla principal</string>
 </resources>

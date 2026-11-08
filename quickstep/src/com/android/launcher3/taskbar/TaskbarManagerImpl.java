@@ -21,6 +21,8 @@ import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL;
 
 import static com.android.launcher3.BaseActivity.EVENT_DESTROYED;
 import static com.android.launcher3.Flags.enableGrowthNudge;
+import static com.android.launcher3.LauncherPrefs.FORCE_TASKBAR;
+import static com.android.launcher3.LauncherPrefs.KEY_FORCE_TASKBAR;
 import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING;
 import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_IN_DESKTOP_MODE;
 import static com.android.launcher3.LauncherPrefs.TASKBAR_PINNING_KEY;
@@ -318,18 +320,19 @@ public class TaskbarManagerImpl {
         cleanupTasks.addCloseable(getTaskbarUiThread(), mResources);
 
         LauncherPrefChangeListener prefChangeListener = key -> {
-            if (TASKBAR_PINNING_KEY.equals(key)) {
+            if (TASKBAR_PINNING_KEY.equals(key) || KEY_FORCE_TASKBAR.equals(key)) {
                 getTaskbarUiThread().execute(this::recreateTaskbars);
             }
         };
         launcherPrefs.addListener(
                 prefChangeListener,
                 TASKBAR_PINNING,
-                TASKBAR_PINNING_IN_DESKTOP_MODE);
+                TASKBAR_PINNING_IN_DESKTOP_MODE,
+                FORCE_TASKBAR);
 
         cleanupTasks.addCloseable(getTaskbarUiThread(), () -> launcherPrefs.removeListener(
                 prefChangeListener,
-                TASKBAR_PINNING, TASKBAR_PINNING_IN_DESKTOP_MODE));
+                TASKBAR_PINNING, TASKBAR_PINNING_IN_DESKTOP_MODE, FORCE_TASKBAR));
 
         desktopVisibilityController.registerDesktopVisibilityListener(mDesktopVisibilityListener);
         cleanupTasks.addTask(getTaskbarUiThread(), () -> desktopVisibilityController

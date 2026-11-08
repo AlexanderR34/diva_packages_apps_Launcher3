@@ -16,10 +16,12 @@ import javax.inject.Inject;
  */
 public class AppFilter {
 
+    private final Context mContext;
     private final Set<ComponentName> mFilteredComponents;
 
     @Inject
     public AppFilter(@ApplicationContext Context context) {
+        mContext = context;
         mFilteredComponents = Arrays.stream(
                 context.getResources().getStringArray(R.array.filtered_components))
                 .map(ComponentName::unflattenFromString)
@@ -27,6 +29,10 @@ public class AppFilter {
     }
 
     public boolean shouldShowApp(ComponentName app) {
+        if (app == null) return true;
+        if (mContext != null && Utilities.isAppHidden(mContext, app.getPackageName())) {
+            return false;
+        }
         return !mFilteredComponents.contains(app);
     }
 }

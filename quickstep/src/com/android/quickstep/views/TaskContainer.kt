@@ -18,11 +18,14 @@ package com.android.quickstep.views
 
 import android.graphics.Bitmap
 import android.graphics.Matrix
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.view.View
 import android.view.View.OnClickListener
 import androidx.core.view.isVisible
 import com.android.app.tracing.traceSection
 import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
+import com.android.launcher3.Utilities
 import com.android.launcher3.model.data.TaskViewItemInfo
 import com.android.launcher3.util.SplitConfigurationOptions
 import com.android.launcher3.util.TransformingTouchDelegate
@@ -79,7 +82,20 @@ class TaskContainer(
     fun bind() =
         traceSection("TaskContainer.bind") {
             digitalWellBeingToast?.bind(task, taskView, snapshotView, stagePosition)
+            applyRecentsBlurIfNeeded()
         }
+
+    fun applyRecentsBlurIfNeeded() {
+        val pkg = task.key?.packageName
+        if (Utilities.isPackageBlurredInRecents(taskView.context, pkg)) {
+            val blur = RenderEffect.createBlurEffect(45f, 45f, Shader.TileMode.CLAMP)
+            snapshotView.setRenderEffect(blur)
+            taskContentView.setRenderEffect(blur)
+        } else {
+            snapshotView.setRenderEffect(null)
+            taskContentView.setRenderEffect(null)
+        }
+    }
 
     fun destroy() =
         traceSection("TaskContainer.destroy") {
@@ -89,6 +105,8 @@ class TaskContainer(
             overlay.reset()
             isThumbnailValid = false
             thumbnailData = null
+            snapshotView.setRenderEffect(null)
+            taskContentView.setRenderEffect(null)
             snapshotView.onRecycle()
         }
 
@@ -137,6 +155,7 @@ class TaskContainer(
             )
             thumbnailData = if (state is TaskData.Data) state.thumbnailData else null
             overlay.setThumbnailState(thumbnailData)
+            applyRecentsBlurIfNeeded()
         }
 
     fun updateTintAmount(tintAmount: Float) {

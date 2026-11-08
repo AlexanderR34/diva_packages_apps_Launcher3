@@ -93,7 +93,7 @@ data class TaskbarProfile(
                         stashedTaskbarHeight =
                             res.getDimensionPixelSize(R.dimen.taskbar_stashed_size),
                         bottomMargin = 0,
-                        isStartAlignTaskbar = displayOptionSpec.startAlignTaskbar,
+                        isStartAlignTaskbar = displayOptionSpec.startAlignTaskbar || isTaskbarPresent,
                         isTransientTaskbar = isTransientTaskbar,
                         transientTaskbarClaimedSpace = transientTaskbarClaimedSpace,
                         isTaskbarPresentInApps = false,

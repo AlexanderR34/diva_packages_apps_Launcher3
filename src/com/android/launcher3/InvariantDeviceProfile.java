@@ -17,10 +17,17 @@
 package com.android.launcher3;
 
 import static com.android.launcher3.LauncherPrefs.DB_FILE;
+import static com.android.launcher3.LauncherPrefs.DESKTOP_COLUMNS;
+import static com.android.launcher3.LauncherPrefs.DESKTOP_ROWS;
+import static com.android.launcher3.LauncherPrefs.DRAWER_COLUMNS;
 import static com.android.launcher3.LauncherPrefs.ENABLE_TWOLINE_ALLAPPS_TOGGLE;
 import static com.android.launcher3.LauncherPrefs.FIXED_LANDSCAPE_MODE;
+import static com.android.launcher3.LauncherPrefs.FORCE_TASKBAR;
 import static com.android.launcher3.LauncherPrefs.GRID_NAME;
+import static com.android.launcher3.LauncherPrefs.HOTSEAT_COLUMNS;
+import static com.android.launcher3.LauncherPrefs.ICON_SIZE_SCALE;
 import static com.android.launcher3.LauncherPrefs.NON_FIXED_LANDSCAPE_GRID_NAME;
+import static com.android.launcher3.LauncherPrefs.SHOW_DOCK_SEARCH;
 import static com.android.launcher3.LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN;
 import static com.android.launcher3.Utilities.dpiFromPx;
 import static com.android.launcher3.deviceprofile.parser.DeviceTypedMap.COUNT_SIZES;
@@ -300,11 +307,25 @@ public class InvariantDeviceProfile {
             } else if (WORKSPACE_ITEMS_LABEL_HIDDEN.getSharedPrefKey().equals(key)
                     && com.android.systemui.shared.Flags.workspaceItemsLabelHidden()) {
                 onConfigChanged();
+            } else if (FORCE_TASKBAR.getSharedPrefKey().equals(key)) {
+                onConfigChanged();
+            } else if (HOTSEAT_COLUMNS.getSharedPrefKey().equals(key)) {
+                onConfigChanged();
+            } else if (DESKTOP_ROWS.getSharedPrefKey().equals(key)) {
+                onConfigChanged();
+            } else if (DESKTOP_COLUMNS.getSharedPrefKey().equals(key)) {
+                onConfigChanged();
+            } else if (DRAWER_COLUMNS.getSharedPrefKey().equals(key)) {
+                onConfigChanged();
+            } else if (ICON_SIZE_SCALE.getSharedPrefKey().equals(key)) {
+                onConfigChanged();
+            } else if (SHOW_DOCK_SEARCH.getSharedPrefKey().equals(key)) {
+                onConfigChanged();
             }
         };
-        prefs.addListener(prefListener, FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE);
+        prefs.addListener(prefListener, FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH);
         lifeCycle.addCloseable(() -> prefs.removeListener(prefListener,
-                FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE));
+                FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH));
 
         SimpleBroadcastReceiver localeReceiver = new SimpleBroadcastReceiver(context,
                 mMainExecutor, i -> onConfigChanged());
@@ -371,15 +392,21 @@ public class InvariantDeviceProfile {
     private void initGridForDisplayOption(
             LauncherDisplayInfo displayInfo, DisplayOption displayOption) {
         Context context = displayInfo.context;
-        enableTwoLinesInAllApps = Flags.enableTwolineToggle()
-                && Utilities.isEnglishLanguage(context)
-                && mPrefs.get(ENABLE_TWOLINE_ALLAPPS_TOGGLE);
+        enableTwoLinesInAllApps = mPrefs.get(ENABLE_TWOLINE_ALLAPPS_TOGGLE);
         mLocale = context.getResources().getConfiguration().locale.toString();
 
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
         GridOption closestProfile = displayOption.grid;
         numRows = closestProfile.numRows;
+        int customRows = Utilities.getCustomDesktopRows(context);
+        if (customRows >= 3 && customRows <= 10) {
+            numRows = customRows;
+        }
         numColumns = closestProfile.numColumns;
+        int customCols = Utilities.getCustomDesktopColumns(context);
+        if (customCols >= 3 && customCols <= 10) {
+            numColumns = customCols;
+        }
         numSearchContainerColumns = closestProfile.numSearchContainerColumns;
         dbFile = closestProfile.dbFile;
         gridType = closestProfile.gridType;
@@ -431,6 +458,10 @@ public class InvariantDeviceProfile {
         horizontalMargin = displayOption.horizontalMargin;
 
         numShownHotseatIcons = closestProfile.numHotseatIcons;
+        int customHotseat = Utilities.getCustomHotseatColumns(context);
+        if (customHotseat >= 3 && customHotseat <= 8) {
+            numShownHotseatIcons = customHotseat;
+        }
         numDatabaseHotseatIcons = deviceType == TYPE_MULTI_DISPLAY || deviceType == TYPE_DESKTOP
                 ? closestProfile.numDatabaseHotseatIcons : closestProfile.numHotseatIcons;
 
@@ -440,9 +471,13 @@ public class InvariantDeviceProfile {
         allAppsStyle = closestProfile.allAppsStyle;
 
         numAllAppsColumns = closestProfile.numAllAppsColumns;
+        int customDrawerCols = Utilities.getCustomDrawerColumns(context);
+        if (customDrawerCols >= 3 && customDrawerCols <= 10) {
+            numAllAppsColumns = customDrawerCols;
+        }
 
         numDatabaseAllAppsColumns = deviceType == TYPE_MULTI_DISPLAY
-                ? closestProfile.numDatabaseAllAppsColumns : closestProfile.numAllAppsColumns;
+                ? closestProfile.numDatabaseAllAppsColumns : numAllAppsColumns;
 
         allAppsCellSize = displayOption.allAppsCellSize;
         allAppsBorderSpaces = displayOption.allAppsBorderSpaces;
@@ -471,6 +506,7 @@ public class InvariantDeviceProfile {
             if (com.android.systemui.shared.Flags.workspaceItemsLabelHidden()) {
                 builder.setIsWorkspaceItemsLabelHidden(mPrefs.get(WORKSPACE_ITEMS_LABEL_HIDDEN));
             }
+            builder.setIsForceTaskbar(mPrefs.get(FORCE_TASKBAR));
             localSupportedProfiles.add(builder.build());
 
             // Wallpaper size should be the maximum of the all possible sizes Launcher expects

@@ -255,6 +255,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
 
         const val ENABLE_TWO_LINE_TOGGLE_KEY: String = "pref_enable_two_line_toggle"
 
+        const val ENABLE_SMARTSPACE_KEY: String = "pref_enable_smartspace"
+
+        @JvmField
+        val ENABLE_SMARTSPACE = nonRestorableItem(ENABLE_SMARTSPACE_KEY, true)
+
         @JvmField
         val ENABLE_TWOLINE_ALLAPPS_TOGGLE =
             backedUpItem(ENABLE_TWO_LINE_TOGGLE_KEY, Boolean::class.java) { context ->
@@ -320,6 +325,96 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val FIXED_LANDSCAPE_MODE = backedUpItem(SettingsActivity.FIXED_LANDSCAPE_MODE, false)
 
+        const val KEY_FORCE_TASKBAR: String = "pref_force_taskbar"
+
+        @JvmField
+        val FORCE_TASKBAR = backedUpItem(KEY_FORCE_TASKBAR, false)
+
+        const val KEY_RECENTS_MEM_INFO: String = "pref_recents_mem_info"
+
+        @JvmField
+        val RECENTS_MEM_INFO = backedUpItem(KEY_RECENTS_MEM_INFO, false)
+
+        const val KEY_HOTSEAT_COLUMNS: String = "pref_hotseat_columns"
+
+        @JvmField
+        val HOTSEAT_COLUMNS = backedUpItem(KEY_HOTSEAT_COLUMNS, "0")
+
+        const val KEY_ENABLE_RECENTS_BLUR_APPS: String = "pref_enable_recents_blur_apps"
+
+        @JvmField
+        val ENABLE_RECENTS_BLUR_APPS = backedUpItem(KEY_ENABLE_RECENTS_BLUR_APPS, false)
+
+        const val KEY_BLURRED_APP_PACKAGES: String = "pref_blurred_app_packages"
+
+        @JvmField
+        val BLURRED_APP_PACKAGES = backedUpItem(KEY_BLURRED_APP_PACKAGES, java.util.Collections.emptySet<String>())
+
+        const val KEY_RECENTS_CLEAR_ALL_ACTION: String = "pref_recents_clear_all_action"
+
+        @JvmField
+        val RECENTS_CLEAR_ALL_ACTION = backedUpItem(KEY_RECENTS_CLEAR_ALL_ACTION, false)
+
+        const val KEY_LOCK_DESKTOP: String = "pref_lock_desktop"
+
+        @JvmField
+        val LOCK_DESKTOP = backedUpItem(KEY_LOCK_DESKTOP, false)
+
+        const val KEY_DESKTOP_ROWS: String = "pref_desktop_rows"
+
+        @JvmField
+        val DESKTOP_ROWS = backedUpItem(KEY_DESKTOP_ROWS, "0")
+
+        const val KEY_DESKTOP_COLUMNS: String = "pref_desktop_columns"
+
+        @JvmField
+        val DESKTOP_COLUMNS = backedUpItem(KEY_DESKTOP_COLUMNS, "0")
+
+        const val KEY_DRAWER_COLUMNS: String = "pref_drawer_columns"
+
+        @JvmField
+        val DRAWER_COLUMNS = backedUpItem(KEY_DRAWER_COLUMNS, "0")
+
+        const val KEY_HIDDEN_APP_PACKAGES: String = "pref_hidden_app_packages"
+
+        @JvmField
+        val HIDDEN_APP_PACKAGES = backedUpItem(KEY_HIDDEN_APP_PACKAGES, java.util.Collections.emptySet<String>())
+
+        const val KEY_APP_LOCK_PACKAGES: String = "pref_app_lock_packages"
+
+        @JvmField
+        val APP_LOCK_PACKAGES = backedUpItem(KEY_APP_LOCK_PACKAGES, java.util.Collections.emptySet<String>())
+
+        const val KEY_ICON_PACK: String = "pref_icon_pack"
+
+        @JvmField
+        val ICON_PACK = backedUpItem(KEY_ICON_PACK, "")
+
+        const val KEY_SWIPE_DOWN_ACTION: String = "pref_swipe_down_action"
+
+        @JvmField
+        val SWIPE_DOWN_ACTION = backedUpItem(KEY_SWIPE_DOWN_ACTION, "0")
+
+        const val KEY_FORCE_MONOCHROME_ICONS: String = "pref_force_monochrome_icons"
+
+        @JvmField
+        val FORCE_MONOCHROME_ICONS = backedUpItem(KEY_FORCE_MONOCHROME_ICONS, false)
+
+        const val KEY_ICON_SIZE_SCALE: String = "pref_icon_size_scale"
+
+        @JvmField
+        val ICON_SIZE_SCALE = backedUpItem(KEY_ICON_SIZE_SCALE, 100)
+
+        const val KEY_SHOW_DOCK_SEARCH: String = "pref_show_dock_search"
+
+        @JvmField
+        val SHOW_DOCK_SEARCH = backedUpItem(KEY_SHOW_DOCK_SEARCH, true)
+
+        const val KEY_ANIMATION_SPEED: String = "pref_animation_speed"
+
+        @JvmField
+        val ANIMATION_SPEED = backedUpItem(KEY_ANIMATION_SPEED, "1")
+
         @JvmField
         val WORKSPACE_ITEMS_LABEL_HIDDEN = backedUpItem("pref_workspace_items_label_hidden", false)
 
@@ -327,6 +422,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
 
         @JvmField
         val BLUR_INTENSITY = backedUpItem(KEY_BLUR_INTENSITY, 100)
+
+        const val KEY_DOCK_BLUR_INTENSITY: String = "pref_dock_blur_intensity"
+
+        @JvmField
+        val DOCK_BLUR_INTENSITY = backedUpItem(KEY_DOCK_BLUR_INTENSITY, 0)
 
         const val KEY_DOUBLE_TAP_TO_SLEEP: String = "pref_double_tap_to_sleep"
 

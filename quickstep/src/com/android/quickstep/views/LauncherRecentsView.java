@@ -195,7 +195,8 @@ public class LauncherRecentsView extends RecentsView<QuickstepLauncher, Launcher
         if (enabled) {
             LauncherState state = getStateManager().getState();
             boolean hasClearAllButton = (state.getVisibleElements(mContainer.getLauncherUiState())
-                            & CLEAR_ALL_BUTTON) != 0;
+                            & CLEAR_ALL_BUTTON) != 0
+                    && !com.android.launcher3.Utilities.isClearAllInOverviewActions(getContext());
             setDisallowScrollToClearAll(!hasClearAllButton);
         }
     }

@@ -45,7 +45,8 @@ object MonoIconThemeFactory : IconThemeFactory {
     const val MONO_FACTORY_ID = "mono-icons"
 
     // Use a constant to allow equality check in verifyIconState
-    val MONO_THEME_CONTROLLER = MonoIconThemeController(shouldForceThemeIcon = true)
+    val MONO_THEME_CONTROLLER = MonoIconThemeController(shouldForceThemeIcon = false)
+    val FORCED_MONO_THEME_CONTROLLER = MonoIconThemeController(shouldForceThemeIcon = true)
 
     override fun logThemeEvent(themeId: String, logger: StatsLogger) {
         logger.log(LAUNCHER_THEMED_ICON_ENABLED)

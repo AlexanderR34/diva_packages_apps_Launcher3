@@ -7,5 +7,53 @@
         <item>Lista compacta (Slim)</item>
         <item>Carrusel centrado (One UI)</item>
     </string-array>
+
+    <string-array name="hotseat_columns_entries">
+        <item>Predeterminado</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+    </string-array>
+
+    <string-array name="grid_rows_entries">
+        <item>Predeterminado</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+    </string-array>
+
+    <string-array name="grid_columns_entries">
+        <item>Predeterminado</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+    </string-array>
+
+    <string-array name="drawer_columns_entries">
+        <item>Predeterminado</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+    </string-array>
+
+    <string-array name="swipe_down_entries">
+        <item>Notificaciones y Centro de control</item>
+        <item>Búsqueda de apps</item>
+        <item>Ninguna</item>
+    </string-array>
+
+    <string-array name="animation_speed_entries">
+        <item>Rápido (0.75x)</item>
+        <item>Equilibrado (1.0x)</item>
+        <item>Cinemático (1.25x)</item>
+    </string-array>
 </resources>
 
