@@ -484,7 +484,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         mWorkspaceScreens.forEach(cellLayout -> {
             cellLayout.setPadding(padding.left, padding.top, padding.right, padding.bottom);
             cellLayout.setSpaceBetweenCellLayoutsPx(getPageSpacing() / 4);
-            cellLayout.setGridSize(dp.numColumns, dp.numRows);
+            cellLayout.setGridSize(dp.inv.numColumns, dp.inv.numRows);
         });
     }
 

@@ -806,7 +806,7 @@ public class Launcher extends StatefulActivity<LauncherState>
                 try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
                     android.graphics.Bitmap raw = android.graphics.BitmapFactory.decodeStream(is);
                     if (raw != null) {
-                        int iconSize = getDeviceProfile().getIconSizePx();
+                        int iconSize = getDeviceProfile().getWorkspaceProfile().getIconSizePx();
                         android.graphics.Bitmap scaled = android.graphics.Bitmap.createScaledBitmap(raw, iconSize, iconSize, true);
                         Utilities.setCustomAppIcon(this, sPendingCustomIconComponent, scaled);
                         getModel().forceReload("custom_icon_updated");

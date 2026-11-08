@@ -35,6 +35,7 @@ import android.speech.RecognizerIntent;
 import android.text.Editable;
 import android.text.Selection;
 import android.text.SpannableStringBuilder;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.method.TextKeyListener;
 import android.util.AttributeSet;
@@ -62,6 +63,7 @@ import com.android.launcher3.allapps.AllAppsStore;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.allapps.SearchUiManager;
 import com.android.launcher3.search.SearchCallback;
+import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 
 import java.util.ArrayList;
@@ -687,7 +689,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
         // When focused with empty query, hide main A-Z recycler below the top prediction row
         // so it looks clean like Pixel Launcher screenshot 2
-        if (mAppsView.getActiveRecyclerView() != null && query.isEmpty()) {
+        if (mAppsView.getActiveRecyclerView() != null && TextUtils.isEmpty(mLastQuery)) {
             mAppsView.getActiveRecyclerView().setAlpha(0.12f);
         } else if (mAppsView.getActiveRecyclerView() != null) {
             mAppsView.getActiveRecyclerView().setAlpha(1f);

@@ -32,6 +32,7 @@ import com.android.launcher3.AbstractFloatingViewHelper;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DropTargetHandler;
 import com.android.launcher3.Flags;
+import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherModel;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.R;
@@ -550,7 +551,7 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                         if (mOriginalView instanceof BubbleTextView) {
                             ((BubbleTextView) mOriginalView).applyLabel(mItemInfo);
                         }
-                        com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload();
+                        com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload("custom_label_updated");
                     })
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
