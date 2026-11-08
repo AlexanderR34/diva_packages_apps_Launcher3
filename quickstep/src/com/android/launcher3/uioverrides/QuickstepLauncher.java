@@ -267,6 +267,9 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     protected static final String RING_APPEAR_ANIMATION_PREFIX = "RingAppearAnimation\t";
 
     private PredictedContainerInfo mAllAppsPredictions;
+    public PredictedContainerInfo getAllAppsPredictions() {
+        return mAllAppsPredictions;
+    }
     private HotseatPredictionController mHotseatPredictionController;
     private LauncherDepthController mDepthController;
     private QuickstepTransitionManager mAppTransitionManager;
@@ -637,6 +640,9 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                 mAllAppsPredictions = info;
                 getAppsView().getFloatingHeaderView().findFixedRowByType(
                         PredictionRowView.class).setPredictedApps(info.getContents());
+                if (mHotseatPredictionController != null) {
+                    mHotseatPredictionController.onAllAppsPredictionsBound();
+                }
                 break;
             case Favorites.CONTAINER_HOTSEAT_PREDICTION:
                 mHotseatPredictionController.setPredictedItems(info);

@@ -137,22 +137,56 @@ class HybridHotseatOrganizer(
             return
         }
 
-        val itemsToUse = if (predictedItems.isNotEmpty()) {
-            predictedItems
-        } else {
-            val allApps = activity.appsView?.appsStore?.apps ?: emptyArray()
-            val existingPackages = mutableSetOf<String>()
-            for (rank in 0..<hotseatCount) {
-                val child = hotseat.getChildAt(hotseat.getCellXFromOrder(rank), hotseat.getCellYFromOrder(rank))
-                val target = (child?.tag as? ItemInfo)?.targetComponent?.packageName
+        val existingPackages = mutableSetOf<String>()
+        for (rank in 0..<hotseatCount) {
+            val child = hotseat.getChildAt(hotseat.getCellXFromOrder(rank), hotseat.getCellYFromOrder(rank))
+            if (child != null && !isPredictedIcon(child)) {
+                val target = (child.tag as? ItemInfo)?.targetComponent?.packageName
                 if (target != null) existingPackages.add(target)
             }
-            allApps.filter {
-                val cn = it.componentName
-                cn != null && !existingPackages.contains(cn.packageName)
+        }
+
+        val itemsToUse = mutableListOf<WorkspaceItemInfo>()
+        fun addCandidate(item: ItemInfo?) {
+            if (item == null) return
+            val pkg = item.targetComponent?.packageName ?: return
+            if (existingPackages.contains(pkg)) return
+            existingPackages.add(pkg)
+            val wsItem = when (item) {
+                is WorkspaceItemInfo -> item
+                is AppInfo -> item.makeWorkspaceItem(hotseat.context)
+                else -> null
             }
-                .take(hotseatCount)
-                .map { it.makeWorkspaceItem(hotseat.context) }
+            if (wsItem != null) {
+                itemsToUse.add(wsItem)
+            }
+        }
+
+        for (item in predictedItems) {
+            addCandidate(item)
+        }
+
+        if (itemsToUse.size < hotseatCount) {
+            try {
+                val qlClass = Class.forName("com.android.launcher3.uioverrides.QuickstepLauncher")
+                if (qlClass.isInstance(activity)) {
+                    val getPredMethod = qlClass.getMethod("getAllAppsPredictions")
+                    val predInfo = getPredMethod.invoke(activity)
+                    if (predInfo is com.android.launcher3.model.data.PredictedContainerInfo) {
+                        for (item in predInfo.getContents()) {
+                            addCandidate(item)
+                        }
+                    }
+                }
+            } catch (ignored: Exception) {}
+        }
+
+        if (itemsToUse.size < hotseatCount) {
+            val allApps = activity.appsView?.appsStore?.apps ?: emptyArray()
+            for (app in allApps) {
+                addCandidate(app)
+                if (itemsToUse.size >= hotseatCount) break
+            }
         }
 
         pauseFlags = pauseFlags or FLAG_FILL_IN_PROGRESS

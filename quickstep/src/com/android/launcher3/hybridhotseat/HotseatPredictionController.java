@@ -121,6 +121,12 @@ public class HotseatPredictionController implements
         mHotseatOrganizer.setPredictedItems(items.getContents());
     }
 
+    public void onAllAppsPredictionsBound() {
+        if (mHotseatOrganizer != null) {
+            mHotseatOrganizer.fillGapsWithPrediction(true);
+        }
+    }
+
     /**
      * Pins a predicted app icon into place.
      */
