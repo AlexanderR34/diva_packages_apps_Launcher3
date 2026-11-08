@@ -33,6 +33,7 @@ import com.android.launcher3.anim.AnimatorListeners
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.dragndrop.DragController.DragListener
 import com.android.launcher3.dragndrop.DragOptions
+import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.FlagDebugUtils.appendFlag
