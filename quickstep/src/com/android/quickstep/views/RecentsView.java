@@ -2409,35 +2409,53 @@ public abstract class RecentsView<
                 float distanceFromCenter = (float) (childCenter - screenCenter) / Math.max(1, child.getWidth());
 
                 if (style == 2) {
-                    // Stacked Cards (iOS): Left cards stack over each other with offset and depth
-                    if (distanceFromCenter < 0) {
-                        float progress = Math.max(-1f, distanceFromCenter);
-                        float scale = 1.0f + (progress * 0.10f);
+                    // Stacked Cards (iOS): Focused center card on top, left cards stack underneath with offset and depth
+                    float zIndex;
+                    if (distanceFromCenter <= 0) {
+                        zIndex = Math.max(0f, 100f + (distanceFromCenter * 15f));
+                        float scale = Math.max(0.85f, 1.0f + (distanceFromCenter * 0.06f));
+                        float alpha = Math.max(0.70f, 1.0f + (distanceFromCenter * 0.15f));
                         child.setScaleX(scale);
                         child.setScaleY(scale);
-                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.45f);
-                        child.setTranslationZ(i * 2f);
+                        child.setAlpha(alpha);
+                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.35f);
                     } else {
+                        zIndex = Math.max(0f, 100f - (distanceFromCenter * 15f));
                         child.setScaleX(1.0f);
                         child.setScaleY(1.0f);
+                        child.setAlpha(1.0f);
                         child.setTranslationX(0f);
-                        child.setTranslationZ(i * 2f);
                     }
+                    child.setRotationY(0f);
+                    child.setTranslationZ(zIndex);
                 } else if (style == 4) {
-                    // Centered Carousel (One UI): Focused center card full size, side cards scaled down and dimmed
+                    // Centered Carousel (One UI): 3D perspective rotation around Y axis ('echado de lado')
                     float absDist = Math.abs(distanceFromCenter);
-                    float scale = Math.max(0.84f, 1.0f - (absDist * 0.16f));
-                    float alpha = Math.max(0.60f, 1.0f - (absDist * 0.30f));
+                    float scale = Math.max(0.78f, 1.0f - (absDist * 0.14f));
+                    float alpha = Math.max(0.60f, 1.0f - (absDist * 0.25f));
                     child.setScaleX(scale);
                     child.setScaleY(scale);
                     child.setAlpha(alpha);
                     child.setTranslationX(0f);
-                    child.setTranslationZ(0f);
+                    child.setTranslationZ(Math.max(0f, 100f - (absDist * 20f)));
+                    child.setCameraDistance(child.getWidth() * 16f);
+                    child.setPivotY(child.getHeight() * 0.5f);
+                    if (distanceFromCenter < -0.05f) {
+                        child.setPivotX(child.getWidth() * 0.85f);
+                        child.setRotationY(Math.min(26f, -distanceFromCenter * 22f));
+                    } else if (distanceFromCenter > 0.05f) {
+                        child.setPivotX(child.getWidth() * 0.15f);
+                        child.setRotationY(Math.max(-26f, -distanceFromCenter * 22f));
+                    } else {
+                        child.setPivotX(child.getWidth() * 0.5f);
+                        child.setRotationY(0f);
+                    }
                 } else if (style == 3) {
                     // Compact List (Slim): cards slightly smaller and tighter
-                    child.setScaleX(0.85f);
-                    child.setScaleY(0.85f);
+                    child.setScaleX(0.82f);
+                    child.setScaleY(0.82f);
                     child.setAlpha(1.0f);
+                    child.setRotationY(0f);
                     child.setTranslationX(0f);
                     child.setTranslationZ(0f);
                 } else if (style == 0) {
@@ -2445,6 +2463,7 @@ public abstract class RecentsView<
                     child.setScaleX(1.0f);
                     child.setScaleY(1.0f);
                     child.setAlpha(1.0f);
+                    child.setRotationY(0f);
                     child.setTranslationX(0f);
                     child.setTranslationZ(0f);
                 }

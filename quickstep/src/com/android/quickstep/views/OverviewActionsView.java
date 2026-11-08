@@ -488,6 +488,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         } catch (Exception ignored) {}
 
         int baseBottom = Math.max(mInsets.bottom, modalTaskbarHeight);
+        int style = com.android.launcher3.Utilities.getRecentsStyle(getContext());
+        if (style == 1) {
+            return baseBottom + Math.round(6f * density);
+        }
         return baseBottom + Math.round(12f * density);
     }
 

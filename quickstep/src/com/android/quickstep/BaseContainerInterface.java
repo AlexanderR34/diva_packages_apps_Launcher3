@@ -517,6 +517,10 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
 
         PointF taskDimension = getTaskDimension(dp);
         float scale = rowHeight / taskDimension.y;
+        if (com.android.launcher3.Utilities.getRecentsStyle(context) == 1
+                && dp.getDeviceProperties().isPhone()) {
+            scale *= 0.88f;
+        }
         int outWidth = Math.round(scale * taskDimension.x);
         int outHeight = Math.round(scale * taskDimension.y);
 
