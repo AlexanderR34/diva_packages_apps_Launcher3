@@ -549,7 +549,7 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                         if (mOriginalView instanceof BubbleTextView) {
                             ((BubbleTextView) mOriginalView).applyLabel(mItemInfo);
                         }
-                        com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload();
+                        com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload("app_rename");
                     })
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
