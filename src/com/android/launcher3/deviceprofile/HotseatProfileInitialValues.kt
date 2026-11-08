@@ -178,6 +178,9 @@ data class HotseatProfileInitialValues(
             val hotseatQsbShadowHeight = res.getDimensionPixelSize(R.dimen.qsb_shadow_height)
 
             var hotseatQsbSpace: Int = responsiveHotseatSpec.hotseatQsbSpace
+            if (deviceProperties.isPhone) {
+                hotseatQsbSpace = max(hotseatQsbSpace, pxFromDp(14f, metrics))
+            }
             val hotseatBarBottomSpace: Int = responsiveHotseatSpec.edgePadding
             var minQsbMargin = res.getDimensionPixelSize(R.dimen.min_qsb_margin)
 
@@ -200,10 +203,6 @@ data class HotseatProfileInitialValues(
                 barBottomSpacePx = deviceProperties.insets.bottom + minQsbMargin
             } else {
                 barBottomSpacePx = hotseatBarBottomSpace
-            }
-
-            if (areNavButtonsInline && deviceProperties.isPhone && !isVerticalBarLayout) {
-                barBottomSpacePx += res.getDimensionPixelSize(R.dimen.taskbar_size)
             }
 
             // qsbVisualHeight is the total height of the QSB view, we leave some space at the top
@@ -308,6 +307,9 @@ data class HotseatProfileInitialValues(
             val hotseatQsbShadowHeight = res.getDimensionPixelSize(R.dimen.qsb_shadow_height)
 
             var hotseatQsbSpace = pxFromDp(inv.hotseatQsbSpace[typeIndex], metrics)
+            if (deviceProperties.isPhone) {
+                hotseatQsbSpace = max(hotseatQsbSpace, pxFromDp(14f, metrics))
+            }
             var hotseatBarBottomSpace = pxFromDp(inv.hotseatBarBottomSpace[typeIndex], metrics)
 
             var minQsbMargin = res.getDimensionPixelSize(R.dimen.min_qsb_margin)
@@ -336,10 +338,6 @@ data class HotseatProfileInitialValues(
             if (isVerticalBarLayout) {
                 barBottomSpacePx = 0
                 hotseatQsbSpace = pxFromDp(inv.hotseatQsbSpace[typeIndex], metrics)
-            }
-
-            if (areNavButtonsInline && deviceProperties.isPhone && !isVerticalBarLayout) {
-                barBottomSpacePx += res.getDimensionPixelSize(R.dimen.taskbar_size)
             }
 
             val barEdgePaddingPx = hotseatBarEdgePaddingPx
