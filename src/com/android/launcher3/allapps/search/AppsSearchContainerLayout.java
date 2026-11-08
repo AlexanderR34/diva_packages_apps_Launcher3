@@ -188,26 +188,20 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             mSuperGDrawable.draw(canvas);
         }
 
-        int iconSize = Math.round(22f * density);
         int iconSize = Math.round(20f * density);
         int iconTop = (height - iconSize) / 2;
         if (mLensDrawable != null) {
-            int lensLeft = scrollX + width - Math.round(34f * density);
+            int lensLeft = scrollX + width - Math.round(36f * density);
             mLensDrawable.setBounds(lensLeft, iconTop, lensLeft + iconSize, iconTop + iconSize);
             mLensDrawable.draw(canvas);
         }
         if (mMicDrawable != null) {
             int micLeft = scrollX + width - Math.round(72f * density);
-            int micLeft = scrollX + width - Math.round(68f * density);
             mMicDrawable.setBounds(micLeft, iconTop, micLeft + iconSize, iconTop + iconSize);
             mMicDrawable.draw(canvas);
         }
-        if (mLensDrawable != null) {
-            int lensLeft = scrollX + width - Math.round(36f * density);
-            mLensDrawable.setBounds(lensLeft, iconTop, lensLeft + iconSize, iconTop + iconSize);
-            mLensDrawable.draw(canvas);
         if (mSparkleDrawable != null) {
-            int spLeft = scrollX + width - Math.round(102f * density);
+            int spLeft = scrollX + width - Math.round(108f * density);
             mSparkleDrawable.setBounds(spLeft, iconTop, spLeft + iconSize, iconTop + iconSize);
             mSparkleDrawable.draw(canvas);
         }
@@ -220,14 +214,12 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             float x = event.getX();
             int width = getWidth();
             if (x >= width - 44f * density) {
-            if (x >= width - 38f * density) {
                 launchGoogleLens();
                 return true;
             } else if (x >= width - 82f * density) {
-            } else if (x >= width - 72f * density) {
                 launchVoiceSearch();
                 return true;
-            } else if (x >= width - 108f * density) {
+            } else if (x >= width - 118f * density) {
                 launchAiSearch();
                 return true;
             }
