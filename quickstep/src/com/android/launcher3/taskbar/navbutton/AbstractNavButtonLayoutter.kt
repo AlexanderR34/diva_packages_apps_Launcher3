@@ -61,40 +61,13 @@ abstract class AbstractNavButtonLayoutter(
     open val orientation: Int = LinearLayout.HORIZONTAL
 
     init {
-        // setup back, home, and recents button drawables according to nav_bar_buttons_style
+        // setup back button drawable
         if (backButton != null && backButton.resources != null) {
-            val ctx = backButton.context
-            var style = 0
-            if (ctx != null) {
-                try {
-                    style = Settings.Secure.getInt(ctx.contentResolver, "nav_bar_buttons_style", -1)
-                    if (style < 0) {
-                        style = Settings.System.getInt(ctx.contentResolver, "nav_bar_buttons_style", 0)
-                    }
-                } catch (_: Exception) {}
-            }
-            val backRes = when (style) {
-                2 -> R.drawable.ic_sysbar_back_samsung
-                1 -> R.drawable.ic_sysbar_back_hyperos
-                else -> R.drawable.ic_sysbar_back
-            }
-            val homeRes = when (style) {
-                2 -> R.drawable.ic_sysbar_home_samsung
-                1 -> R.drawable.ic_sysbar_home_hyperos
-                else -> R.drawable.ic_sysbar_home
-            }
-            val recentRes = when (style) {
-                2 -> R.drawable.ic_sysbar_recent_samsung
-                1 -> R.drawable.ic_sysbar_recent_hyperos
-                else -> R.drawable.ic_sysbar_recent
-            }
             val rotateDrawable = RotateDrawable()
-            rotateDrawable.drawable = ctx?.getDrawable(backRes)
+            rotateDrawable.drawable = backButton.context?.getDrawable(R.drawable.ic_sysbar_back)
             rotateDrawable.fromDegrees = 0f
             rotateDrawable.toDegrees = if (Utilities.isRtl(backButton.resources)) 90f else -90f
             backButton.setImageDrawable(rotateDrawable)
-            homeButton?.setImageResource(homeRes)
-            recentsButton?.setImageResource(recentRes)
         }
     }
 
