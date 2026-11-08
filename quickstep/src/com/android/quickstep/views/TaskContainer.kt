@@ -36,6 +36,10 @@ import com.android.quickstep.recents.ui.mapper.TaskUiStateMapper
 import com.android.quickstep.recents.ui.viewmodel.TaskData
 import com.android.quickstep.task.thumbnail.TaskContentView
 import com.android.quickstep.task.thumbnail.TaskThumbnailView
+import com.android.quickstep.task.thumbnail.TaskThumbnailUiState
+import com.android.quickstep.task.thumbnail.TaskThumbnailUiState.Snapshot
+import com.android.quickstep.task.thumbnail.TaskThumbnailUiState.SnapshotSplash
+import com.android.quickstep.task.thumbnail.TaskThumbnailUiState.BackgroundOnly
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.recents.model.ThumbnailData
 
@@ -88,13 +92,13 @@ class TaskContainer(
     fun applyRecentsBlurIfNeeded() {
         val pkg = task.key?.packageName
         if (Utilities.isPackageBlurredInRecents(taskView.context, pkg)) {
-            val blur = RenderEffect.createBlurEffect(45f, 45f, Shader.TileMode.CLAMP)
+            val blur = RenderEffect.createBlurEffect(35f, 35f, Shader.TileMode.CLAMP)
+            snapshotView.clipToOutline = true
             snapshotView.setRenderEffect(blur)
-            taskContentView.setRenderEffect(blur)
         } else {
             snapshotView.setRenderEffect(null)
-            taskContentView.setRenderEffect(null)
         }
+        taskContentView.setRenderEffect(null)
     }
 
     fun destroy() =
@@ -147,9 +151,26 @@ class TaskContainer(
         clickCloseListener: OnClickListener?,
     ) =
         traceSection("TaskContainer.setState") {
+            val pkg = task.key?.packageName
+            var thumbnailUiState = TaskUiStateMapper.toTaskThumbnailUiState(state)
+            if (Utilities.isPackageBlurredInRecents(taskView.context, pkg)
+                    && thumbnailUiState is TaskThumbnailUiState.LiveTile) {
+                if (state is TaskData.Data && state.thumbnailData?.thumbnail != null) {
+                    thumbnailUiState = SnapshotSplash(
+                        Snapshot(
+                            state.thumbnailData.thumbnail!!,
+                            state.thumbnailData.rotation,
+                            state.backgroundColor,
+                        ),
+                        state.icon,
+                    )
+                } else if (state is TaskData.Data) {
+                    thumbnailUiState = BackgroundOnly(state.backgroundColor)
+                }
+            }
             taskContentView.setState(
                 TaskUiStateMapper.toTaskHeaderState(state, hasHeader, clickCloseListener),
-                TaskUiStateMapper.toTaskThumbnailUiState(state),
+                thumbnailUiState,
                 TaskUiStateMapper.toTaskAppTimerUiState(canShowAppTimer, stagePosition, state),
                 state?.taskId,
             )
