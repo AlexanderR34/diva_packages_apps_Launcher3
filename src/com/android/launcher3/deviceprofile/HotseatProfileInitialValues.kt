@@ -179,7 +179,7 @@ data class HotseatProfileInitialValues(
 
             var hotseatQsbSpace: Int = responsiveHotseatSpec.hotseatQsbSpace
             if (deviceProperties.isPhone) {
-                hotseatQsbSpace = max(hotseatQsbSpace, pxFromDp(14f, metrics))
+                hotseatQsbSpace = max(hotseatQsbSpace, pxFromDp(14f, res.displayMetrics))
             }
             val hotseatBarBottomSpace: Int = responsiveHotseatSpec.edgePadding
             var minQsbMargin = res.getDimensionPixelSize(R.dimen.min_qsb_margin)
