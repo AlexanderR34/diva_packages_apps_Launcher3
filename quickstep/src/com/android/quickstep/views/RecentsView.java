@@ -2429,26 +2429,28 @@ public abstract class RecentsView<
                     child.setRotationY(0f);
                     child.setTranslationZ(zIndex);
                 } else if (style == 3 || style == 4) {
-                    // Centered Carousel (One UI): 3D perspective rotation around Y axis ('echado de lado')
+                    // Centered Carousel (One UI): Modern card flow, focused card prominent in center, side cards peeking elegantly
                     float absDist = Math.abs(distanceFromCenter);
-                    float scale = Math.max(0.78f, 1.0f - (absDist * 0.14f));
-                    float alpha = Math.max(0.60f, 1.0f - (absDist * 0.25f));
+                    float scale = Math.max(0.86f, 1.0f - (absDist * 0.12f));
+                    float alpha = Math.max(0.80f, 1.0f - (absDist * 0.20f));
                     child.setScaleX(scale);
                     child.setScaleY(scale);
                     child.setAlpha(alpha);
-                    child.setTranslationX(0f);
-                    child.setTranslationZ(Math.max(0f, 100f - (absDist * 20f)));
-                    child.setCameraDistance(child.getWidth() * 16f);
+                    child.setTranslationZ(Math.max(0f, 100f - (absDist * 15f)));
+                    child.setCameraDistance(child.getWidth() * 20f);
                     child.setPivotY(child.getHeight() * 0.5f);
                     if (distanceFromCenter < -0.05f) {
                         child.setPivotX(child.getWidth() * 0.85f);
-                        child.setRotationY(Math.min(26f, -distanceFromCenter * 22f));
+                        child.setRotationY(Math.min(14f, -distanceFromCenter * 12f));
+                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.08f);
                     } else if (distanceFromCenter > 0.05f) {
                         child.setPivotX(child.getWidth() * 0.15f);
-                        child.setRotationY(Math.max(-26f, -distanceFromCenter * 22f));
+                        child.setRotationY(Math.max(-14f, -distanceFromCenter * 12f));
+                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.08f);
                     } else {
                         child.setPivotX(child.getWidth() * 0.5f);
                         child.setRotationY(0f);
+                        child.setTranslationX(0f);
                     }
                 } else if (style == 0) {
                     // AOSP Standard
