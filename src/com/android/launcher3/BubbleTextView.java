@@ -753,15 +753,22 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         applyLabel(label, null, false, false);
     }
 
-    private void applyLabel(@Nullable CharSequence label, @Nullable CharSequence contentDescription,
-            boolean isTextWithArchivingIcon, boolean isItemDisabled) {
+    public boolean shouldHideLabel() {
         if (mDisplay == DISPLAY_WORKSPACE) {
             try {
-                if (LauncherPrefs.get(getContext()).get(LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN)) {
-                    setText("");
-                    return;
-                }
+                return LauncherPrefs.get(getContext()).get(LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN);
             } catch (Exception ignored) {}
+        }
+        return false;
+    }
+
+    private void applyLabel(@Nullable CharSequence label, @Nullable CharSequence contentDescription,
+            boolean isTextWithArchivingIcon, boolean isItemDisabled) {
+        if (shouldHideLabel()) {
+            mLastOriginalText = "";
+            mLastModifiedText = "";
+            setText("");
+            return;
         }
         if (label != null) {
             mLastOriginalText = label;
@@ -1181,7 +1188,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                     getPaddingBottom());
         }
 
-        if (shouldUseTwoLine() && (mLastOriginalText != null)) {
+        if (shouldHideLabel()) {
+            setText("");
+        } else if (shouldUseTwoLine() && (mLastOriginalText != null)) {
             int allowedVerticalSpace = height - getPaddingTop() - getPaddingBottom()
                     - (mIcon != null ? mIconSize + getCompoundDrawablePadding() : 0);
             CharSequence modifiedString = modifyTitleToSupportMultiLine(

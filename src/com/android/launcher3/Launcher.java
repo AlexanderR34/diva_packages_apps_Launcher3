@@ -567,6 +567,32 @@ public class Launcher extends StatefulActivity<LauncherState>
             }
         }
 
+        // #4.5 AllApps search state: if in all apps and search is active or input is focused/typed, clear search first
+        if (isInState(LauncherState.ALL_APPS)) {
+            com.android.launcher3.allapps.ActivityAllAppsContainerView<?> appsView = getAppsView();
+            if (appsView != null) {
+                com.android.launcher3.allapps.SearchUiManager searchManager = appsView.getSearchUiManager();
+                ExtendedEditText editText = searchManager != null ? searchManager.getEditText() : null;
+                boolean isSearching = appsView.isSearching();
+                boolean hasQuery = editText != null && (editText.isFocused() || editText.length() > 0);
+                if (isSearching || hasQuery) {
+                    return new OnBackAnimationCallback() {
+                        @Override
+                        public void onBackInvoked() {
+                            if (searchManager != null) {
+                                searchManager.resetSearch();
+                            }
+                            if (editText != null) {
+                                editText.setText("");
+                                editText.clearFocus();
+                                editText.hideKeyboard();
+                            }
+                        }
+                    };
+                }
+            }
+        }
+
         // #5 state handler
         return new OnBackAnimationCallback() {
             @Override
@@ -2045,8 +2071,8 @@ public class Launcher extends StatefulActivity<LauncherState>
             }
         }
         if (targetPkg != null && Utilities.isAppLocked(this, targetPkg) && !isAppTemporarilyUnlocked(targetPkg)) {
+            final String finalPkg = targetPkg;
             try {
-                final String finalPkg = targetPkg;
                 android.hardware.biometrics.BiometricPrompt prompt =
                         new android.hardware.biometrics.BiometricPrompt.Builder(this)
                                 .setTitle(getString(R.string.app_lock_biometric_title))
@@ -2061,9 +2087,17 @@ public class Launcher extends StatefulActivity<LauncherState>
                                 mTemporarilyUnlockedApps.add(finalPkg);
                                 startActivitySafely(v, intent, item);
                             }
+
+                            @Override
+                            public void onAuthenticationError(int errorCode, CharSequence errString) {
+                                android.util.Log.i("Launcher", "AppLock auth error: " + errString);
+                            }
                         });
                 return new RunnableList();
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                android.util.Log.e("Launcher", "AppLock BiometricPrompt exception", e);
+                return new RunnableList();
+            }
         }
 
         RunnableList result = super.startActivitySafely(v, intent, item);

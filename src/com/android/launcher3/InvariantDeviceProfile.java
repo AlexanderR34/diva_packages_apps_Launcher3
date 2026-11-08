@@ -305,8 +305,7 @@ public class InvariantDeviceProfile {
             } else if (ENABLE_TWOLINE_ALLAPPS_TOGGLE.getSharedPrefKey().equals(key)
                     && enableTwoLinesInAllApps != prefs.get(ENABLE_TWOLINE_ALLAPPS_TOGGLE)) {
                 onConfigChanged();
-            } else if (WORKSPACE_ITEMS_LABEL_HIDDEN.getSharedPrefKey().equals(key)
-                    && com.android.systemui.shared.Flags.workspaceItemsLabelHidden()) {
+            } else if (WORKSPACE_ITEMS_LABEL_HIDDEN.getSharedPrefKey().equals(key)) {
                 onConfigChanged();
             } else if (FORCE_TASKBAR.getSharedPrefKey().equals(key)) {
                 onConfigChanged();
@@ -327,9 +326,9 @@ public class InvariantDeviceProfile {
                 onConfigChanged();
             }
         };
-        prefs.addListener(prefListener, FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE);
+        prefs.addListener(prefListener, FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, WORKSPACE_ITEMS_LABEL_HIDDEN, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE);
         lifeCycle.addCloseable(() -> prefs.removeListener(prefListener,
-                FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE));
+                FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, WORKSPACE_ITEMS_LABEL_HIDDEN, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE));
 
         SimpleBroadcastReceiver localeReceiver = new SimpleBroadcastReceiver(context,
                 mMainExecutor, i -> onConfigChanged());
@@ -507,9 +506,7 @@ public class InvariantDeviceProfile {
             DeviceProfile.Builder builder = newDPBuilder(displayInfo)
                     .setIsMultiDisplay(deviceType == TYPE_MULTI_DISPLAY)
                     .setWindowBounds(bounds);
-            if (com.android.systemui.shared.Flags.workspaceItemsLabelHidden()) {
-                builder.setIsWorkspaceItemsLabelHidden(mPrefs.get(WORKSPACE_ITEMS_LABEL_HIDDEN));
-            }
+            builder.setIsWorkspaceItemsLabelHidden(mPrefs.get(WORKSPACE_ITEMS_LABEL_HIDDEN));
             builder.setIsForceTaskbar(mPrefs.get(FORCE_TASKBAR));
             localSupportedProfiles.add(builder.build());
 
