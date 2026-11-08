@@ -383,6 +383,7 @@
     <!-- Base theme for BubbleTextView and sub classes -->
     <style name="BaseIcon" parent="BaseIconUnBounded">
         <item name="android:lines">1</item>
+        <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
     </style>
 
     <!-- Base theme for AllApps BubbleTextViews -->
@@ -393,7 +394,7 @@
         <item name="android:paddingLeft">@dimen/dynamic_grid_cell_padding_x</item>
         <item name="android:paddingRight">@dimen/dynamic_grid_cell_padding_x</item>
         <item name="android:textColor">@color/materialColorOnSurface</item>
-        <item name="android:fontFamily">variable-title-small</item>
+        <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
     </style>
 
 
@@ -424,7 +425,7 @@
     </style>
 
     <style name="PopupMenuItemText" parent="@android:style/TextAppearance.DeviceDefault">
-        <item name="android:fontFamily">variable-label-medium</item>
+        <item name="android:fontFamily">@*android:string/config_bodyFontFamilyMedium</item>
         <item name="android:textSize">12sp</item>
         <item name="android:lineHeight">16sp</item>
         <item name="android:letterSpacing">0</item>
