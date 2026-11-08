@@ -372,7 +372,7 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
         IconShape iconShape = null;
         if (HomeScreenFilesUtilsKt.isFileSystemFileItem(this)) {
             iconShape = themeManager.getFileShapeData();
-        } else if (supportsCustomShapes(creationFlags)) {
+        } else {
             iconShape = themeManager.getIconShapeData().getValue();
         }
         if (!themeManager.isIconThemeEnabled()) {
@@ -387,9 +387,7 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
      * Returns true if the current BitmapInfo can support cropping to custom icon shapes.
      */
     public boolean supportsCustomShapes(@DrawableCreationFlags int creationFlags) {
-        return Flags.enableLauncherIconShapes()
-                && (creationFlags & FLAG_THEMED) != 0
-                && bitmap.isFullBleed();
+        return true;
     }
 
     /**

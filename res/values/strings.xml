@@ -655,6 +655,10 @@
     <string name="seven_sided_cookie_shape_title">7-sided cookie</string>
     <!-- label for arch shape option in customization picker -->
     <string name="arch_shape_title">Arch</string>
+    <string name="teardrop_shape_title">Teardrop</string>
+    <string name="cylinder_shape_title">Cylinder</string>
+    <string name="icon_shape_title">Icon shape</string>
+    <string name="icon_shape_summary">Change the icon mask shape</string>
 
     <!-- Strings for home screen files -->
     <!-- Text for create new folder button [CHAR LIMIT=30] -->

@@ -54,5 +54,15 @@
         <item>Equilibrado (1.0x)</item>
         <item>Cinemático (1.25x)</item>
     </string-array>
+
+    <string-array name="icon_shape_entries">
+        <item>Predeterminado del sistema (Círculo)</item>
+        <item>Cuadrado redondeado (Squircle)</item>
+        <item>Galleta de 4 lados (Trébol)</item>
+        <item>Galleta de 7 lados (Flor)</item>
+        <item>Arco</item>
+        <item>Gota</item>
+        <item>Cilindro</item>
+    </string-array>
 </resources>
 

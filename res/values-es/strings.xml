@@ -264,6 +264,10 @@
     <string name="four_sided_cookie_shape_title" msgid="3275212586290522151">"Galleta de 4 lados"</string>
     <string name="seven_sided_cookie_shape_title" msgid="4862560582029671668">"Galleta de 7 lados"</string>
     <string name="arch_shape_title" msgid="2213843822192871318">"Arco"</string>
+    <string name="teardrop_shape_title">Gota</string>
+    <string name="cylinder_shape_title">Cilindro</string>
+    <string name="icon_shape_title">Forma de los iconos</string>
+    <string name="icon_shape_summary">Cambiar el diseño de la máscara de los iconos</string>
     <string name="create_new_folder_button_text" msgid="4037052463794735069">"Nueva carpeta"</string>
     <string name="default_new_folder_name" msgid="8821062664729412079">"Nueva carpeta"</string>
     <string name="home_screen_files_rename_dialog_clear_button" msgid="1516608063079626727">"Borrar"</string>

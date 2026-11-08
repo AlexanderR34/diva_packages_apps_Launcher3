@@ -127,8 +127,8 @@ constructor(
         val hasThemedChanged =
             newState.themeCode != oldState.themeCode || newState.isCircle != oldState.isCircle
         iconState = newState
-        if (hasThemedChanged) {
-            // trigger listeners only for theme change, not shape change
+        if (hasThemedChanged || newState.iconShape != oldState.iconShape) {
+            // trigger listeners for theme change or shape change
             listeners.forEach { it.onThemeChanged() }
         }
         if (newState.iconShape != oldState.iconShape) {
