@@ -34,7 +34,7 @@
     android:inputType="text|textNoSuggestions|textCapWords"
     android:maxLines="1"
     android:paddingStart="48dp"
-    android:paddingEnd="108dp"
+    android:paddingEnd="16dp"
     android:paddingTop="8dp"
     android:paddingBottom="8dp"
     android:saveEnabled="false"

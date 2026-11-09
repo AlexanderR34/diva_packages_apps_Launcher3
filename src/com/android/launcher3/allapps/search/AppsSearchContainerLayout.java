@@ -31,7 +31,6 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.speech.RecognizerIntent;
 import android.text.Editable;
 import android.text.Selection;
 import android.text.SpannableStringBuilder;
@@ -62,7 +61,9 @@ import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import com.android.launcher3.allapps.AllAppsStore;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.allapps.SearchUiManager;
+import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.search.SearchCallback;
+import com.android.launcher3.search.StringMatcherUtility;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 
@@ -71,8 +72,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Pixel Launcher style All-apps search UI with Google 'G', Mic, Lens, and interactive
- * segmented search history & web search suggestion cards.
+ * Pixel Launcher style All-apps search UI with Google 'G', matched apps prediction line,
+ * and interactive segmented web search suggestion cards.
  */
 public class AppsSearchContainerLayout extends ExtendedEditText
         implements SearchUiManager, SearchCallback<AdapterItem>,
@@ -90,19 +91,16 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     private final int mContentOverlap;
 
     private final Drawable mSuperGDrawable;
-    private final Drawable mMicDrawable;
-    private final Drawable mLensDrawable;
-    private final Drawable mSparkleDrawable;
     private final Drawable mPillBackground;
     private final CharSequence mDefaultHint;
 
     private LinearLayout mPixelSearchOverlay;
+    private LinearLayout mAppsRowContainer;
     private LinearLayout mCardsContainer;
 
     private static final java.util.concurrent.ExecutorService sSuggestExecutor =
             java.util.concurrent.Executors.newSingleThreadExecutor();
     private String mLastQuery = "";
-    private android.speech.SpeechRecognizer mSpeechRecognizer;
 
     public AppsSearchContainerLayout(Context context) {
         this(context, null);
@@ -125,20 +123,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         setHint(mDefaultHint);
 
         mPillBackground = getBackground();
-        int iconTint = context.getColor(R.color.materialColorOnSurface);
         mSuperGDrawable = context.getDrawable(R.drawable.ic_pixel_super_g);
-        mSparkleDrawable = context.getDrawable(R.drawable.ic_pixel_ai_search);
-        if (mSparkleDrawable != null) {
-            mSparkleDrawable.mutate().setTint(iconTint);
-        }
-        mMicDrawable = context.getDrawable(R.drawable.ic_pixel_mic);
-        if (mMicDrawable != null) {
-            mMicDrawable.mutate().setTint(iconTint);
-        }
-        mLensDrawable = context.getDrawable(R.drawable.ic_pixel_lens);
-        if (mLensDrawable != null) {
-            mLensDrawable.mutate().setTint(iconTint);
-        }
 
         mContentOverlap =
                 getResources().getDimensionPixelSize(R.dimen.all_apps_search_bar_content_overlap);
@@ -179,7 +164,6 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         super.onDraw(canvas);
         float density = getResources().getDisplayMetrics().density;
         int scrollX = getScrollX();
-        int width = getWidth();
         int height = getHeight();
 
         if (mSuperGDrawable != null) {
@@ -188,133 +172,6 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             int gTop = (height - gSize) / 2;
             mSuperGDrawable.setBounds(gLeft, gTop, gLeft + gSize, gTop + gSize);
             mSuperGDrawable.draw(canvas);
-        }
-
-        int iconSize = Math.round(20f * density);
-        int iconTop = (height - iconSize) / 2;
-        if (mLensDrawable != null) {
-            int lensLeft = scrollX + width - Math.round(36f * density);
-            mLensDrawable.setBounds(lensLeft, iconTop, lensLeft + iconSize, iconTop + iconSize);
-            mLensDrawable.draw(canvas);
-        }
-        if (mMicDrawable != null) {
-            int micLeft = scrollX + width - Math.round(72f * density);
-            mMicDrawable.setBounds(micLeft, iconTop, micLeft + iconSize, iconTop + iconSize);
-            mMicDrawable.draw(canvas);
-        }
-        if (mSparkleDrawable != null) {
-            int spLeft = scrollX + width - Math.round(108f * density);
-            mSparkleDrawable.setBounds(spLeft, iconTop, spLeft + iconSize, iconTop + iconSize);
-            mSparkleDrawable.draw(canvas);
-        }
-    }
-
-    @Override
-    public boolean onTouchEvent(MotionEvent event) {
-        if (event.getAction() == MotionEvent.ACTION_UP) {
-            float density = getResources().getDisplayMetrics().density;
-            float x = event.getX();
-            int width = getWidth();
-            if (x >= width - 44f * density) {
-                launchGoogleLens();
-                return true;
-            } else if (x >= width - 82f * density) {
-                launchVoiceSearch();
-                return true;
-            } else if (x >= width - 118f * density) {
-                launchAiSearch();
-                return true;
-            }
-        }
-        return super.onTouchEvent(event);
-    }
-
-    private void launchAiSearch() {
-        try {
-            Intent googleIntent = new Intent("android.search.action.GLOBAL_SEARCH");
-            googleIntent.setPackage("com.google.android.googlequicksearchbox");
-            googleIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(googleIntent);
-        } catch (Exception e) {
-            performWebSearch("");
-        }
-    }
-
-    private void launchVoiceSearch() {
-        Context ctx = getContext();
-        try {
-            if (android.speech.SpeechRecognizer.isRecognitionAvailable(ctx)) {
-                if (mSpeechRecognizer != null) {
-                    try { mSpeechRecognizer.destroy(); } catch (Exception ignored) {}
-                }
-                mSpeechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(ctx);
-                Intent sttIntent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                sttIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                sttIntent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-                mSpeechRecognizer.setRecognitionListener(new android.speech.RecognitionListener() {
-                    @Override public void onReadyForSpeech(android.os.Bundle params) {
-                        setHint("Escuchando...");
-                    }
-                    @Override public void onBeginningOfSpeech() {}
-                    @Override public void onRmsChanged(float rmsdB) {}
-                    @Override public void onBufferReceived(byte[] buffer) {}
-                    @Override public void onEndOfSpeech() {}
-                    @Override public void onError(int error) {
-                        setHint(mDefaultHint);
-                    }
-                    @Override public void onResults(android.os.Bundle results) {
-                        setHint(mDefaultHint);
-                        ArrayList<String> matches = results.getStringArrayList(
-                                android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
-                        if (matches != null && !matches.isEmpty()) {
-                            setText(matches.get(0));
-                            setSelection(matches.get(0).length());
-                        }
-                    }
-                    @Override public void onPartialResults(android.os.Bundle partialResults) {
-                        ArrayList<String> matches = partialResults.getStringArrayList(
-                                android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
-                        if (matches != null && !matches.isEmpty()) {
-                            setText(matches.get(0));
-                            setSelection(matches.get(0).length());
-                        }
-                    }
-                    @Override public void onEvent(int eventType, android.os.Bundle params) {}
-                });
-                mSpeechRecognizer.startListening(sttIntent);
-                return;
-            }
-        } catch (Exception ignored) {}
-
-        try {
-            Intent voiceIntent = new Intent(RecognizerIntent.ACTION_WEB_SEARCH);
-            voiceIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH);
-            voiceIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(voiceIntent);
-            ctx.startActivity(voiceIntent);
-        } catch (Exception e) {
-            performWebSearch("");
-        }
-    }
-
-    private void launchGoogleLens() {
-        try {
-            Intent lensIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens"));
-            lensIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(lensIntent);
-        } catch (Exception e) {
-            try {
-                Intent marketIntent = getContext().getPackageManager()
-                        .getLaunchIntentForPackage("com.google.ar.lens");
-                if (marketIntent != null) {
-                    marketIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    getContext().startActivity(marketIntent);
-                } else {
-                    performWebSearch("");
-                }
-            } catch (Exception ignored) {}
         }
     }
 
@@ -416,6 +273,17 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         mPixelSearchOverlay.setVisibility(GONE);
         mPixelSearchOverlay.setElevation(8f * density);
 
+        // Top row of predicted/matched local apps
+        mAppsRowContainer = new LinearLayout(context);
+        mAppsRowContainer.setOrientation(LinearLayout.HORIZONTAL);
+        mAppsRowContainer.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams appsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        appsLp.bottomMargin = Math.round(8f * density);
+        mAppsRowContainer.setLayoutParams(appsLp);
+        mAppsRowContainer.setVisibility(GONE);
+        mPixelSearchOverlay.addView(mAppsRowContainer);
+
         mCardsContainer = new LinearLayout(context);
         mCardsContainer.setOrientation(LinearLayout.VERTICAL);
         mPixelSearchOverlay.addView(mCardsContainer, new LinearLayout.LayoutParams(
@@ -478,6 +346,94 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         mAppsView.addView(mPixelSearchOverlay, overlayLp);
     }
 
+    private void renderMatchedApps(String query) {
+        if (mAppsRowContainer == null) return;
+        mAppsRowContainer.removeAllViews();
+        if (TextUtils.isEmpty(query) || mAppsView == null || mAppsView.getAppsStore() == null) {
+            mAppsRowContainer.setVisibility(GONE);
+            return;
+        }
+
+        Context context = getContext();
+        float density = getResources().getDisplayMetrics().density;
+        AppInfo[] allApps = mAppsView.getAppsStore().getApps();
+        if (allApps == null || allApps.length == 0) {
+            mAppsRowContainer.setVisibility(GONE);
+            return;
+        }
+
+        String qLower = query.toLowerCase().trim();
+        StringMatcherUtility.StringMatcher matcher =
+                StringMatcherUtility.StringMatcher.getInstance();
+        List<AppInfo> matched = new ArrayList<>();
+        for (AppInfo info : allApps) {
+            if (info != null && info.title != null) {
+                if (StringMatcherUtility.matches(qLower, info.title.toString(), matcher)) {
+                    matched.add(info);
+                    if (matched.size() >= 5) break;
+                }
+            }
+        }
+
+        if (matched.isEmpty()) {
+            mAppsRowContainer.setVisibility(GONE);
+            return;
+        }
+
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setShape(GradientDrawable.RECTANGLE);
+        cardBg.setColor(Themes.getAttrColor(context, R.attr.popupColorPrimary));
+        cardBg.setCornerRadius(24f * density);
+        mAppsRowContainer.setBackground(cardBg);
+        int padH = Math.round(10f * density);
+        int padV = Math.round(12f * density);
+        mAppsRowContainer.setPadding(padH, padV, padH, padV);
+
+        int textColor = Themes.getAttrColor(context, android.R.attr.textColorPrimary);
+        int iconSize = Math.round(44f * density);
+
+        for (final AppInfo info : matched) {
+            LinearLayout item = new LinearLayout(context);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER_HORIZONTAL);
+            LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            item.setLayoutParams(itemLp);
+
+            ImageView iconView = new ImageView(context);
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
+            iconView.setLayoutParams(iconLp);
+            iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            Drawable appIcon = info.newIcon(context);
+            iconView.setImageDrawable(appIcon);
+            item.addView(iconView);
+
+            TextView titleView = new TextView(context);
+            LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            titleLp.topMargin = Math.round(4f * density);
+            titleView.setLayoutParams(titleLp);
+            titleView.setText(info.title);
+            titleView.setTextColor(textColor);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            titleView.setSingleLine(true);
+            titleView.setEllipsize(TextUtils.TruncateAt.END);
+            titleView.setGravity(Gravity.CENTER);
+            item.addView(titleView);
+
+            item.setOnClickListener(v -> {
+                Intent intent = info.getIntent();
+                if (intent != null) {
+                    mLauncher.startActivitySafely(v, intent, info);
+                }
+            });
+
+            mAppsRowContainer.addView(item);
+        }
+
+        mAppsRowContainer.setVisibility(VISIBLE);
+    }
+
     private void updatePixelSearchOverlay(String query) {
         if (mAppsView == null) return;
         ensurePixelSearchOverlay();
@@ -488,6 +444,8 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         mCardsContainer.removeAllViews();
 
         mLastQuery = query;
+        renderMatchedApps(query);
+
         List<SearchCardItem> cardItems = new ArrayList<>();
         if (query.isEmpty()) {
             for (String recent : getRecentSearches()) {
@@ -560,6 +518,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
                             post(() -> {
                                 if (currentQ.equals(mLastQuery)) {
+                                    renderMatchedApps(currentQ);
                                     renderCardItems(dynamicItems);
                                 }
                             });
@@ -684,7 +643,8 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         }
         overlayLp.topMargin = topOffset;
         mPixelSearchOverlay.setLayoutParams(overlayLp);
-        mPixelSearchOverlay.setVisibility(total > 0 ? VISIBLE : GONE);
+        boolean hasApps = mAppsRowContainer != null && mAppsRowContainer.getVisibility() == VISIBLE;
+        mPixelSearchOverlay.setVisibility((total > 0 || hasApps) ? VISIBLE : GONE);
         mPixelSearchOverlay.bringToFront();
 
         // When focused with empty query, hide main A-Z recycler below the top prediction row
@@ -699,6 +659,10 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     private void hidePixelSearchOverlay() {
         if (mPixelSearchOverlay != null) {
             mPixelSearchOverlay.setVisibility(GONE);
+        }
+        if (mAppsRowContainer != null) {
+            mAppsRowContainer.removeAllViews();
+            mAppsRowContainer.setVisibility(GONE);
         }
         if (mAppsView != null && mAppsView.getActiveRecyclerView() != null) {
             mAppsView.getActiveRecyclerView().setAlpha(1f);
