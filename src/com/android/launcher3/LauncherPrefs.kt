@@ -390,6 +390,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val APP_LOCK_TIMEOUT = backedUpItem(KEY_APP_LOCK_TIMEOUT, "0")
 
+        const val KEY_RECENTS_POPUP_MODE: String = "pref_recents_popup_mode"
+
+        @JvmField
+        val RECENTS_POPUP_MODE = backedUpItem(KEY_RECENTS_POPUP_MODE, "bubble")
+
         const val KEY_ICON_PACK: String = "pref_icon_pack"
 
         @JvmField

@@ -1381,6 +1381,18 @@ public final class Utilities {
     }
 
     /**
+     * Returns the configured Recents pop-up view mode ("bubble" or "freeform").
+     */
+    public static String getRecentsPopupMode(Context context) {
+        if (context == null) return "bubble";
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.RECENTS_POPUP_MODE);
+        } catch (Exception e) {
+            return "bubble";
+        }
+    }
+
+    /**
      * Returns custom icon pack package name, or empty string for system default.
      */
     public static String getCustomIconPack(Context context) {

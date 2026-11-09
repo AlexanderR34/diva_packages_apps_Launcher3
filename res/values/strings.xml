@@ -756,6 +756,11 @@
     <string name="app_lock_biometric_title">Unlock application</string>
     <string name="app_locked_card_title">App locked</string>
 
+    <string name="recent_task_option_popup">Open in pop-up view</string>
+    <string name="recents_popup_mode_title">Pop-up view mode</string>
+    <string name="recents_popup_mode_summary">Choose how apps open in pop-up view from recents</string>
+    <string name="recents_popup_mode_bubble">Bubble mode</string>
+    <string name="recents_popup_mode_freeform">Freeform window mode</string>
     <string name="icon_pack_title">Icon pack</string>
     <string name="icon_pack_summary">Choose an installed icon pack</string>
     <string name="icon_pack_default">System default</string>

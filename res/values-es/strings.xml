@@ -324,6 +324,11 @@
     <string name="app_lock_biometric_title">Desbloquear aplicación</string>
     <string name="app_locked_card_title">App bloqueada</string>
 
+    <string name="recent_task_option_popup">Abrir en vista emergente</string>
+    <string name="recents_popup_mode_title">Modo de vista emergente</string>
+    <string name="recents_popup_mode_summary">Elige cómo abrir las apps en vista emergente desde recientes</string>
+    <string name="recents_popup_mode_bubble">Modo burbuja</string>
+    <string name="recents_popup_mode_freeform">Ventana flotante (Freeform)</string>
     <string name="icon_pack_title">Paquete de iconos</string>
     <string name="icon_pack_summary">Elige un paquete de iconos instalado</string>
     <string name="icon_pack_default">Predeterminado del sistema</string>

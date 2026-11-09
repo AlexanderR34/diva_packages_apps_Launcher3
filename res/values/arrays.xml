@@ -14,6 +14,16 @@
         <item>3</item>
     </string-array>
 
+    <string-array name="recents_popup_mode_entries">
+        <item>@string/recents_popup_mode_bubble</item>
+        <item>@string/recents_popup_mode_freeform</item>
+    </string-array>
+
+    <string-array name="recents_popup_mode_values" translatable="false">
+        <item>bubble</item>
+        <item>freeform</item>
+    </string-array>
+
     <string-array name="workspace_page_transition_entries">
         <item>@string/page_transition_default</item>
         <item>@string/page_transition_cube_out</item>

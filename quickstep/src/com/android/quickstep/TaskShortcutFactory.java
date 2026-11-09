@@ -24,11 +24,14 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITION_BOTTOM_OR_RIGHT;
 
 import android.app.ActivityOptions;
+import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.RemoteException;
+import android.os.UserHandle;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.View;
@@ -41,9 +44,11 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.R;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.popup.SystemShortcut.AppInfo;
+import com.android.launcher3.taskbar.bubbles.BubbleActivityStarter;
 import com.android.launcher3.util.InstantAppResolver;
 import com.android.launcher3.util.SplitConfigurationOptions;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
@@ -58,6 +63,7 @@ import com.android.systemui.shared.recents.view.AppTransitionAnimationSpecCompat
 import com.android.systemui.shared.recents.view.AppTransitionAnimationSpecsFuture;
 import com.android.systemui.shared.recents.view.RecentsTransition;
 import com.android.systemui.shared.system.ActivityManagerWrapper;
+import com.android.wm.shell.shared.bubbles.logging.EntryPoint;
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus;
 
 import java.util.Collections;
@@ -282,6 +288,117 @@ public interface TaskShortcutFactory {
         }
     }
 
+    class PopupViewSystemShortcut extends SystemShortcut<RecentsViewContainer> {
+        private static final String TAG = "PopupViewSystemShortcut";
+
+        private final TaskContainer mTaskContainer;
+        private final String mMode;
+
+        public PopupViewSystemShortcut(int iconRes, int textRes, RecentsViewContainer container,
+                TaskContainer taskContainer, String mode) {
+            super(iconRes, textRes, container, taskContainer.getItemInfo(),
+                    taskContainer.getTaskView());
+            mTaskContainer = taskContainer;
+            mMode = mode;
+        }
+
+        @Override
+        public void onClick(View view) {
+            dismissTaskMenuView();
+            final String pkg = mTaskContainer.getTask().key.getPackageName();
+            final Context context = mTarget.asContext();
+            final com.android.launcher3.Launcher launcher =
+                    context instanceof com.android.launcher3.Launcher
+                            ? (com.android.launcher3.Launcher) context
+                            : null;
+
+            if (pkg != null && Utilities.isAppLocked(context, pkg)
+                    && (launcher == null || !launcher.isAppTemporarilyUnlocked(pkg))) {
+                if (launcher != null) {
+                    try {
+                        android.hardware.biometrics.BiometricPrompt prompt =
+                                new android.hardware.biometrics.BiometricPrompt.Builder(context)
+                                        .setTitle(context.getString(R.string.app_lock_biometric_title))
+                                        .setAllowedAuthenticators(
+                                                android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
+                                                        | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                                        .build();
+                        prompt.authenticate(new android.os.CancellationSignal(),
+                                context.getMainExecutor(),
+                                new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                                    @Override
+                                    public void onAuthenticationSucceeded(
+                                            android.hardware.biometrics.BiometricPrompt.AuthenticationResult result) {
+                                        launcher.setAppTemporarilyUnlocked(pkg);
+                                        launchPopup();
+                                    }
+                                });
+                        return;
+                    } catch (Exception ignored) {}
+                }
+            }
+
+            launchPopup();
+        }
+
+        private void launchPopup() {
+            if ("freeform".equals(mMode)) {
+                RecentsView rv = mTarget.getOverviewPanel();
+                if (rv != null) {
+                    rv.switchToScreenshot(() -> {
+                        rv.finishRecentsAnimation(true /* toHome */, false /* shouldPip */, () -> {
+                            mTarget.returnToHomescreenAfterFreeformShortcut();
+                            rv.getHandler().post(this::startFreeform);
+                        });
+                    });
+                }
+            } else {
+                Task task = mTaskContainer.getTask();
+                Intent intent = task.key.baseIntent;
+                if (intent == null && task.key.getComponent() != null) {
+                    intent = new Intent(Intent.ACTION_MAIN)
+                            .addCategory(Intent.CATEGORY_LAUNCHER)
+                            .setComponent(task.key.getComponent());
+                }
+                if (intent != null) {
+                    final Intent finalIntent = new Intent(intent);
+                    if (finalIntent.getPackage() == null && task.key.getPackageName() != null) {
+                        finalIntent.setPackage(task.key.getPackageName());
+                    }
+                    finalIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    UserHandle user = UserHandle.of(task.key.userId);
+                    try {
+                        BubbleActivityStarter.INSTANCE.get(mTarget.asContext())
+                                .showAppBubble(finalIntent, user, EntryPoint.LAUNCHER_ICON_MENU);
+                    } catch (Exception e) {
+                        Log.e(TAG, "Failed to launch bubble", e);
+                    }
+                    RecentsView rv = mTarget.getOverviewPanel();
+                    if (rv != null) {
+                        rv.finishRecentsAnimation(true /* toHome */, () -> {});
+                    }
+                }
+            }
+        }
+
+        private void startFreeform() {
+            ActivityOptions activityOptions = ActivityOptions.makeBasic();
+            activityOptions.setLaunchWindowingMode(WINDOWING_MODE_FREEFORM);
+            final View decorView = mTarget.getWindow().getDecorView();
+            final WindowInsets insets = decorView != null ? decorView.getRootWindowInsets() : null;
+            int insetLeft = insets != null ? insets.getSystemWindowInsetLeft() : 0;
+            int insetTop = insets != null ? insets.getSystemWindowInsetTop() : 0;
+            int decorW = decorView != null ? decorView.getWidth() : 1080;
+            int decorH = decorView != null ? decorView.getHeight() : 2400;
+            final Rect r = new Rect(0, 0, (int) (decorW * 0.85f), (int) (decorH * 0.70f));
+            r.offsetTo(insetLeft + (decorW - r.width()) / 2, insetTop + (decorH - r.height()) / 3);
+            activityOptions.setLaunchBounds(r);
+            activityOptions.setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON);
+            final int taskId = mTaskContainer.getTask().key.id;
+            ActivityManagerWrapper.getInstance().startActivityFromRecents(taskId, activityOptions);
+        }
+    }
+
     /**
      * Does NOT add split options in the following scenarios:
      * * 1. Taskbar is not present AND aren't at least 2 tasks in overview to show split options for
@@ -325,6 +442,40 @@ public interface TaskShortcutFactory {
                             new SplitSelectSystemShortcut(container, taskContainer, taskView,
                                     option))
                     .collect(Collectors.toList());
+        }
+    };
+
+    TaskShortcutFactory POPUP_VIEW = new TaskShortcutFactory() {
+        @Nullable
+        @Override
+        public List<SystemShortcut> getShortcuts(RecentsViewContainer container,
+                TaskContainer taskContainer) {
+            final Task task = taskContainer.getTask();
+            if (task == null || task.key == null) {
+                return null;
+            }
+            Context context = container.asContext();
+            String mode = Utilities.getRecentsPopupMode(context);
+            int iconRes = "freeform".equals(mode)
+                    ? R.drawable.ic_caption_desktop_button_foreground
+                    : R.drawable.ic_bubble_button;
+
+            return Collections.singletonList(new PopupViewSystemShortcut(
+                    iconRes,
+                    R.string.recent_task_option_popup,
+                    container,
+                    taskContainer,
+                    mode));
+        }
+
+        @Override
+        public boolean showForGroupedTask() {
+            return false;
+        }
+
+        @Override
+        public boolean showForDesktopTask() {
+            return false;
         }
     };
 
