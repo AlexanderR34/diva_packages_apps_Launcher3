@@ -165,9 +165,13 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
         TaskbarActivityContext activity = Objects.requireNonNull(mActivityRef.get());
         DeviceProfile deviceProfile = activity.getDeviceProfile();
         Resources resources = activity.getResources();
-        if (activity.isPhoneGestureNavMode() || activity.isTinyTaskbar()
+        boolean isPhone = deviceProfile.isPhone() || activity.isPhoneMode();
+        if (isPhone || activity.isPhoneGestureNavMode() || activity.isTinyTaskbar()
                 || activity.isBubbleBarOnPhone()) {
-            mTaskbarSize = resources.getDimensionPixelSize(R.dimen.taskbar_phone_size);
+            mTaskbarSize = isPhone
+                    ? (deviceProfile.isPhone() ? deviceProfile.getTaskbarProfile().getHeight()
+                            : resources.getDimensionPixelSize(R.dimen.taskbar_phone_size))
+                    : resources.getDimensionPixelSize(R.dimen.taskbar_phone_size);
             mBaseStashedHandleWidth =
                     resources.getDimensionPixelSize(R.dimen.taskbar_stashed_small_screen);
         } else {
