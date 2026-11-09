@@ -48,22 +48,6 @@
         <item>9</item>
     </string-array>
 
-    <string-array name="app_animation_style_entries">
-        <item>@string/app_animation_style_default</item>
-        <item>@string/app_animation_style_samsung</item>
-        <item>@string/app_animation_style_bouncy</item>
-        <item>@string/app_animation_style_snappy</item>
-        <item>@string/app_animation_style_gentle</item>
-    </string-array>
-
-    <string-array name="app_animation_style_values" translatable="false">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-        <item>4</item>
-    </string-array>
-
     <string-array name="hotseat_columns_entries">
         <item>Default</item>
         <item>3</item>

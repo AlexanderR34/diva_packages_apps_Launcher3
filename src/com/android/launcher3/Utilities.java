@@ -1330,24 +1330,6 @@ public final class Utilities {
     }
 
     /**
-     * Returns app open and close animation style:
-     * 0 = Default (Pixel Spring)
-     * 1 = Samsung (One UI)
-     * 2 = Bouncy (iOS / HyperOS)
-     * 3 = Fast (Snappy)
-     * 4 = Smooth (Fade & Scale)
-     */
-    public static int getAppAnimationStyle(Context context) {
-        if (context == null) return 0;
-        try {
-            String val = LauncherPrefs.get(context).get(LauncherPrefs.APP_ANIMATION_STYLE);
-            return Integer.parseInt(val);
-        } catch (Exception e) {
-            return 0;
-        }
-    }
-
-    /**
      * Checks if home screen layout is locked.
      */
     public static boolean isLockDesktopEnabled(Context context) {

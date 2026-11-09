@@ -408,15 +408,6 @@
     <string name="taskbar_mode_hybrid">Combinación híbrida (Apps fijas + Predicciones)</string>
     <string name="taskbar_pinned_category">Apps fijadas en Barra de tareas</string>
     <string name="taskbar_pinned_summary">Activa o desactiva las apps que desees ver en la barra de tareas</string>
-
-    <!-- App Open & Close Animation Styles -->
-    <string name="app_animation_style_title">Animación al abrir y cerrar apps</string>
-    <string name="app_animation_style_summary">Elige el estilo de animación para abrir y cerrar aplicaciones</string>
-    <string name="app_animation_style_default">Predeterminada (Pixel Spring)</string>
-    <string name="app_animation_style_samsung">Samsung (One UI)</string>
-    <string name="app_animation_style_bouncy">Elástica (iOS / HyperOS)</string>
-    <string name="app_animation_style_snappy">Rápida (Inmediata)</string>
-    <string name="app_animation_style_gentle">Suave (Desvanecimiento y escala)</string>
     <!-- Settings Categories -->
     <string name="pref_category_home_screen_title">Pantalla de inicio</string>
     <string name="pref_category_app_drawer_title">Cajón de aplicaciones</string>

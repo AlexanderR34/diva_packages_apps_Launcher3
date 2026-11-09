@@ -377,48 +377,6 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         mDeviceProfile = dp;
     }
 
-    private Interpolator getDynamicOpeningInterpolator() {
-        int style = Utilities.getAppAnimationStyle(mLauncher);
-        switch (style) {
-            case 1: // Samsung (One UI) - smooth progressive cubic curve
-                return new android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f);
-            case 2: // Bouncy (iOS / HyperOS)
-                return new android.view.animation.PathInterpolator(0.34f, 1.35f, 0.64f, 1f);
-            case 3: // Fast / Snappy
-                return Interpolators.DECELERATE_2;
-            case 4: // Smooth / Fade & Scale
-                return Interpolators.ACCELERATE_DECELERATE;
-            case 0:
-            default:
-                return mOpeningInterpolator;
-        }
-    }
-
-    private Interpolator getDynamicOpeningXInterpolator() {
-        int style = Utilities.getAppAnimationStyle(mLauncher);
-        if (style == 0) {
-            return mOpeningXInterpolator;
-        }
-        return getDynamicOpeningInterpolator();
-    }
-
-    private long getDynamicLaunchDuration() {
-        int style = Utilities.getAppAnimationStyle(mLauncher);
-        switch (style) {
-            case 1: // Samsung One UI
-                return 420L;
-            case 2: // Bouncy
-                return 480L;
-            case 3: // Fast / Snappy
-                return 240L;
-            case 4: // Smooth
-                return 380L;
-            case 0:
-            default:
-                return APP_LAUNCH_DURATION;
-        }
-    }
-
     private void startCrossDisplayMoveAnimation(TransitionInfo info, SurfaceControl.Transaction t,
             IRemoteTransitionFinishedCallback finishCallback) {
         mHandler.post(() -> {
@@ -506,7 +464,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         // recents launch or not for sure until we know the opening app targets.
         long duration = fromRecents
                 ? RECENTS_LAUNCH_DURATION
-                : getDynamicLaunchDuration();
+                : APP_LAUNCH_DURATION;
 
         long statusBarTransitionDelay = duration - STATUS_BAR_TRANSITION_DURATION
                 - STATUS_BAR_TRANSITION_PRE_DELAY;
@@ -960,8 +918,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
         AnimatorSet animatorSet = new AnimatorSet();
         ValueAnimator appAnimator = ValueAnimator.ofFloat(0, 1);
-        final long launchDuration = getDynamicLaunchDuration();
-        appAnimator.setDuration(launchDuration);
+        appAnimator.setDuration(APP_LAUNCH_DURATION);
         appAnimator.setInterpolator(LINEAR);
         appAnimator.addListener(floatingView);
         appAnimator.addListener(new AnimatorListenerAdapter() {
@@ -1001,15 +958,15 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 : 0f;
         final float finalShadowRadius = appTargetsAreTranslucent ? 0 : mMaxShadowRadius;
 
-        MultiValueUpdateListener listener = new MultiValueUpdateListener(getDynamicOpeningInterpolator()) {
-            FloatProp mDx = new FloatProp(0, prop.dX, getDynamicOpeningXInterpolator());
+        MultiValueUpdateListener listener = new MultiValueUpdateListener(mOpeningInterpolator) {
+            FloatProp mDx = new FloatProp(0, prop.dX, mOpeningXInterpolator);
             FloatProp mDy = new FloatProp(0, prop.dY);
 
             FloatProp mIconScaleToFitScreen = new FloatProp(prop.initialAppIconScale,
                     prop.finalAppIconScale);
             FloatProp mIconAlpha = new FloatProp(prop.iconAlphaStart, 0f,
                     clampToDuration(LINEAR, APP_LAUNCH_ALPHA_START_DELAY, APP_LAUNCH_ALPHA_DURATION,
-                            launchDuration));
+                            APP_LAUNCH_DURATION));
 
             FloatProp mWindowRadius =
                     new FloatProp(initialWindowRadius, getWindowCornerRadius(mLauncher));
@@ -1022,10 +979,10 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
             FloatProp mNavFadeOut = new FloatProp(1f, 0f, clampToDuration(
                     NAV_FADE_OUT_INTERPOLATOR, 0, ANIMATION_NAV_FADE_OUT_DURATION,
-                    launchDuration));
+                    APP_LAUNCH_DURATION));
             FloatProp mNavFadeIn = new FloatProp(0f, 1f, clampToDuration(
                     NAV_FADE_IN_INTERPOLATOR, ANIMATION_DELAY_NAV_FADE_IN,
-                    ANIMATION_NAV_FADE_IN_DURATION, launchDuration));
+                    ANIMATION_NAV_FADE_IN_DURATION, APP_LAUNCH_DURATION));
 
             FloatProp mBlurRadius = new FloatProp(0f, mMaxBlurRadius, DECELERATE_1_5);
             FloatProp mBlurScrimAlpha = new FloatProp(0f, scrimAlpha, DECELERATE_1_5);
@@ -1249,8 +1206,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
         AnimatorSet animatorSet = new AnimatorSet();
         ValueAnimator appAnimator = ValueAnimator.ofFloat(0, 1);
-        final long launchDuration = getDynamicLaunchDuration();
-        appAnimator.setDuration(launchDuration);
+        appAnimator.setDuration(APP_LAUNCH_DURATION);
         appAnimator.setInterpolator(LINEAR);
         appAnimator.addListener(floatingView);
         appAnimator.addListener(new AnimatorListenerAdapter() {
@@ -1264,24 +1220,24 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         });
         floatingView.setFastFinishRunnable(animatorSet::end);
 
-        appAnimator.addUpdateListener(new MultiValueUpdateListener(getDynamicOpeningInterpolator()) {
+        appAnimator.addUpdateListener(new MultiValueUpdateListener(mOpeningInterpolator) {
             float mAppWindowScale = 1;
             final FloatProp mWidgetForegroundAlpha = new FloatProp(1, 0, clampToDuration(
-                    LINEAR, 0, WIDGET_CROSSFADE_DURATION_MILLIS / 2, launchDuration));
+                    LINEAR, 0, WIDGET_CROSSFADE_DURATION_MILLIS / 2, APP_LAUNCH_DURATION));
 
             final FloatProp mWidgetFallbackBackgroundAlpha = new FloatProp(0, 1,
-                    clampToDuration(LINEAR, 0, 75, launchDuration));
+                    clampToDuration(LINEAR, 0, 75, APP_LAUNCH_DURATION));
             final FloatProp mPreviewAlpha = new FloatProp(0, 1, clampToDuration(
                     LINEAR,
                     WIDGET_CROSSFADE_DURATION_MILLIS / 2 /* delay */,
                     WIDGET_CROSSFADE_DURATION_MILLIS / 2 /* duration */,
-                    launchDuration));
+                    APP_LAUNCH_DURATION));
             final FloatProp mWindowRadius = new FloatProp(initialWindowRadius, finalWindowRadius);
             final FloatProp mCornerRadiusProgress = new FloatProp(0, 1);
 
             // Window & widget background positioning bounds
             final FloatProp mDx = new FloatProp(widgetBackgroundBounds.centerX(),
-                    windowTargetBounds.centerX(), getDynamicOpeningXInterpolator());
+                    windowTargetBounds.centerX(), mOpeningXInterpolator);
             final FloatProp mDy = new FloatProp(widgetBackgroundBounds.centerY(),
                     windowTargetBounds.centerY());
             final FloatProp mWidth = new FloatProp(widgetBackgroundBounds.width(),
@@ -1291,10 +1247,10 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
             final FloatProp mNavFadeOut = new FloatProp(1f, 0f, clampToDuration(
                     NAV_FADE_OUT_INTERPOLATOR, 0, ANIMATION_NAV_FADE_OUT_DURATION,
-                    launchDuration));
+                    APP_LAUNCH_DURATION));
             final FloatProp mNavFadeIn = new FloatProp(0f, 1f, clampToDuration(
                     NAV_FADE_IN_INTERPOLATOR, ANIMATION_DELAY_NAV_FADE_IN,
-                    ANIMATION_NAV_FADE_IN_DURATION, launchDuration));
+                    ANIMATION_NAV_FADE_IN_DURATION, APP_LAUNCH_DURATION));
 
             @Override
             public void onUpdate(float percent, boolean initOnly) {
@@ -1431,7 +1387,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         ObjectAnimator backgroundRadiusAnim = ObjectAnimator.ofFloat(
                         mLauncher.getDepthController().stateDepth, MULTI_PROPERTY_VALUE,
                         BACKGROUND_APP.getDepth(mLauncher))
-                .setDuration(getDynamicLaunchDuration());
+                .setDuration(APP_LAUNCH_DURATION);
 
         if (allowBlurringLauncher) {
             // Create a temporary effect layer, that lives on top of launcher, so we can apply

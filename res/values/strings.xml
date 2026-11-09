@@ -847,15 +847,6 @@
     <string name="taskbar_mode_hybrid">Hybrid (Fixed apps + Predictions)</string>
     <string name="taskbar_pinned_category">Pinned Taskbar Apps</string>
     <string name="taskbar_pinned_summary">Toggle switches to choose which apps appear in the taskbar</string>
-
-    <!-- App Open & Close Animation Styles -->
-    <string name="app_animation_style_title">App animation style</string>
-    <string name="app_animation_style_summary">Choose the opening and closing animation style for apps</string>
-    <string name="app_animation_style_default">Default (Pixel Spring)</string>
-    <string name="app_animation_style_samsung">Samsung (One UI)</string>
-    <string name="app_animation_style_bouncy">Bouncy (iOS / HyperOS)</string>
-    <string name="app_animation_style_snappy">Snappy (Fast)</string>
-    <string name="app_animation_style_gentle">Smooth (Fade &amp; Scale)</string>
     <!-- Settings Categories -->
     <string name="pref_category_home_screen_title">Home screen</string>
     <string name="pref_category_app_drawer_title">App drawer</string>
