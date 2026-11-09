@@ -480,10 +480,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         float density = getResources().getDisplayMetrics().density;
         int modalTaskbarHeight = 0;
         try {
-            if (mDp.getTaskbarProfile() != null) {
-                modalTaskbarHeight = mDp.getTaskbarProfile().isTransientTaskbar()
-                        ? mDp.getTaskbarProfile().getStashedTaskbarHeight()
-                        : mDp.getTaskbarProfile().getHeight();
+            if (mDp.getTaskbarProfile() != null && mDp.getTaskbarProfile().isTaskbarPresent()) {
+                modalTaskbarHeight = mDp.getTaskbarProfile().getHeight();
             }
         } catch (Exception ignored) {}
 
@@ -492,7 +490,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         if (style == 1) {
             return baseBottom + Math.round(6f * density);
         }
-        return baseBottom + Math.round(12f * density);
+        return baseBottom + Math.round(16f * density);
     }
 
     /**

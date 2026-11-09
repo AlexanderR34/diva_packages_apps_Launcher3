@@ -409,11 +409,10 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
             boolean isLandscape = !orientationHandler.isLayoutNaturalToLauncher()
                     || dp.getDeviceProperties().isLandscape();
             if (!dp.getDeviceProperties().isLargeScreen()
-                    && isLandscape
                     && dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent()) {
-                // When taskbar is enabled in landscape mode on phones, shift task cards slightly upwards
-                // so they do not crowd or overlap with the bottom taskbar.
-                int shiftY = Math.round(36f * res.getDisplayMetrics().density);
+                // When taskbar is enabled on phones, shift task cards slightly upwards
+                // so they do not crowd or overlap with the bottom taskbar and overview actions.
+                int shiftY = Math.round((isLandscape ? 36f : 28f) * res.getDisplayMetrics().density);
                 outRect.offset(0, -shiftY);
             }
         }
