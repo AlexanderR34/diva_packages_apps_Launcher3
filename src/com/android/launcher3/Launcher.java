@@ -570,33 +570,24 @@ public class Launcher extends StatefulActivity<LauncherState>
         // #4.5 AllApps search state: if in all apps and search is active, exit search first
         if (isInState(LauncherState.ALL_APPS)) {
             com.android.launcher3.allapps.ActivityAllAppsContainerView<?> appsView = getAppsView();
-            if (appsView != null) {
-                com.android.launcher3.allapps.SearchUiManager searchManager = appsView.getSearchUiManager();
-                boolean isSearchActive = false;
-                if (searchManager instanceof com.android.launcher3.allapps.search.AppsSearchContainerLayout) {
-                    isSearchActive = ((com.android.launcher3.allapps.search.AppsSearchContainerLayout) searchManager).isSearchActive();
-                } else if (searchManager != null) {
-                    ExtendedEditText editText = searchManager.getEditText();
-                    isSearchActive = appsView.isSearching() || (editText != null && (editText.isFocused() || editText.length() > 0));
-                }
-                if (isSearchActive) {
-                    return new OnBackAnimationCallback() {
-                        @Override
-                        public void onBackInvoked() {
-                            if (searchManager instanceof com.android.launcher3.allapps.search.AppsSearchContainerLayout) {
-                                ((com.android.launcher3.allapps.search.AppsSearchContainerLayout) searchManager).exitSearchMode();
-                            } else if (searchManager != null) {
-                                searchManager.resetSearch();
-                            }
-                            if (appsView.getFloatingHeaderView() != null) {
-                                appsView.getFloatingHeaderView().setVisibility(View.VISIBLE);
-                            }
-                            if (appsView.getAppsRecyclerViewContainer() != null) {
-                                appsView.getAppsRecyclerViewContainer().setVisibility(View.VISIBLE);
+            if (appsView != null && appsView.shouldBackExitSearch()) {
+                return new OnBackAnimationCallback() {
+                    @Override
+                    public void onBackInvoked() {
+                        com.android.launcher3.allapps.SearchUiManager searchManager = appsView.getSearchUiManager();
+                        if (searchManager instanceof com.android.launcher3.allapps.search.AppsSearchContainerLayout) {
+                            ((com.android.launcher3.allapps.search.AppsSearchContainerLayout) searchManager).exitSearchMode();
+                        } else if (searchManager != null) {
+                            searchManager.resetSearch();
+                            ExtendedEditText editText = searchManager.getEditText();
+                            if (editText != null) {
+                                editText.setText("");
+                                editText.clearFocus();
+                                editText.hideKeyboard();
                             }
                         }
-                    };
-                }
+                    }
+                };
             }
         }
 

@@ -562,11 +562,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     public boolean isSearching() {
-        if (mSearchUiManager instanceof com.android.launcher3.allapps.search.AppsSearchContainerLayout) {
-            if (((com.android.launcher3.allapps.search.AppsSearchContainerLayout) mSearchUiManager).isSearchActive()) {
-                return true;
-            }
-        }
         return mIsSearching;
     }
 
@@ -574,7 +569,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      * @return {@code true} if back gesture should exit search rather than change launcher state.
       */
     public boolean shouldBackExitSearch() {
-        return isSearching();
+        return isSearching() || (mSearchUiManager != null && !mSearchUiManager.isSearchQueryEmpty())
+                || (mSearchUiManager != null && mSearchUiManager.getEditText() != null && mSearchUiManager.getEditText().isFocused());
     }
 
     @Override
