@@ -572,10 +572,10 @@ public class SettingsActivity extends FragmentActivity
                     appState.getIconProvider().updateSystemState();
                     com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute(() -> {
                         try {
-                            appState.getIconCache().clearMemoryCache();
+                            appState.getIconCache().clearDbAndMemoryCache();
                         } catch (Exception ignored) {}
+                        appState.getModel().forceReload("icon_pack");
                     });
-                    appState.getModel().forceReload("icon_pack");
                 } catch (Exception ignored) {}
                 populateIconPackScreen(screen);
                 return true;
@@ -617,10 +617,10 @@ public class SettingsActivity extends FragmentActivity
                         appState.getIconProvider().updateSystemState();
                         com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute(() -> {
                             try {
-                                appState.getIconCache().clearMemoryCache();
+                                appState.getIconCache().clearDbAndMemoryCache();
                             } catch (Exception ignored) {}
+                            appState.getModel().forceReload("icon_pack");
                         });
-                        appState.getModel().forceReload("icon_pack");
                     } catch (Exception ignored) {}
                     populateIconPackScreen(screen);
                     return true;

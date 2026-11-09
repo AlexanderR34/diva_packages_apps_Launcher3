@@ -154,6 +154,18 @@ constructor(
         }
     }
 
+    /** Clears both the SQLite icon database and in-memory cache */
+    @Synchronized
+    fun clearDbAndMemoryCache() {
+        assertWorkerThread()
+        try {
+            iconDb.clear()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to clear iconDb", e)
+        }
+        cache.clear()
+    }
+
     /**
      * Fetches high-res icon for the provided ItemInfo and updates the caller when done.
      *

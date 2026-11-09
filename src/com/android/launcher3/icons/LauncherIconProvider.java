@@ -84,11 +84,13 @@ public class LauncherIconProvider extends IconProvider {
     public void updateSystemState() {
         super.updateSystemState();
         mLoadedIconPack = null;
-        if (mThemeManager != null && mThemeManager.getIconState() != null) {
-            mSystemState = mSystemState.withTheme(
-                    mThemeManager.getIconState().getThemeCode() + "," + com.android.launcher3.Utilities.getCustomIconPack(mContext),
-                    mThemeManager.getIconState().isCircle());
-        }
+        String themeCode = (mThemeManager != null && mThemeManager.getIconState() != null)
+                ? mThemeManager.getIconState().getThemeCode() : "";
+        boolean isCircle = (mThemeManager != null && mThemeManager.getIconState() != null)
+                && mThemeManager.getIconState().isCircle();
+        mSystemState = mSystemState.withTheme(
+                themeCode + "," + com.android.launcher3.Utilities.getCustomIconPack(mContext),
+                isCircle);
     }
 
     @Override
@@ -135,15 +137,25 @@ public class LauncherIconProvider extends IconProvider {
 
             XmlPullParser parser = null;
 
-            // 1. Check res/xml/appfilter.xml
-            int resId = packRes.getIdentifier("appfilter", "xml", iconPack);
-            if (resId != 0) {
-                try {
-                    parser = packRes.getXml(resId);
-                } catch (Exception ignored) {}
+            // 1. Check packRes.getAssets().open("appfilter.xml") (Standard for CandyBar, Blueprint, etc.)
+            try {
+                InputStream is = packRes.getAssets().open("appfilter.xml");
+                XmlPullParser p = Xml.newPullParser();
+                p.setInput(is, "UTF-8");
+                parser = p;
+            } catch (Exception ignored) {}
+
+            // 2. Check res/xml/appfilter.xml
+            if (parser == null) {
+                int resId = packRes.getIdentifier("appfilter", "xml", iconPack);
+                if (resId != 0) {
+                    try {
+                        parser = packRes.getXml(resId);
+                    } catch (Exception ignored) {}
+                }
             }
 
-            // 2. Check assets/appfilter.xml
+            // 3. Check assets via createPackageContext
             if (parser == null) {
                 try {
                     Context packContext = mContext.createPackageContext(iconPack, Context.CONTEXT_IGNORE_SECURITY);
@@ -154,7 +166,7 @@ public class LauncherIconProvider extends IconProvider {
                 } catch (Exception ignored) {}
             }
 
-            // 3. Check res/raw/appfilter
+            // 4. Check res/raw/appfilter
             if (parser == null) {
                 int rawId = packRes.getIdentifier("appfilter", "raw", iconPack);
                 if (rawId != 0) {
@@ -175,6 +187,16 @@ public class LauncherIconProvider extends IconProvider {
                         if ("item".equalsIgnoreCase(tagName)) {
                             String component = parser.getAttributeValue(null, "component");
                             String drawable = parser.getAttributeValue(null, "drawable");
+                            if (component == null || drawable == null) {
+                                for (int i = 0; i < parser.getAttributeCount(); i++) {
+                                    String attrName = parser.getAttributeName(i);
+                                    if ("component".equalsIgnoreCase(attrName)) {
+                                        component = parser.getAttributeValue(i);
+                                    } else if ("drawable".equalsIgnoreCase(attrName)) {
+                                        drawable = parser.getAttributeValue(i);
+                                    }
+                                }
+                            }
                             if (!TextUtils.isEmpty(component) && !TextUtils.isEmpty(drawable)) {
                                 String clean = component;
                                 int start = clean.indexOf('{');
@@ -199,6 +221,16 @@ public class LauncherIconProvider extends IconProvider {
                         } else if ("calendar".equalsIgnoreCase(tagName)) {
                             String component = parser.getAttributeValue(null, "component");
                             String prefix = parser.getAttributeValue(null, "prefix");
+                            if (component == null || prefix == null) {
+                                for (int i = 0; i < parser.getAttributeCount(); i++) {
+                                    String attrName = parser.getAttributeName(i);
+                                    if ("component".equalsIgnoreCase(attrName)) {
+                                        component = parser.getAttributeValue(i);
+                                    } else if ("prefix".equalsIgnoreCase(attrName)) {
+                                        prefix = parser.getAttributeValue(i);
+                                    }
+                                }
+                            }
                             if (!TextUtils.isEmpty(component) && !TextUtils.isEmpty(prefix)) {
                                 int day = Calendar.getInstance().get(Calendar.DAY_OF_MONTH);
                                 String drawable = prefix + day;
@@ -223,6 +255,8 @@ public class LauncherIconProvider extends IconProvider {
                     eventType = parser.next();
                 }
             }
+            Log.d(TAG, "Loaded icon pack " + iconPack + ": " + mIconPackComponentMap.size()
+                    + " components, " + mIconPackPackageMap.size() + " packages");
         } catch (Exception e) {
             Log.e(TAG, "Error initializing icon pack: " + iconPack, e);
         }
@@ -247,8 +281,15 @@ public class LauncherIconProvider extends IconProvider {
             drawableName = pkgLower.replace('.', '_');
         }
 
+        if (drawableName != null && drawableName.contains(".")) {
+            drawableName = drawableName.substring(0, drawableName.lastIndexOf('.'));
+        }
+
         try {
             int resId = mIconPackResources.getIdentifier(drawableName, "drawable", iconPack);
+            if (resId == 0) {
+                resId = mIconPackResources.getIdentifier(drawableName, "mipmap", iconPack);
+            }
             if (resId != 0) {
                 try {
                     return mIconPackResources.getDrawableForDensity(resId, iconDpi, null);
@@ -271,8 +312,15 @@ public class LauncherIconProvider extends IconProvider {
             drawableName = pkgLower.replace('.', '_');
         }
 
+        if (drawableName != null && drawableName.contains(".")) {
+            drawableName = drawableName.substring(0, drawableName.lastIndexOf('.'));
+        }
+
         try {
             int resId = mIconPackResources.getIdentifier(drawableName, "drawable", iconPack);
+            if (resId == 0) {
+                resId = mIconPackResources.getIdentifier(drawableName, "mipmap", iconPack);
+            }
             if (resId != 0) {
                 try {
                     return mIconPackResources.getDrawableForDensity(resId, iconDpi, null);

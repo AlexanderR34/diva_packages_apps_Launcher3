@@ -288,7 +288,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
      */
     private int calculateMaxNumIcons() {
         DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
-        if (deviceProfile.getDeviceProperties().isPhone()) {
+        if (deviceProfile.getDeviceProperties().isPhone()
+                && !deviceProfile.getDeviceProperties().isLandscape()) {
             return 4;
         }
         int availableWidth = deviceProfile.getDeviceProperties().getWidthPx();
@@ -824,7 +825,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     private void updateHotseatItems(ItemInfo[] hotseatItemInfos, boolean forceUpdate) {
         traceBegin(TRACE_TAG_APP, "TaskbarView#updateHotseatItems");
         int numViewsAnimated = 0;
-        final int numMaxIcons = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
+        final boolean isPhone = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone();
+        final boolean isLandscape = mActivityContext.getDeviceProfile().getDeviceProperties().isLandscape();
+        final int numMaxIcons = (isPhone && !isLandscape)
                 ? 2
                 : Math.min(
                         mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons(),
