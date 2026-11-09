@@ -491,15 +491,22 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         }
 
         float density = getResources().getDisplayMetrics().density;
-        int modalTaskbarHeight = 0;
+        int taskbarSpace = 0;
         try {
             if (mDp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent()
                     && mDp.getTaskbarProfile() != null) {
-                modalTaskbarHeight = mDp.getTaskbarProfile().getHeight();
+                taskbarSpace = mDp.getTaskbarProfile().getTransientTaskbarClaimedSpace();
+                if (taskbarSpace <= 0) {
+                    taskbarSpace = mDp.getTaskbarProfile().getHeight();
+                }
             }
         } catch (Exception ignored) {}
 
-        int baseBottom = Math.max(mInsets.bottom, modalTaskbarHeight);
+        if (taskbarSpace > 0) {
+            return taskbarSpace + Math.round(20f * density);
+        }
+
+        int baseBottom = Math.max(mInsets.bottom, 0);
         return baseBottom + Math.round(16f * density);
     }
 
