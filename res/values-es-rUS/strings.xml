@@ -304,6 +304,15 @@
     <string name="blur_apps_summary">Ocultar contenido sensible difuminando las ventanas en la vista de recientes</string>
     <string name="blur_apps_select_title">Seleccionar aplicaciones</string>
     <string name="blur_apps_select_summary">Elige qué aplicaciones instaladas mostrarán su vista previa difuminada</string>
+    <string name="recents_blur_settings_category_title">Ajustes</string>
+    <string name="recents_blur_apps_category_title">Aplicaciones</string>
+    <string name="recents_blur_intensity_title">Intensidad del desenfoque</string>
+    <string name="recents_blur_show_privacy_icon_title">Mostrar indicador de privacidad</string>
+    <string name="recents_blur_show_privacy_icon_summary">Muestra un icono y texto en el centro de las apps difuminadas</string>
+    <string name="recents_blur_custom_text_title">Texto del indicador de privacidad</string>
+    <string name="recents_blur_dialog_title">Personalizar texto de privacidad</string>
+    <string name="privacy_active_default_text">Privacidad activa</string>
+    <string name="reset_to_default">Restablecer</string>
 
 
     <string name="recents_clear_all_action_title">Botón \'Cerrar todo\' en la barra inferior</string>

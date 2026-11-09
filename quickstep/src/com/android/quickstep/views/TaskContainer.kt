@@ -95,25 +95,65 @@ class TaskContainer(
             } ?: applyRecentsBlurIfNeeded()
         }
 
-    fun applyRecentsBlurIfNeeded() {
-        val pkg = task.key?.packageName
+    private var lastBlurRadius: Float = -1f
+
+    fun setFullscreenProgress(progress: Float) {
+        val pkg = task.key?.packageName ?: return
         val launcher = taskView.container as? com.android.launcher3.Launcher
-        val isAppLocked = pkg != null && Utilities.isAppLocked(taskView.context, pkg)
+        val isAppLocked = Utilities.isAppLocked(taskView.context, pkg)
                 && launcher?.isAppTemporarilyUnlocked(pkg) != true
         if (isAppLocked) {
             snapshotView.clipToOutline = true
             snapshotView.setRenderEffect(null)
+            snapshotView.setBlurRenderEffect(null)
+            snapshotView.hidePrivacyOverlay()
+            lastBlurRadius = -1f
             taskContentView.setRenderEffect(null)
             return
         }
         if (Utilities.isPackageBlurredInRecents(taskView.context, pkg)) {
-            val blur = RenderEffect.createBlurEffect(35f, 35f, Shader.TileMode.CLAMP)
+            val overviewFactor = (1f - progress).coerceIn(0f, 1f)
+            val maxRadius = Utilities.getRecentsBlurIntensity(taskView.context).toFloat()
+            val currentRadius = maxRadius * overviewFactor
+
             snapshotView.clipToOutline = true
-            snapshotView.setRenderEffect(blur)
+            snapshotView.setRenderEffect(null)
+
+            if (currentRadius >= 1f) {
+                if (Math.abs(currentRadius - lastBlurRadius) >= 0.5f) {
+                    lastBlurRadius = currentRadius
+                    val blur = RenderEffect.createBlurEffect(currentRadius, currentRadius, Shader.TileMode.CLAMP)
+                    snapshotView.setBlurRenderEffect(blur)
+                }
+            } else {
+                if (lastBlurRadius != -1f) {
+                    lastBlurRadius = -1f
+                    snapshotView.setBlurRenderEffect(null)
+                }
+            }
+
+            if (Utilities.shouldShowBlurredAppPrivacyIcon(taskView.context)) {
+                if (overviewFactor > 0.05f) {
+                    val customText = Utilities.getBlurredAppPrivacyText(taskView.context)
+                    snapshotView.showPrivacyOverlay(customText)
+                    snapshotView.setPrivacyOverlayAlpha(overviewFactor)
+                } else {
+                    snapshotView.hidePrivacyOverlay()
+                }
+            } else {
+                snapshotView.hidePrivacyOverlay()
+            }
         } else {
             snapshotView.setRenderEffect(null)
+            snapshotView.setBlurRenderEffect(null)
+            snapshotView.hidePrivacyOverlay()
+            lastBlurRadius = -1f
         }
         taskContentView.setRenderEffect(null)
+    }
+
+    fun applyRecentsBlurIfNeeded() {
+        setFullscreenProgress(taskView.fullscreenProgress)
     }
 
     fun destroy() =
@@ -126,7 +166,10 @@ class TaskContainer(
             thumbnailData = null
             lastState = null
             lastClickCloseListener = null
+            lastBlurRadius = -1f
             snapshotView.setRenderEffect(null)
+            snapshotView.setBlurRenderEffect(null)
+            snapshotView.hidePrivacyOverlay()
             taskContentView.setRenderEffect(null)
             snapshotView.onRecycle()
         }

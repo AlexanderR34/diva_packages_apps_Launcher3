@@ -327,7 +327,7 @@ constructor(
 
     // Various animation progress variables.
     // progress: 0 = show icon and no insets; 1 = don't show icon and show full insets.
-    protected var fullscreenProgress = 0f
+    var fullscreenProgress = 0f
         set(value) {
             if (value == field) return
             field = Utilities.boundToRange(value, 0f, 1f)
@@ -1838,7 +1838,10 @@ constructor(
     }
 
     protected open fun onFullscreenProgressChanged(fullscreenProgress: Float) {
-        taskContainers.forEach { it.overlay.setFullscreenProgress(fullscreenProgress) }
+        taskContainers.forEach {
+            it.overlay.setFullscreenProgress(fullscreenProgress)
+            it.setFullscreenProgress(fullscreenProgress)
+        }
         updateSettledProgressFullscreen(fullscreenProgress)
         updateFullscreenParams()
     }
@@ -1940,6 +1943,16 @@ constructor(
 
     companion object {
         private const val TAG = "TaskView"
+
+        @JvmField
+        val FULLSCREEN_PROGRESS: android.util.FloatProperty<TaskView> =
+            object : android.util.FloatProperty<TaskView>("fullscreenProgress") {
+                override fun setValue(view: TaskView, value: Float) {
+                    view.fullscreenProgress = value
+                }
+
+                override fun get(view: TaskView): Float = view.fullscreenProgress
+            }
 
         private enum class Alpha {
             Stable,

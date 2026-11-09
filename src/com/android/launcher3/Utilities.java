@@ -1161,6 +1161,77 @@ public final class Utilities {
     }
 
     /**
+     * Gets blur intensity for recents preview (10 to 100, default 35).
+     */
+    public static int getRecentsBlurIntensity(Context context) {
+        if (context == null) return 35;
+        try {
+            int val = LauncherPrefs.get(context).get(LauncherPrefs.RECENTS_BLUR_INTENSITY);
+            return val > 0 ? val : 35;
+        } catch (Exception e) {
+            return 35;
+        }
+    }
+
+    /**
+     * Sets blur intensity for recents preview.
+     */
+    public static void setRecentsBlurIntensity(Context context, int intensity) {
+        if (context == null) return;
+        try {
+            LauncherPrefs.get(context).put(LauncherPrefs.RECENTS_BLUR_INTENSITY, intensity);
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Checks whether to show the privacy indicator (icon + label) on blurred apps in recents.
+     */
+    public static boolean shouldShowBlurredAppPrivacyIcon(Context context) {
+        if (context == null) return true;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.BLURRED_APP_SHOW_PRIVACY_ICON);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /**
+     * Sets whether to show the privacy indicator on blurred apps in recents.
+     */
+    public static void setShowBlurredAppPrivacyIcon(Context context, boolean show) {
+        if (context == null) return;
+        try {
+            LauncherPrefs.get(context).put(LauncherPrefs.BLURRED_APP_SHOW_PRIVACY_ICON, show);
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Gets custom privacy label text for blurred apps in recents.
+     */
+    public static String getBlurredAppPrivacyText(Context context) {
+        if (context == null) return "Privacidad activa";
+        try {
+            String text = LauncherPrefs.get(context).get(LauncherPrefs.BLURRED_APP_PRIVACY_TEXT);
+            if (text != null && !text.trim().isEmpty()) {
+                return text;
+            }
+            return context.getString(R.string.privacy_active_default_text);
+        } catch (Exception e) {
+            return "Privacidad activa";
+        }
+    }
+
+    /**
+     * Sets custom privacy label text for blurred apps in recents.
+     */
+    public static void setBlurredAppPrivacyText(Context context, String text) {
+        if (context == null) return;
+        try {
+            LauncherPrefs.get(context).put(LauncherPrefs.BLURRED_APP_PRIVACY_TEXT, text != null ? text : "");
+        } catch (Exception ignored) {}
+    }
+
+    /**
      * Reads available, total physical and virtual RAM dynamically for any device.
      * Returns formatted string: e.g. "2365MB / 8192MB (+4GB)"
      */

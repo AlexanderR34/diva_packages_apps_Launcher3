@@ -666,6 +666,9 @@ public final class TaskViewUtils {
         createRecentsWindowAnimator(recentsView, taskView, skipLauncherChanges, appTargets,
                 wallpaperTargets, nonAppTargets, depthController, transitionInfo,
                 appearedTaskId, pa);
+
+        // Smoothly fade out blur & privacy indicator during app launch from recents
+        pa.addFloat(taskView, TaskView.FULLSCREEN_PROGRESS, 0f, 1f, Interpolators.LINEAR);
         if (launcherClosing) {
             SplitRecentsAnimUtils splitRecentsAnimUtils = new SplitRecentsAnimUtils(nonAppTargets);
             ValueAnimator dividerAnimator = splitRecentsAnimUtils

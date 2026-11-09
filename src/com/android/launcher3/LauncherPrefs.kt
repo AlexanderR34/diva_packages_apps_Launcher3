@@ -350,6 +350,21 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val BLURRED_APP_PACKAGES = backedUpItem(KEY_BLURRED_APP_PACKAGES, java.util.Collections.emptySet<String>())
 
+        const val KEY_RECENTS_BLUR_INTENSITY: String = "pref_recents_blur_intensity"
+
+        @JvmField
+        val RECENTS_BLUR_INTENSITY = backedUpItem(KEY_RECENTS_BLUR_INTENSITY, 35)
+
+        const val KEY_BLURRED_APP_SHOW_PRIVACY_ICON: String = "pref_blurred_app_show_privacy_icon"
+
+        @JvmField
+        val BLURRED_APP_SHOW_PRIVACY_ICON = backedUpItem(KEY_BLURRED_APP_SHOW_PRIVACY_ICON, true)
+
+        const val KEY_BLURRED_APP_PRIVACY_TEXT: String = "pref_blurred_app_privacy_text"
+
+        @JvmField
+        val BLURRED_APP_PRIVACY_TEXT = backedUpItem(KEY_BLURRED_APP_PRIVACY_TEXT, "")
+
         const val KEY_RECENTS_CLEAR_ALL_ACTION: String = "pref_recents_clear_all_action"
 
         @JvmField

@@ -319,6 +319,99 @@ public class SettingsActivity extends FragmentActivity
             android.content.Context context = getContext();
             if (context == null || screen == null) return;
             screen.removeAll();
+
+            // Settings Category (Slider, Switch, Custom Text)
+            androidx.preference.PreferenceCategory settingsCategory =
+                    new androidx.preference.PreferenceCategory(context);
+            settingsCategory.setTitle(R.string.recents_blur_settings_category_title);
+            screen.addPreference(settingsCategory);
+
+            androidx.preference.SeekBarPreference blurSeekBar =
+                    new androidx.preference.SeekBarPreference(context);
+            blurSeekBar.setKey(LauncherPrefs.KEY_RECENTS_BLUR_INTENSITY);
+            blurSeekBar.setTitle(R.string.recents_blur_intensity_title);
+            blurSeekBar.setMin(10);
+            blurSeekBar.setMax(100);
+            blurSeekBar.setSeekBarIncrement(5);
+            blurSeekBar.setValue(com.android.launcher3.Utilities.getRecentsBlurIntensity(context));
+            blurSeekBar.setShowSeekBarValue(true);
+            blurSeekBar.setPersistent(false);
+            blurSeekBar.setOnPreferenceChangeListener((preference, newValue) -> {
+                int val = (Integer) newValue;
+                com.android.launcher3.Utilities.setRecentsBlurIntensity(context, val);
+                return true;
+            });
+            settingsCategory.addPreference(blurSeekBar);
+
+            androidx.preference.SwitchPreference showIconPref =
+                    new androidx.preference.SwitchPreference(context);
+            showIconPref.setKey(LauncherPrefs.KEY_BLURRED_APP_SHOW_PRIVACY_ICON);
+            showIconPref.setTitle(R.string.recents_blur_show_privacy_icon_title);
+            showIconPref.setSummary(R.string.recents_blur_show_privacy_icon_summary);
+            showIconPref.setChecked(com.android.launcher3.Utilities.shouldShowBlurredAppPrivacyIcon(context));
+            showIconPref.setPersistent(false);
+            settingsCategory.addPreference(showIconPref);
+
+            androidx.preference.Preference textPref =
+                    new androidx.preference.Preference(context);
+            textPref.setKey(LauncherPrefs.KEY_BLURRED_APP_PRIVACY_TEXT);
+            textPref.setTitle(R.string.recents_blur_custom_text_title);
+            textPref.setSummary(com.android.launcher3.Utilities.getBlurredAppPrivacyText(context));
+            textPref.setEnabled(showIconPref.isChecked());
+            textPref.setOnPreferenceClickListener(pref -> {
+                final android.widget.EditText editText = new android.widget.EditText(context);
+                String currentText = com.android.launcher3.Utilities.getBlurredAppPrivacyText(context);
+                editText.setText(currentText);
+                editText.setSelection(editText.getText().length());
+                editText.setSingleLine(true);
+
+                int paddingPx = (int) (20 * context.getResources().getDisplayMetrics().density);
+                android.widget.FrameLayout container = new android.widget.FrameLayout(context);
+                android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.leftMargin = paddingPx;
+                lp.rightMargin = paddingPx;
+                lp.topMargin = paddingPx / 2;
+                lp.bottomMargin = paddingPx / 2;
+                editText.setLayoutParams(lp);
+                container.addView(editText);
+
+                new android.app.AlertDialog.Builder(context)
+                        .setTitle(R.string.recents_blur_dialog_title)
+                        .setView(container)
+                        .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                            String newText = editText.getText().toString().trim();
+                            if (newText.isEmpty()) {
+                                newText = context.getString(R.string.privacy_active_default_text);
+                            }
+                            com.android.launcher3.Utilities.setBlurredAppPrivacyText(context, newText);
+                            textPref.setSummary(newText);
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setNeutralButton(R.string.reset_to_default, (dialog, which) -> {
+                            String defaultText = context.getString(R.string.privacy_active_default_text);
+                            com.android.launcher3.Utilities.setBlurredAppPrivacyText(context, defaultText);
+                            textPref.setSummary(defaultText);
+                        })
+                        .show();
+                return true;
+            });
+            settingsCategory.addPreference(textPref);
+
+            showIconPref.setOnPreferenceChangeListener((preference, newValue) -> {
+                boolean checked = (Boolean) newValue;
+                com.android.launcher3.Utilities.setShowBlurredAppPrivacyIcon(context, checked);
+                textPref.setEnabled(checked);
+                return true;
+            });
+
+            // Apps Category
+            androidx.preference.PreferenceCategory appsCategory =
+                    new androidx.preference.PreferenceCategory(context);
+            appsCategory.setTitle(R.string.recents_blur_apps_category_title);
+            screen.addPreference(appsCategory);
+
             android.content.pm.PackageManager pm = context.getPackageManager();
             Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
             mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
@@ -347,7 +440,7 @@ public class SettingsActivity extends FragmentActivity
                     com.android.launcher3.Utilities.setPackageBlurredInRecents(context, pkg, checked);
                     return true;
                 });
-                screen.addPreference(switchPref);
+                appsCategory.addPreference(switchPref);
             }
         }
 

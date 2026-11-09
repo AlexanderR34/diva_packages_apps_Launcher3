@@ -736,6 +736,15 @@
     <string name="blur_apps_summary">Hide sensitive content by blurring task windows in recent apps overview</string>
     <string name="blur_apps_select_title">Select apps to blur</string>
     <string name="blur_apps_select_summary">Choose which installed apps will have their preview blurred</string>
+    <string name="recents_blur_settings_category_title">Settings</string>
+    <string name="recents_blur_apps_category_title">Applications</string>
+    <string name="recents_blur_intensity_title">Blur intensity</string>
+    <string name="recents_blur_show_privacy_icon_title">Show privacy indicator</string>
+    <string name="recents_blur_show_privacy_icon_summary">Display an icon and label in the center of blurred apps</string>
+    <string name="recents_blur_custom_text_title">Privacy label text</string>
+    <string name="recents_blur_dialog_title">Customize privacy text</string>
+    <string name="privacy_active_default_text">Privacy active</string>
+    <string name="reset_to_default">Reset</string>
 
 
     <string name="recents_clear_all_action_title">Clear all button in actions bar</string>

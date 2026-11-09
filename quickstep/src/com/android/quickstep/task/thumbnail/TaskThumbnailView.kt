@@ -51,6 +51,8 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
     private val splashIcon: FixedSizeImageView by lazy { findViewById(R.id.splash_icon) }
     private val appLockContainer: View by lazy { findViewById(R.id.app_lock_container) }
     private val appLockIcon: ImageView by lazy { findViewById(R.id.app_lock_icon) }
+    private val privacyOverlayContainer: View by lazy { findViewById(R.id.privacy_overlay_container) }
+    private val privacyOverlayText: android.widget.TextView by lazy { findViewById(R.id.privacy_overlay_text) }
     private val dimAlpha: MultiPropertyFactory<View> by lazy {
         MultiPropertyFactory(scrimView, VIEW_ALPHA, ScrimViewAlpha.entries.size, ::maxOf)
     }
@@ -79,18 +81,20 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
     var parentScaleX = 1f
         set(value) {
             field = value
-            // Splash icon and app lock container should ignore scale on TTV
+            // Splash icon, app lock container, and privacy container should ignore scale on TTV
             splashIcon.scaleX = 1 / value
             appLockContainer.scaleX = 1 / value
+            privacyOverlayContainer.scaleX = 1 / value
             invalidateOutline()
         }
 
     var parentScaleY = 1f
         set(value) {
             field = value
-            // Splash icon and app lock container should ignore scale on TTV
+            // Splash icon, app lock container, and privacy container should ignore scale on TTV
             splashIcon.scaleY = 1 / value
             appLockContainer.scaleY = 1 / value
+            privacyOverlayContainer.scaleY = 1 / value
             invalidateOutline()
         }
 
@@ -176,16 +180,41 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
 
     private fun resetViews() {
         liveTileView.isInvisible = true
+        liveTileView.setRenderEffect(null)
         thumbnailView.isInvisible = true
         thumbnailView.setImageBitmap(null)
+        thumbnailView.setRenderEffect(null)
         splashBackground.alpha = 0f
         splashBackground.setBackgroundColor(Color.TRANSPARENT)
         splashIcon.alpha = 0f
         splashIcon.setImageDrawable(null)
         appLockContainer.isInvisible = true
+        privacyOverlayContainer.isInvisible = true
+        privacyOverlayContainer.alpha = 0f
         scrimView.alpha = 0f
         alpha = 1.0f
         setBackgroundColor(Color.TRANSPARENT)
+    }
+
+    fun setBlurRenderEffect(effect: android.graphics.RenderEffect?) {
+        thumbnailView.setRenderEffect(effect)
+        liveTileView.setRenderEffect(effect)
+    }
+
+    fun showPrivacyOverlay(text: String?) {
+        if (!text.isNullOrEmpty()) {
+            privacyOverlayText.text = text
+        }
+        privacyOverlayContainer.isInvisible = false
+    }
+
+    fun setPrivacyOverlayAlpha(alpha: Float) {
+        privacyOverlayContainer.alpha = alpha
+    }
+
+    fun hidePrivacyOverlay() {
+        privacyOverlayContainer.isInvisible = true
+        privacyOverlayContainer.alpha = 0f
     }
 
     private fun drawBackground(@ColorInt background: Int) {

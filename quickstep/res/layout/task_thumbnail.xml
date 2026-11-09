@@ -89,4 +89,36 @@
             android:fontFamily="sans-serif-medium"
             android:importantForAccessibility="no" />
     </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/privacy_overlay_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="invisible"
+        android:importantForAccessibility="no">
+
+        <ImageView
+            android:id="@+id/privacy_overlay_icon"
+            android:src="@drawable/ic_visibility_off"
+            android:tint="@color/materialColorPrimary"
+            android:background="@drawable/bg_app_lock_badge"
+            android:padding="12dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:scaleType="fitCenter"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/privacy_overlay_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/privacy_active_default_text"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="15sp"
+            android:fontFamily="sans-serif-medium"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
 </com.android.quickstep.task.thumbnail.TaskThumbnailView>
