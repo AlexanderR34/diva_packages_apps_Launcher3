@@ -238,8 +238,13 @@ class TaskContainer(
                         ),
                         state.icon,
                     )
-                } else if (state is TaskData.Data) {
-                    thumbnailUiState = BackgroundOnly(state.backgroundColor)
+                } else {
+                    val resolvedBg = if (bgColor != 0 && bgColor != android.graphics.Color.TRANSPARENT) {
+                        bgColor
+                    } else {
+                        taskView.context.getColor(com.android.launcher3.R.color.overview_foreground_scrim_color)
+                    }
+                    thumbnailUiState = BackgroundOnly(resolvedBg)
                 }
             }
             taskContentView.setState(

@@ -2645,6 +2645,23 @@ public abstract class RecentsView<
         return getTaskViewFromTaskViewId(mRunningTaskViewId);
     }
 
+    public boolean isRunningTaskBlurred() {
+        TaskView runningTaskView = getRunningTaskView();
+        if (runningTaskView == null) {
+            return false;
+        }
+        for (TaskContainer container : runningTaskView.getTaskContainers()) {
+            if (container.getTask() != null && container.getTask().key != null) {
+                String pkg = container.getTask().key.getPackageName();
+                if (Utilities.isPackageBlurredInRecents(getContext(), pkg)
+                        || Utilities.isAppLocked(getContext(), pkg)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @Nullable
     TaskView getTaskViewFromTaskViewId(int taskViewId) {
         if (taskViewId == -1) {
@@ -2826,11 +2843,17 @@ public abstract class RecentsView<
         }
 
         setEnableFreeScroll(true);
-        setEnableDrawingLiveTile(mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS);
+        boolean isRunningTaskBlurred = isRunningTaskBlurred();
+        boolean enableLiveTile = (mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS)
+                && !isRunningTaskBlurred;
+        setEnableDrawingLiveTile(enableLiveTile);
         Log.d(TAG, "onGestureAnimationEnd - mEnableDrawingLiveTile: " + mEnableDrawingLiveTile);
         if (mEnableDrawingLiveTile) {
             mBlurUtils.setDrawLiveTileBelowRecents(true);
             redrawLiveTile();
+        } else if (isRunningTaskBlurred) {
+            mBlurUtils.setDrawLiveTileBelowRecents(false);
+            switchToScreenshot(null);
         }
         setRunningTaskHidden(false);
         startIconFadeInOnGestureComplete();
@@ -2931,7 +2954,11 @@ public abstract class RecentsView<
         setCurrentTask(runningTaskViewId);
 
         runOnPageScrollsInitialized(() -> setCurrentPage(getRunningTaskIndex()));
-        setRunningTaskViewShowScreenshot(false);
+        if (isRunningTaskBlurred()) {
+            setRunningTaskViewShowScreenshot(true);
+        } else {
+            setRunningTaskViewShowScreenshot(false);
+        }
         setRunningTaskHidden(runningTaskTileHidden);
         // Update task size after setting current task.
         updateTaskSize();
