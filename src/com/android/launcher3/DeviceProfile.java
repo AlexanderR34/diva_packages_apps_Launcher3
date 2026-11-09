@@ -124,6 +124,7 @@ public class DeviceProfile {
 
     // Hotseat
     private HotseatProfile mHotseatProfile;
+    private final int mHotseatIconSizePx;
 
     private SysuiProfile mSysuiProfile;
 
@@ -176,6 +177,7 @@ public class DeviceProfile {
         );
         mHotseatProfile = new HotseatProfile(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, false);
+        mHotseatIconSizePx = 0;
         mTaskbarProfile = new TaskbarProfile(0, 0, 0, 0, 0, false, false, false);
         mFolderProfile = new FolderProfile(0, 0, 0, 0, 0, new Point(), 0, 0, 0, 0, 0, 0, 0, 0, 0,
                 0);
@@ -434,6 +436,18 @@ public class DeviceProfile {
         // Folder scaling requires correct workspace paddings
         mFolderProfile = updateAvailableFolderCellDimensions(res, context);
 
+        float hotseatScale = Utilities.getHotseatIconScale(context, inv.numShownHotseatIcons);
+        int hotseatIconPx = Math.max(1, Math.round(pxFromDp(inv.iconSize[mTypeIndex], mMetrics) * hotseatScale));
+        int numHotseat = Math.max(1, inv.numShownHotseatIcons);
+        if (numHotseat >= 6) {
+            // Safety clamp: hotseat icons must not exceed 80% of cell width so they never collide
+            int maxAllowedIconSize = (int) ((mDeviceProperties.getAvailableWidthPx() / (float) numHotseat) * 0.80f);
+            if (hotseatIconPx > maxAllowedIconSize) {
+                hotseatIconPx = maxAllowedIconSize;
+            }
+        }
+        mHotseatIconSizePx = hotseatIconPx;
+
         mHotseatProfile = HotseatProfile.Factory.createHotseatProfile(
                 hotseatProfileInitialValues,
                 mWorkspaceProfile,
@@ -442,7 +456,8 @@ public class DeviceProfile {
                 /*displayOptionSpec*/ displayOptionSpec,
                 /*deviceProperties*/ mDeviceProperties,
                 /*panelCount*/ getPanelCount(),
-                /*mIsScalableGrid*/ mIsScalableGrid
+                /*mIsScalableGrid*/ mIsScalableGrid,
+                mHotseatIconSizePx
         );
 
         mDropTargetProfile = DropTargetProfile
@@ -487,6 +502,10 @@ public class DeviceProfile {
 
     public HotseatProfile getHotseatProfile() {
         return mHotseatProfile;
+    }
+
+    public int getHotseatIconSizePx() {
+        return mHotseatIconSizePx;
     }
 
     public WorkspaceProfile getWorkspaceProfile() {
@@ -660,7 +679,7 @@ public class DeviceProfile {
                         - hotseatBarPadding.bottom,
                 mHotseatProfile.getBorderSpace(),
                 mHotseatProfile.getNumShownIcons());
-        int extraIconEndSpacing = (cellHeight - getWorkspaceProfile().getIconSizePx()) / 2;
+        int extraIconEndSpacing = (cellHeight - getHotseatIconSizePx()) / 2;
         return extraIconEndSpacing + hotseatBarPadding.bottom;
     }
 
@@ -752,12 +771,12 @@ public class DeviceProfile {
         }
         // The adjustment is shrinking the hotseat's width by 1 icon on either side.
         int iconsWidth =
-                getWorkspaceProfile().getIconSizePx() * mHotseatProfile.getNumShownIcons()
+                getHotseatIconSizePx() * mHotseatProfile.getNumShownIcons()
                         + mHotseatProfile.getBorderSpace() * (
                         mHotseatProfile.getNumShownIcons() - 1);
-        int newWidth = iconsWidth - 2 * getWorkspaceProfile().getIconSizePx();
+        int newWidth = iconsWidth - 2 * getHotseatIconSizePx();
         // Evenly space the icons within the boundaries of the new width.
-        return (float) (newWidth - getWorkspaceProfile().getIconSizePx()
+        return (float) (newWidth - getHotseatIconSizePx()
                 * mHotseatProfile.getNumShownIcons())
                 / (mHotseatProfile.getNumShownIcons() - 1);
     }
@@ -776,7 +795,7 @@ public class DeviceProfile {
         float borderSpace = getHotseatAdjustedBorderSpaceForBubbleBar(context);
         if (borderSpace == 0) return borderSpace;
         float borderSpaceDelta = borderSpace - mHotseatProfile.getBorderSpace();
-        return getWorkspaceProfile().getIconSizePx() + cellX * borderSpaceDelta;
+        return getHotseatIconSizePx() + cellX * borderSpaceDelta;
     }
 
     /** Returns whether hotseat or QSB should be adjusted for the bubble bar. */
@@ -984,7 +1003,7 @@ public class DeviceProfile {
      */
     private int getHotseatRequiredWidth() {
         int additionalQsbSpace = getAdditionalQsbSpace();
-        return getWorkspaceProfile().getIconSizePx() * mHotseatProfile.getNumShownIcons()
+        return getHotseatIconSizePx() * mHotseatProfile.getNumShownIcons()
                 + mHotseatProfile.getBorderSpace() * (
                 mHotseatProfile.getNumShownIcons()
                 - (getHotseatProfile().getAreNavButtonsInline() ? 0 : 1))
@@ -1018,7 +1037,7 @@ public class DeviceProfile {
                 || mHotseatProfile.isQsbInline()) {
             return mHotseatProfile.getBarBottomSpacePx() - (Math.abs(
                     mHotseatProfile.getCellHeightPx()
-                            - getWorkspaceProfile().getIconSizePx()) / 2);
+                            - getHotseatIconSizePx()) / 2);
         } else {
             return mHotseatProfile.getBarSizePx() - mHotseatProfile.getCellHeightPx();
         }
@@ -1035,7 +1054,7 @@ public class DeviceProfile {
                     - mHotseatProfile.getQsbSpace()
                     - (mHotseatProfile.getCellHeightPx() / 2)
                     + ((mHotseatProfile.getCellHeightPx()
-                    - getWorkspaceProfile().getIconSizePx()) / 2);
+                    - getHotseatIconSizePx()) / 2);
         } else {
             return mHotseatProfile.getBarSizePx()
                     - (getHotseatProfile().getQsbVisualHeight() / 2);
@@ -1064,7 +1083,7 @@ public class DeviceProfile {
         int taskbarIconBottomSpace =
                 (getTaskbarProfile().getHeight() - getWorkspaceProfile().getIconSizePx()) / 2;
         int launcherIconBottomSpace = Math.min(
-                (mHotseatProfile.getCellHeightPx() - getWorkspaceProfile().getIconSizePx()
+                (mHotseatProfile.getCellHeightPx() - getHotseatIconSizePx()
                 ) / 2, mWorkspaceProfile.getGridVisualizationPaddingY());
         // Taskbar Icon Alignment Animation is On
         // We need this for taskbar icons to softly land on hotseat icons.
@@ -1187,7 +1206,7 @@ public class DeviceProfile {
             case CellLayout.HOTSEAT:
                 // The hotseat is the only container where the cell height is going to be
                 // different from the content within that cell.
-                return getWorkspaceProfile().getIconSizePx();
+                return getHotseatIconSizePx();
             default:
                 // ??
                 return 0;

@@ -190,7 +190,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     private boolean mLayoutHorizontal;
     private final boolean mIsRtl;
-    private final int mIconSize;
+    private int mIconSize;
 
     @ViewDebug.ExportedProperty(category = "launcher")
     private boolean mHideBadge = false;
@@ -586,6 +586,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     protected void setItemInfo(ItemInfoWithIcon itemInfo) {
         setTag(itemInfo);
+        if (itemInfo != null && (itemInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+                || itemInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION)) {
+            setIconSize(mActivity.getDeviceProfile().getHotseatIconSizePx());
+            setContainerTextVisibility(false);
+        }
     }
 
     @VisibleForTesting
@@ -1598,6 +1603,21 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     public int getIconSize() {
         return mIconSize;
+    }
+
+    public void setIconSize(int iconSize) {
+        if (mIconSize != iconSize && iconSize > 0) {
+            mIconSize = iconSize;
+            if (mIcon != null) {
+                mIcon.setBounds(0, 0, mIconSize, mIconSize);
+                applyCompoundDrawables(mIcon);
+            }
+            if (mDotRenderer != null && mDisplay != DISPLAY_ALL_APPS) {
+                mDotRenderer = new DotRenderer(mIconSize);
+            }
+            requestLayout();
+            invalidate();
+        }
     }
 
     public boolean isDisplaySearchResult() {

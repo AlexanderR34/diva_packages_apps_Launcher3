@@ -97,6 +97,7 @@ data class HotseatProfile(
                 isScalableGrid = false,
                 isVerticalBarLayout = deviceProfile.isVerticalBarLayout,
                 numShownHotseatIconsParam = numShownHotseatIconsParam,
+                hotseatIconSizePx = deviceProfile.hotseatIconSizePx,
             )
 
         return copy(
@@ -121,12 +122,13 @@ data class HotseatProfile(
             panelCount: Int,
             numShownHotseatIcons: Int,
             isQsbInline: Boolean,
+            hotseatIconSizePx: Int = workspaceProfile.iconSizePx,
         ): Int {
             val iconExtraSpacePx: Int =
-                workspaceProfile.iconSizePx - getIconVisibleSizePx(workspaceProfile.iconSizePx)
+                hotseatIconSizePx - getIconVisibleSizePx(hotseatIconSizePx)
             return if (isQsbInline) {
                 (workspaceProfile.getIconToIconWidthForColumns(panelCount * inv.numColumns) -
-                    workspaceProfile.iconSizePx * numShownHotseatIcons -
+                    hotseatIconSizePx * numShownHotseatIcons -
                     borderAndSpace.borderSpace * numShownHotseatIcons -
                     iconExtraSpacePx)
             } else {
@@ -144,6 +146,7 @@ data class HotseatProfile(
             isScalableGrid: Boolean,
             isVerticalBarLayout: Boolean,
             numShownHotseatIconsParam: Int,
+            hotseatIconSizePx: Int = workspaceProfile.iconSizePx,
         ): HotseatWithBorderAndSpace {
             if (!isScalableGrid) {
                 val fallbackQsbWidth =
@@ -166,6 +169,7 @@ data class HotseatProfile(
                     workspaceProfile = workspaceProfile,
                     numShownHotseatIcons = numShownHotseatIcons,
                     maxIconSpacePx = hotseatProfileInitialValues.maxIconSpacePx,
+                    hotseatIconSizePx = hotseatIconSizePx,
                 )
             val numWorkspaceColumns: Int = panelCount * inv.numColumns
             if (deviceProperties.isTwoPanels) {
@@ -175,6 +179,7 @@ data class HotseatProfile(
                         workspaceProfile = workspaceProfile,
                         numShownHotseatIcons = numShownHotseatIcons,
                         maxIconSpacePx = hotseatProfileInitialValues.maxIconSpacePx,
+                        hotseatIconSizePx = hotseatIconSizePx,
                     )
                 // If hotseat doesn't fit with current width, increase column span to fit by
                 // multiple
@@ -189,6 +194,7 @@ data class HotseatProfile(
                             workspaceProfile = workspaceProfile,
                             numShownHotseatIcons = numShownHotseatIcons,
                             maxIconSpacePx = hotseatProfileInitialValues.maxIconSpacePx,
+                            hotseatIconSizePx = hotseatIconSizePx,
                         )
                 }
             }
@@ -210,6 +216,7 @@ data class HotseatProfile(
                             workspaceProfile = workspaceProfile,
                             numShownHotseatIcons = numShownHotseatIcons,
                             maxIconSpacePx = hotseatProfileInitialValues.maxIconSpacePx,
+                            hotseatIconSizePx = hotseatIconSizePx,
                         )
                     minHotseatWidthRequiredPx =
                         (hotseatProfileInitialValues.minQsbWidthPx +
@@ -225,6 +232,7 @@ data class HotseatProfile(
                     panelCount = panelCount,
                     numShownHotseatIcons = numShownHotseatIcons,
                     isQsbInline = hotseatProfileInitialValues.isQsbInline,
+                    hotseatIconSizePx = hotseatIconSizePx,
                 )
 
             // Spaces should be correct when the nav buttons are not inline
@@ -256,6 +264,7 @@ data class HotseatProfile(
                     numShownHotseatIcons = numShownHotseatIcons,
                     workspaceProfile = workspaceProfile,
                     maxIconSpacePx = hotseatProfileInitialValues.maxIconSpacePx,
+                    hotseatIconSizePx = hotseatIconSizePx,
                 )
 
             if (borderAndSpace.borderSpace >= hotseatProfileInitialValues.minIconSpacePx) {
@@ -277,7 +286,7 @@ data class HotseatProfile(
                     (hotseatQsbWidth + borderAndSpace.borderSpace)
                 else 0
             val requiredWidth =
-                (workspaceProfile.iconSizePx * numShownHotseatIcons +
+                (hotseatIconSizePx * numShownHotseatIcons +
                     borderAndSpace.borderSpace *
                         (numShownHotseatIcons -
                             (if (hotseatProfileInitialValues.areNavButtonsInline) 0 else 1)) +
@@ -340,6 +349,7 @@ data class HotseatProfile(
             workspaceProfile: WorkspaceProfile,
             numShownHotseatIcons: Int,
             maxIconSpacePx: Int,
+            hotseatIconSizePx: Int = workspaceProfile.iconSizePx,
         ): HotseatBorderAndSpace {
             val hotseatWidthPx = workspaceProfile.getIconToIconWidthForColumns(columns)
             return HotseatBorderAndSpace(
@@ -352,6 +362,7 @@ data class HotseatProfile(
                         numShownHotseatIcons,
                         workspaceProfile,
                         maxIconSpacePx,
+                        hotseatIconSizePx,
                     ),
             )
         }
@@ -363,10 +374,11 @@ data class HotseatProfile(
             numShownHotseatIcons: Int,
             workspaceProfile: WorkspaceProfile,
             maxIconSpacePx: Int,
+            hotseatIconSizePx: Int = workspaceProfile.iconSizePx,
         ): Int {
             val numBorders: Int = (numShownHotseatIcons - 1 + numExtraBorder)
             if (numBorders <= 0) return 0
-            val hotseatIconsTotalPx = workspaceProfile.iconSizePx * numShownHotseatIcons
+            val hotseatIconsTotalPx = hotseatIconSizePx * numShownHotseatIcons
             val hotseatBorderSpacePx = (hotseatWidthPx - hotseatIconsTotalPx) / numBorders
             return min(hotseatBorderSpacePx, maxIconSpacePx)
         }
@@ -380,6 +392,7 @@ data class HotseatProfile(
             deviceProperties: DeviceProperties,
             panelCount: Int,
             mIsScalableGrid: Boolean,
+            hotseatIconSizePx: Int = workspaceProfile.iconSizePx,
         ): HotseatProfile {
 
             val hotseatWithBorderAndSpace =
@@ -392,6 +405,7 @@ data class HotseatProfile(
                     isScalableGrid = mIsScalableGrid,
                     isVerticalBarLayout = isVerticalBarLayout,
                     numShownHotseatIconsParam = displayOptionSpec.numShownHotseatIcons,
+                    hotseatIconSizePx = hotseatIconSizePx,
                 )
 
             return HotseatProfile(
@@ -411,10 +425,10 @@ data class HotseatProfile(
                 maxIconSpacePx = hotseatProfileInitialValues.maxIconSpacePx,
                 barBottomSpacePx = hotseatProfileInitialValues.barBottomSpacePx,
                 qsbSpace = hotseatProfileInitialValues.qsbSpace,
-                cellHeightPx = ceil(workspaceProfile.iconSizePx * ICON_OVERLAP_FACTOR).toInt(),
+                cellHeightPx = ceil(hotseatIconSizePx * ICON_OVERLAP_FACTOR).toInt(),
                 barSizePx =
                     calculateHotseatBarSizePx(
-                        hotseatIconSizePx = workspaceProfile.iconSizePx,
+                        hotseatIconSizePx = hotseatIconSizePx,
                         barEdgePaddingPx = hotseatProfileInitialValues.barEdgePaddingPx,
                         isVerticalBarLayout = isVerticalBarLayout,
                         barWorkspaceSpacePx = hotseatProfileInitialValues.barWorkspaceSpacePx,

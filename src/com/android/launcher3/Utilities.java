@@ -1552,6 +1552,27 @@ public final class Utilities {
     }
 
     /**
+     * Returns icon size scale for dock/hotseat icons.
+     * When dock grid has 6 or 7 (or more) columns, scale is adjusted/clamped so icons
+     * never touch or crowd each other, even when the user configures icon size up to 130%.
+     */
+    public static float getHotseatIconScale(Context context, int numHotseatIcons) {
+        float userScale = getIconScale(context);
+        if (numHotseatIcons >= 7) {
+            // For 7 (or more) columns, clamp scale so icons never crowd or collide
+            if (userScale > 1.0f) {
+                return 1.0f;
+            }
+        } else if (numHotseatIcons == 6) {
+            // For 6 columns, clamp to 100% maximum
+            if (userScale > 1.0f) {
+                return 1.0f;
+            }
+        }
+        return userScale;
+    }
+
+    /**
      * Checks if bottom dock search bar (QSB) should be displayed.
      */
     public static boolean isShowDockSearch(Context context) {

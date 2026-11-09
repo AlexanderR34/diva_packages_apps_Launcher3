@@ -19,6 +19,8 @@ package com.android.launcher3.apppairs
 import android.content.Context
 import com.android.launcher3.BubbleTextView.DISPLAY_FOLDER
 import com.android.launcher3.DeviceProfile
+import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
+import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION
 import com.android.launcher3.R
 import com.android.launcher3.util.Themes
 import com.android.launcher3.views.ActivityContext
@@ -71,8 +73,10 @@ class AppPairIconDrawingParams(val context: Context, container: Int) {
     init {
         val activity: ActivityContext = ActivityContext.lookupContext(context)
         val dp = activity.deviceProfile
+        val isHotseat = container == CONTAINER_HOTSEAT || container == CONTAINER_HOTSEAT_PREDICTION
         iconSize =
             if (container == DISPLAY_FOLDER) dp.folderProfile.childIconSizePx
+            else if (isHotseat) dp.hotseatIconSizePx
             else dp.workspaceProfile.iconSizePx
         standardIconPadding = iconSize * STANDARD_ICON_PADDING
         outerPadding = iconSize * OUTER_PADDING_SCALE

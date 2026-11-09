@@ -770,10 +770,20 @@ public class CellLayout extends ViewGroup {
             CellLayoutLayoutParams params, boolean markCells) {
         final CellLayoutLayoutParams lp = params;
 
-        // Hotseat icons - remove text
+        // Hotseat icons - remove text and adjust icon size
         if (child instanceof BubbleTextView) {
             BubbleTextView bubbleChild = (BubbleTextView) child;
             bubbleChild.setContainerTextVisibility(mContainerType != HOTSEAT);
+            if (mContainerType == HOTSEAT) {
+                bubbleChild.setIconSize(mActivity.getDeviceProfile().getHotseatIconSizePx());
+            } else if (mContainerType == WORKSPACE) {
+                bubbleChild.setIconSize(mActivity.getDeviceProfile().getWorkspaceProfile().getIconSizePx());
+            }
+        } else if (child instanceof FolderIcon) {
+            FolderIcon folderChild = (FolderIcon) child;
+            folderChild.setTextVisible(mContainerType != HOTSEAT);
+            folderChild.requestLayout();
+            folderChild.invalidate();
         }
 
         child.setScaleX(DEFAULT_SCALE);

@@ -228,8 +228,12 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         icon.mFolderName = icon.findViewById(R.id.folder_icon_name);
         icon.mFolderName.applyLabel(folderInfo.title);
         icon.mFolderName.setCompoundDrawablePadding(0);
+        int initialIconSize = (folderInfo != null && (folderInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+                || folderInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION))
+                ? grid.getHotseatIconSizePx()
+                : grid.getWorkspaceProfile().getIconSizePx();
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) icon.mFolderName.getLayoutParams();
-        lp.topMargin = grid.getWorkspaceProfile().getIconSizePx()
+        lp.topMargin = initialIconSize
                 + grid.getWorkspaceProfile().getIconDrawablePaddingPx();
 
         icon.setTag(folderInfo);
@@ -237,9 +241,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         icon.setCustomActionsListener(WorkspaceItemCustomActionsListener.INSTANCE);
         icon.mInfo = folderInfo;
         icon.mActivity = activity;
-        icon.mDotRenderer = new DotRenderer(
-                grid.getWorkspaceProfile().getIconSizePx()
-        );
+        icon.mDotRenderer = new DotRenderer(initialIconSize);
 
         icon.updateDotInfo();
         icon.setContentDescription(icon.getAccessiblityTitle(folderInfo.title));
@@ -639,7 +641,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         if (!mForceHideDot && ((mDotInfo != null && mDotInfo.hasDot()) || mDotScale > 0)) {
             Rect iconBounds = mDotParams.iconBounds;
             // FolderIcon draws the icon to be top-aligned (with padding) & horizontally-centered
-            int iconSize = mActivity.getDeviceProfile().getWorkspaceProfile().getIconSizePx();
+            int iconSize = getIconSize();
             iconBounds.left = (getWidth() - iconSize) / 2;
             iconBounds.right = iconBounds.left + iconSize;
             iconBounds.top = getPaddingTop();
@@ -659,7 +661,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         boolean shouldCenterIcon = mActivity.getDeviceProfile().getWorkspaceProfile()
                 .getIconCenterVertically();
         if (shouldCenterIcon) {
-            int iconSize = mActivity.getDeviceProfile().getWorkspaceProfile().getIconSizePx();
+            int iconSize = getIconSize();
             Paint.FontMetrics fm = mFolderName.getPaint().getFontMetrics();
             int cellHeightPx = iconSize + mFolderName.getCompoundDrawablePadding()
                     + (int) Math.ceil(fm.bottom - fm.top);
@@ -745,7 +747,14 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     private boolean isInHotseat() {
-        return mInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT;
+        return mInfo != null && (mInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+                || mInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION);
+    }
+
+    private int getIconSize() {
+        return isInHotseat()
+                ? mActivity.getDeviceProfile().getHotseatIconSizePx()
+                : mActivity.getDeviceProfile().getWorkspaceProfile().getIconSizePx();
     }
 
     public void clearLeaveBehindIfExists() {
