@@ -258,7 +258,7 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         const val ENABLE_SMARTSPACE_KEY: String = "pref_enable_smartspace"
 
         @JvmField
-        val ENABLE_SMARTSPACE = nonRestorableItem(ENABLE_SMARTSPACE_KEY, true)
+        val ENABLE_SMARTSPACE = backedUpItem(ENABLE_SMARTSPACE_KEY, true)
 
         @JvmField
         val ENABLE_TWOLINE_ALLAPPS_TOGGLE =

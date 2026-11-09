@@ -799,11 +799,19 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     }
 
     public void addSmartspaceToFirstScreen(CellLayout firstScreen) {
-        if (firstScreen == null || firstScreen.findViewById(R.id.search_container_workspace) != null) {
+        if (firstScreen == null) {
             return;
         }
         boolean enabled = LauncherPrefs.get(getContext()).get(LauncherPrefs.ENABLE_SMARTSPACE);
+        View existingSmartspace = firstScreen.findViewById(R.id.search_container_workspace);
         if (!enabled) {
+            if (existingSmartspace != null) {
+                firstScreen.removeView(existingSmartspace);
+                firstScreen.markCellsAsUnoccupiedForView(existingSmartspace);
+            }
+            return;
+        }
+        if (existingSmartspace != null) {
             return;
         }
         try {

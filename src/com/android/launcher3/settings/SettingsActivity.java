@@ -703,6 +703,17 @@ public class SettingsActivity extends FragmentActivity
                         preference.setOrder(0);
                     }
                     return mDeveloperOptionsEnabled;
+                case LauncherPrefs.ENABLE_SMARTSPACE_KEY:
+                    preference.setOnPreferenceChangeListener((pref, newValue) -> {
+                        boolean enabled = (boolean) newValue;
+                        LauncherPrefs.get(getContext()).put(LauncherPrefs.ENABLE_SMARTSPACE, enabled);
+                        try {
+                            com.android.launcher3.LauncherAppState.getInstance(getContext())
+                                    .getModel().forceReload("smartspace_toggled");
+                        } catch (Exception ignored) {}
+                        return true;
+                    });
+                    return true;
                 case FIXED_LANDSCAPE_MODE:
                     if ((InvariantDeviceProfile.INSTANCE.get(getContext()).deviceType
                                     == TYPE_MULTI_DISPLAY)

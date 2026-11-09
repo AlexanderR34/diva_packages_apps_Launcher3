@@ -20,6 +20,7 @@ import static com.android.launcher3.LauncherPrefs.DB_FILE;
 import static com.android.launcher3.LauncherPrefs.DESKTOP_COLUMNS;
 import static com.android.launcher3.LauncherPrefs.DESKTOP_ROWS;
 import static com.android.launcher3.LauncherPrefs.DRAWER_COLUMNS;
+import static com.android.launcher3.LauncherPrefs.ENABLE_SMARTSPACE;
 import static com.android.launcher3.LauncherPrefs.ENABLE_TWOLINE_ALLAPPS_TOGGLE;
 import static com.android.launcher3.LauncherPrefs.FIXED_LANDSCAPE_MODE;
 import static com.android.launcher3.LauncherPrefs.FORCE_TASKBAR;
@@ -324,11 +325,13 @@ public class InvariantDeviceProfile {
             } else if (RECENTS_STYLE.getSharedPrefKey().equals(key)) {
                 Utilities.getRecentsStyle(context);
                 onConfigChanged();
+            } else if (ENABLE_SMARTSPACE.getSharedPrefKey().equals(key)) {
+                onConfigChanged();
             }
         };
-        prefs.addListener(prefListener, FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, WORKSPACE_ITEMS_LABEL_HIDDEN, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE);
+        prefs.addListener(prefListener, FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, WORKSPACE_ITEMS_LABEL_HIDDEN, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE, ENABLE_SMARTSPACE);
         lifeCycle.addCloseable(() -> prefs.removeListener(prefListener,
-                FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, WORKSPACE_ITEMS_LABEL_HIDDEN, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE));
+                FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, WORKSPACE_ITEMS_LABEL_HIDDEN, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE, ENABLE_SMARTSPACE));
 
         SimpleBroadcastReceiver localeReceiver = new SimpleBroadcastReceiver(context,
                 mMainExecutor, i -> onConfigChanged());
