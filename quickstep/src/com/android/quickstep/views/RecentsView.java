@@ -5713,9 +5713,6 @@ public abstract class RecentsView<
         boolean isLandscape = !getPagedOrientationHandler().isLayoutNaturalToLauncher()
                 || mContainer.getDeviceProfile().getDeviceProperties().isLandscape();
         int recentsStyle = isLandscape ? 0 : Utilities.getRecentsStyle(getContext());
-        if (recentsStyle == 1) {
-            return true;
-        }
         if (recentsStyle != 0) {
             return false;
         }

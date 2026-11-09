@@ -1006,6 +1006,10 @@ public final class Utilities {
             try {
                 String val = LauncherPrefs.get(context).get(LauncherPrefs.RECENTS_STYLE);
                 sRecentsStyle = Integer.parseInt(val);
+                // Fallback: If style was 1 (removed grid), fallback to 0 (AOSP Classic)
+                if (sRecentsStyle == 1) {
+                    sRecentsStyle = 0;
+                }
             } catch (Exception ignored) {}
         }
         return sRecentsStyle;

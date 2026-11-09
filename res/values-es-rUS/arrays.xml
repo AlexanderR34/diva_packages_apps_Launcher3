@@ -2,7 +2,6 @@
 <resources>
     <string-array name="recents_style_entries">
         <item>Horizontal clásico (AOSP)</item>
-        <item>Rejilla vertical (MIUI / 2 columnas)</item>
         <item>Tarjetas superpuestas (iOS)</item>
         <item>Carrusel centrado (One UI)</item>
     </string-array>
