@@ -835,9 +835,10 @@
     <string name="taskbar_customization_title">Taskbar</string>
     <string name="taskbar_customization_summary">Customize taskbar app mode and pinned apps</string>
     <string name="taskbar_mode_title">Taskbar apps mode</string>
-    <string name="taskbar_mode_dock">Dock apps (Default)</string>
-    <string name="taskbar_mode_predicted">Suggested apps</string>
-    <string name="taskbar_mode_custom">Custom pinned apps</string>
+    <string name="taskbar_mode_predicted">Predictions only</string>
+    <string name="taskbar_mode_dock">Dock apps</string>
+    <string name="taskbar_mode_custom">User-chosen fixed apps</string>
+    <string name="taskbar_mode_hybrid">Hybrid (Fixed apps + Predictions)</string>
     <string name="taskbar_pinned_category">Pinned Taskbar Apps</string>
     <string name="taskbar_pinned_summary">Toggle switches to choose which apps appear in the taskbar</string>
 </resources>

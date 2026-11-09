@@ -391,4 +391,15 @@
     <string name="restore_default_icon">Restablecer icono predeterminado</string>
     <string name="pref_enable_smartspace_title">De un vistazo (Smartspace)</string>
     <string name="pref_enable_smartspace_summary">Mostrar widget de fecha y clima en la pantalla principal</string>
+
+    <!-- Taskbar Customization -->
+    <string name="taskbar_customization_title">Barra de tareas</string>
+    <string name="taskbar_customization_summary">Personalizar el modo de apps y aplicaciones fijadas en la barra de tareas</string>
+    <string name="taskbar_mode_title">Modo de apps en barra de tareas</string>
+    <string name="taskbar_mode_predicted">Solo predicciones</string>
+    <string name="taskbar_mode_dock">Apps del Dock</string>
+    <string name="taskbar_mode_custom">Apps fijas elegidas por el usuario</string>
+    <string name="taskbar_mode_hybrid">Combinación híbrida (Apps fijas + Predicciones)</string>
+    <string name="taskbar_pinned_category">Apps fijadas en Barra de tareas</string>
+    <string name="taskbar_pinned_summary">Activa o desactiva las apps que desees ver en la barra de tareas</string>
 </resources>

@@ -1621,7 +1621,7 @@ public final class Utilities {
         }
     }
 
-    public static final String KEY_TASKBAR_APPS_MODE = "pref_taskbar_apps_mode"; // "dock", "predicted", "custom"
+    public static final String KEY_TASKBAR_APPS_MODE = "pref_taskbar_apps_mode"; // "predicted", "dock", "custom", "hybrid"
     public static final String KEY_TASKBAR_CUSTOM_APPS = "pref_taskbar_custom_apps";
 
     public static String getTaskbarAppsMode(Context context) {

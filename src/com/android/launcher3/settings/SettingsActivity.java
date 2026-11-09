@@ -662,14 +662,16 @@ public class SettingsActivity extends FragmentActivity
             modePref.setTitle(R.string.taskbar_mode_title);
             modePref.setDialogTitle(R.string.taskbar_mode_title);
             modePref.setEntries(new CharSequence[] {
-                    getString(R.string.taskbar_mode_dock),
                     getString(R.string.taskbar_mode_predicted),
-                    getString(R.string.taskbar_mode_custom)
+                    getString(R.string.taskbar_mode_dock),
+                    getString(R.string.taskbar_mode_custom),
+                    getString(R.string.taskbar_mode_hybrid)
             });
             modePref.setEntryValues(new CharSequence[] {
-                    "dock",
                     "predicted",
-                    "custom"
+                    "dock",
+                    "custom",
+                    "hybrid"
             });
             String currentMode = com.android.launcher3.Utilities.getTaskbarAppsMode(context);
             modePref.setValue(currentMode);
@@ -681,43 +683,45 @@ public class SettingsActivity extends FragmentActivity
             });
             screen.addPreference(modePref);
 
-            // 2. Custom pinned apps category
-            androidx.preference.PreferenceCategory cat = new androidx.preference.PreferenceCategory(context);
-            cat.setTitle(R.string.taskbar_pinned_category);
-            cat.setSummary(R.string.taskbar_pinned_summary);
-            screen.addPreference(cat);
+            // 2. Custom pinned apps category (only for custom and hybrid modes)
+            if ("custom".equals(currentMode) || "hybrid".equals(currentMode)) {
+                androidx.preference.PreferenceCategory cat = new androidx.preference.PreferenceCategory(context);
+                cat.setTitle(R.string.taskbar_pinned_category);
+                cat.setSummary(R.string.taskbar_pinned_summary);
+                screen.addPreference(cat);
 
-            android.content.pm.PackageManager pm = context.getPackageManager();
-            Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
-            mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
-            java.util.List<android.content.pm.ResolveInfo> apps = pm.queryIntentActivities(mainIntent, 0);
-            apps.sort(new android.content.pm.ResolveInfo.DisplayNameComparator(pm));
+                android.content.pm.PackageManager pm = context.getPackageManager();
+                Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
+                mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+                java.util.List<android.content.pm.ResolveInfo> apps = pm.queryIntentActivities(mainIntent, 0);
+                apps.sort(new android.content.pm.ResolveInfo.DisplayNameComparator(pm));
 
-            java.util.Set<String> customApps = com.android.launcher3.Utilities.getTaskbarCustomApps(context);
-            for (android.content.pm.ResolveInfo ri : apps) {
-                if (ri.activityInfo == null) continue;
-                String pkg = ri.activityInfo.packageName;
-                if (context.getPackageName().equals(pkg)) continue;
+                java.util.Set<String> customApps = com.android.launcher3.Utilities.getTaskbarCustomApps(context);
+                for (android.content.pm.ResolveInfo ri : apps) {
+                    if (ri.activityInfo == null) continue;
+                    String pkg = ri.activityInfo.packageName;
+                    if (context.getPackageName().equals(pkg)) continue;
 
-                androidx.preference.SwitchPreferenceCompat switchPref =
-                        new androidx.preference.SwitchPreferenceCompat(context);
-                switchPref.setTitle(ri.loadLabel(pm));
-                switchPref.setSummary(pkg);
-                switchPref.setIcon(ri.loadIcon(pm));
-                switchPref.setChecked(customApps.contains(pkg) || customApps.contains(ri.activityInfo.name));
-                switchPref.setOnPreferenceChangeListener((p, newVal) -> {
-                    boolean checked = (Boolean) newVal;
-                    java.util.Set<String> updated = com.android.launcher3.Utilities.getTaskbarCustomApps(context);
-                    if (checked) {
-                        updated.add(pkg);
-                    } else {
-                        updated.remove(pkg);
-                        updated.remove(ri.activityInfo.name);
-                    }
-                    com.android.launcher3.Utilities.setTaskbarCustomApps(context, updated);
-                    return true;
-                });
-                cat.addPreference(switchPref);
+                    androidx.preference.SwitchPreferenceCompat switchPref =
+                            new androidx.preference.SwitchPreferenceCompat(context);
+                    switchPref.setTitle(ri.loadLabel(pm));
+                    switchPref.setSummary(pkg);
+                    switchPref.setIcon(ri.loadIcon(pm));
+                    switchPref.setChecked(customApps.contains(pkg) || customApps.contains(ri.activityInfo.name));
+                    switchPref.setOnPreferenceChangeListener((p, newVal) -> {
+                        boolean checked = (Boolean) newVal;
+                        java.util.Set<String> updated = com.android.launcher3.Utilities.getTaskbarCustomApps(context);
+                        if (checked) {
+                            updated.add(pkg);
+                        } else {
+                            updated.remove(pkg);
+                            updated.remove(ri.activityInfo.name);
+                        }
+                        com.android.launcher3.Utilities.setTaskbarCustomApps(context, updated);
+                        return true;
+                    });
+                    cat.addPreference(switchPref);
+                }
             }
         }
 

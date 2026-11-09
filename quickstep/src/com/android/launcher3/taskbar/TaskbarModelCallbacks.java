@@ -298,6 +298,10 @@ public class TaskbarModelCallbacks implements
                     hotseatItemInfos[slot++] = item;
                 }
             }
+        } else if ("dock".equals(taskbarMode)) {
+            for (int i = 0; i < hotseatItemInfos.length; i++) {
+                hotseatItemInfos[i] = mHotseatItems.get(i);
+            }
         } else if ("custom".equals(taskbarMode)) {
             java.util.Set<String> customApps = com.android.launcher3.Utilities.getTaskbarCustomApps(mContext);
             if (customApps != null && !customApps.isEmpty()) {
@@ -325,6 +329,69 @@ public class TaskbarModelCallbacks implements
             } else {
                 for (int i = 0; i < hotseatItemInfos.length; i++) {
                     hotseatItemInfos[i] = mHotseatItems.get(i);
+                }
+            }
+        } else if ("hybrid".equals(taskbarMode)) {
+            int slot = 0;
+            java.util.Set<String> customApps = com.android.launcher3.Utilities.getTaskbarCustomApps(mContext);
+            java.util.Set<String> addedPackages = new java.util.HashSet<>();
+            if (customApps != null && !customApps.isEmpty()) {
+                AppInfo[] allApps = null;
+                try {
+                    allApps = mContext.getActivityComponent().getAppsStore().getApps();
+                } catch (Exception ignored) {}
+                if (allApps != null) {
+                    for (String appKey : customApps) {
+                        if (slot >= taskbarSize) break;
+                        for (AppInfo app : allApps) {
+                            if (app != null && app.componentName != null
+                                    && (appKey.equals(app.componentName.flattenToString())
+                                        || appKey.equals(app.componentName.getPackageName()))) {
+                                ItemInfo item = app.makeWorkspaceItem(mContext);
+                                item.screenId = slot;
+                                item.container = Favorites.CONTAINER_HOTSEAT;
+                                hotseatItemInfos[slot++] = item;
+                                addedPackages.add(app.componentName.getPackageName());
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            // Fill remaining slots with predictions
+            for (int i = 0; i < predictionSize && slot < taskbarSize; i++) {
+                ItemInfo item = mPredictedItems.get(i);
+                if (item != null) {
+                    String pkg = null;
+                    if (item.getTargetComponent() != null) {
+                        pkg = item.getTargetComponent().getPackageName();
+                    }
+                    if (pkg != null && addedPackages.contains(pkg)) {
+                        continue;
+                    }
+                    item.screenId = slot;
+                    hotseatItemInfos[slot++] = item;
+                    if (pkg != null) {
+                        addedPackages.add(pkg);
+                    }
+                }
+            }
+            // If predictions did not fill all remaining slots, fill with hotseat items
+            for (int i = 0; slot < taskbarSize && i < mHotseatItems.size(); i++) {
+                ItemInfo item = mHotseatItems.get(i);
+                if (item != null) {
+                    String pkg = null;
+                    if (item.getTargetComponent() != null) {
+                        pkg = item.getTargetComponent().getPackageName();
+                    }
+                    if (pkg != null && addedPackages.contains(pkg)) {
+                        continue;
+                    }
+                    item.screenId = slot;
+                    hotseatItemInfos[slot++] = item;
+                    if (pkg != null) {
+                        addedPackages.add(pkg);
+                    }
                 }
             }
         } else {
