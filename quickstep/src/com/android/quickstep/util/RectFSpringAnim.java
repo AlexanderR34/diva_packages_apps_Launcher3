@@ -449,6 +449,46 @@ public class RectFSpringAnim extends SurfaceReleaseCheck {
 
             this.startRect = startRect;
             this.targetRect = targetRect;
+
+            applyUserAnimationStyle(context);
+        }
+
+        private void applyUserAnimationStyle(Context context) {
+            int style = com.android.launcher3.Utilities.getAppAnimationStyle(context);
+            switch (style) {
+                case 1: // Samsung (One UI) - smooth, firm deceleration, high damping
+                    dampingX = 0.98f;
+                    dampingY = 0.98f;
+                    stiffnessX = 380f;
+                    stiffnessY = 360f;
+                    rectStiffness = 280f;
+                    break;
+                case 2: // Bouncy (iOS / HyperOS) - springy overshoot bounce on return
+                    dampingX = 0.72f;
+                    dampingY = 0.70f;
+                    stiffnessX = 360f;
+                    stiffnessY = 320f;
+                    rectStiffness = 200f;
+                    break;
+                case 3: // Fast / Snappy - high stiffness, crisp instant settle
+                    dampingX = 0.99f;
+                    dampingY = 0.99f;
+                    stiffnessX = 850f;
+                    stiffnessY = 800f;
+                    rectStiffness = 650f;
+                    break;
+                case 4: // Smooth / Fade & Scale
+                    dampingX = 1.0f;
+                    dampingY = 1.0f;
+                    stiffnessX = 300f;
+                    stiffnessY = 280f;
+                    rectStiffness = 220f;
+                    break;
+                case 0:
+                default:
+                    // Keep AOSP defaults from resources
+                    break;
+            }
         }
 
         private @Tracking int getDefaultTracking(@Nullable DeviceProfile deviceProfile) {

@@ -488,6 +488,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val WORKSPACE_PAGE_TRANSITION = backedUpItem(KEY_WORKSPACE_PAGE_TRANSITION, "0")
 
+        const val KEY_APP_ANIMATION_STYLE: String = "pref_app_animation_style"
+
+        @JvmField
+        val APP_ANIMATION_STYLE = backedUpItem(KEY_APP_ANIMATION_STYLE, "0")
+
 
         const val KEY_HOTSEAT_PREDICTIONS: String = "pref_hotseat_predictions"
 
