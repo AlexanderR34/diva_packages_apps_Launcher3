@@ -165,5 +165,27 @@
         <item>teardrop</item>
         <item>cylinder</item>
     </string-array>
+
+    <string-array name="folder_shape_entries">
+        <item>System default (Match icons)</item>
+        <item>Circle</item>
+        <item>Square (Squircle)</item>
+        <item>Four-sided cookie (Clover)</item>
+        <item>Seven-sided cookie (Flower)</item>
+        <item>Arch</item>
+        <item>Teardrop</item>
+        <item>Cylinder</item>
+    </string-array>
+
+    <string-array name="folder_shape_values" translatable="false">
+        <item></item>
+        <item>circle</item>
+        <item>square</item>
+        <item>four_sided_cookie</item>
+        <item>seven_sided_cookie</item>
+        <item>arch</item>
+        <item>teardrop</item>
+        <item>cylinder</item>
+    </string-array>
 </resources>
 

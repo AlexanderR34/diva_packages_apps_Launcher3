@@ -568,7 +568,14 @@ public class SettingsActivity extends FragmentActivity
             defaultPref.setOnPreferenceClickListener(p -> {
                 com.android.launcher3.Utilities.setCustomIconPack(context, "");
                 try {
-                    com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload("icon_pack");
+                    com.android.launcher3.LauncherAppState appState = com.android.launcher3.LauncherAppState.getInstance(context);
+                    appState.getIconProvider().updateSystemState();
+                    com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute(() -> {
+                        try {
+                            appState.getIconCache().clearMemoryCache();
+                        } catch (Exception ignored) {}
+                    });
+                    appState.getModel().forceReload("icon_pack");
                 } catch (Exception ignored) {}
                 populateIconPackScreen(screen);
                 return true;
@@ -579,7 +586,10 @@ public class SettingsActivity extends FragmentActivity
                     "org.adw.launcher.THEMES",
                     "com.novalauncher.THEME",
                     "com.teslacoilsw.launcher.THEME",
-                    "com.gau.go.launcherex.theme"
+                    "com.gau.go.launcherex.theme",
+                    "com.anddoes.launcher.THEME",
+                    "com.fede.launcher.THEME_ICONPACK",
+                    "com.dlto.atom.launcher.THEME"
             ));
             java.util.Map<String, android.content.pm.ResolveInfo> packMap = new java.util.HashMap<>();
             for (String action : iconPackIntents) {
@@ -603,7 +613,14 @@ public class SettingsActivity extends FragmentActivity
                 packPref.setOnPreferenceClickListener(p -> {
                     com.android.launcher3.Utilities.setCustomIconPack(context, pkg);
                     try {
-                        com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload("icon_pack");
+                        com.android.launcher3.LauncherAppState appState = com.android.launcher3.LauncherAppState.getInstance(context);
+                        appState.getIconProvider().updateSystemState();
+                        com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute(() -> {
+                            try {
+                                appState.getIconCache().clearMemoryCache();
+                            } catch (Exception ignored) {}
+                        });
+                        appState.getModel().forceReload("icon_pack");
                     } catch (Exception ignored) {}
                     populateIconPackScreen(screen);
                     return true;

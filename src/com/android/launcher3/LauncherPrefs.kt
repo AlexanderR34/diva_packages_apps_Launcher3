@@ -415,6 +415,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val ICON_PACK = backedUpItem(KEY_ICON_PACK, "")
 
+        const val KEY_FOLDER_SHAPE: String = "folder_shape_model"
+
+        @JvmField
+        val FOLDER_SHAPE = backedUpItem(KEY_FOLDER_SHAPE, "")
+
         const val KEY_SWIPE_DOWN_ACTION: String = "pref_swipe_down_action"
 
         @JvmField

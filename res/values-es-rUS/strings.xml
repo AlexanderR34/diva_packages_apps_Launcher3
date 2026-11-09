@@ -268,6 +268,8 @@
     <string name="cylinder_shape_title">Cilindro</string>
     <string name="icon_shape_title">Forma de los iconos</string>
     <string name="icon_shape_summary">Cambiar el diseño de la máscara de los iconos</string>
+    <string name="folder_shape_title">Diseño de las carpetas</string>
+    <string name="folder_shape_summary">Elegir el diseño o forma individual de las carpetas</string>
     <string name="create_new_folder_button_text" msgid="4037052463794735069">"Nueva carpeta"</string>
     <string name="default_new_folder_name" msgid="8821062664729412079">"Nueva carpeta"</string>
     <string name="home_screen_files_rename_dialog_clear_button" msgid="1516608063079626727">"Borrar"</string>

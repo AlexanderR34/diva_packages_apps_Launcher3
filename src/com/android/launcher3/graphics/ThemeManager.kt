@@ -103,17 +103,24 @@ constructor(
         val prefListener = LauncherPrefChangeListener {
             if (
                 it == PREF_ICON_SHAPE.sharedPrefKey ||
+                    it == PREF_FOLDER_SHAPE.sharedPrefKey ||
                     it == LauncherPrefs.FORCE_MONOCHROME_ICONS.sharedPrefKey
             ) {
                 verifyIconState()
             }
         }
-        prefs.addListener(prefListener, PREF_ICON_SHAPE, LauncherPrefs.FORCE_MONOCHROME_ICONS)
+        prefs.addListener(
+            prefListener,
+            PREF_ICON_SHAPE,
+            PREF_FOLDER_SHAPE,
+            LauncherPrefs.FORCE_MONOCHROME_ICONS,
+        )
         lifecycle.addCloseable(themePreference.forEach(mainExecutor) { verifyIconState() })
         lifecycle.addCloseable {
             prefs.removeListener(
                 prefListener,
                 PREF_ICON_SHAPE,
+                PREF_FOLDER_SHAPE,
                 LauncherPrefs.FORCE_MONOCHROME_ICONS,
             )
             iconState.closeController()
@@ -126,8 +133,10 @@ constructor(
         if (newState == oldState) return
         val hasThemedChanged =
             newState.themeCode != oldState.themeCode || newState.isCircle != oldState.isCircle
+        val hasShapeChanged =
+            newState.iconShape != oldState.iconShape || newState.folderShape != oldState.folderShape
         iconState = newState
-        if (hasThemedChanged || newState.iconShape != oldState.iconShape) {
+        if (hasThemedChanged || hasShapeChanged) {
             // trigger listeners for theme change or shape change
             listeners.forEach { it.onThemeChanged() }
         }
@@ -172,10 +181,24 @@ constructor(
                 pickBestShape(iconMask)
             }
 
-        val folderRadius = shapeModel?.folderRadiusRatio ?: 1f
+        val folderShapeOverride = prefs.get(PREF_FOLDER_SHAPE)
+        val selectedFolderModel =
+            if (folderShapeOverride.isNotEmpty()) {
+                ShapesProvider.iconShapes.firstOrNull { it.key == folderShapeOverride }
+            } else {
+                null
+            }
+
+        val folderRadius = selectedFolderModel?.folderRadiusRatio ?: shapeModel?.folderRadiusRatio ?: 1f
         val folderShape =
-            if (oldState != null && oldState.folderRadius == folderRadius) {
+            if (oldState != null && oldState.folderShapeKey == folderShapeOverride && oldState.folderRadius == folderRadius) {
                 oldState.folderShape
+            } else if (selectedFolderModel != null) {
+                when (selectedFolderModel.key) {
+                    ShapesProvider.CIRCLE_KEY -> ShapeDelegate.Circle()
+                    ShapesProvider.SQUARE_KEY -> ShapeDelegate.RoundedSquare(selectedFolderModel.folderRadiusRatio)
+                    else -> pickBestShape(selectedFolderModel.pathString)
+                }
             } else if (folderRadius == 1f) {
                 ShapeDelegate.Circle()
             } else {
@@ -215,6 +238,7 @@ constructor(
             shapeRadius = shapeModel?.shapeRadius ?: DEFAULT_ICON_RADIUS,
             themeCode = themeCode,
             fileShape = fileShape,
+            folderShapeKey = folderShapeOverride,
         )
     }
 
@@ -229,6 +253,7 @@ constructor(
         val folderShape: ShapeDelegate,
         val shapeRadius: Float,
         val fileShape: ShapeDelegate,
+        val folderShapeKey: String = "",
     ) {
         val iconShapeInfo = IconShapeInfo.fromPath(iconShape.getPath(), DEFAULT_PATH_SIZE_INT)
     }
@@ -248,6 +273,7 @@ constructor(
 
         @JvmField val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getThemeManager)
         @JvmField val PREF_ICON_SHAPE = backedUpItem("icon_shape_model", "")
+        @JvmField val PREF_FOLDER_SHAPE = backedUpItem("folder_shape_model", "")
 
         @JvmField val DEFAULT_SHAPE_DELEGATE = pickBestShape(shapeStr = "")
 

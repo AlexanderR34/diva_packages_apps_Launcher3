@@ -64,5 +64,16 @@
         <item>Gota</item>
         <item>Cilindro</item>
     </string-array>
+
+    <string-array name="folder_shape_entries">
+        <item>Predeterminado (Coincidir con iconos)</item>
+        <item>Círculo</item>
+        <item>Cuadrado redondeado (Squircle)</item>
+        <item>Galleta de 4 lados (Trébol)</item>
+        <item>Galleta de 7 lados (Flor)</item>
+        <item>Arco</item>
+        <item>Gota</item>
+        <item>Cilindro</item>
+    </string-array>
 </resources>
 

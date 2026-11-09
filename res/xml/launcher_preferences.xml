@@ -251,6 +251,15 @@
             android:persistent="true" />
 
         <ListPreference
+            android:key="folder_shape_model"
+            android:title="@string/folder_shape_title"
+            android:summary="%s"
+            android:entries="@array/folder_shape_entries"
+            android:entryValues="@array/folder_shape_values"
+            android:defaultValue=""
+            android:persistent="true" />
+
+        <ListPreference
             android:key="pref_swipe_down_action"
             android:title="@string/swipe_down_action_title"
             android:summary="%s"

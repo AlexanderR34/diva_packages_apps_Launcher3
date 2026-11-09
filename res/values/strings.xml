@@ -659,6 +659,8 @@
     <string name="cylinder_shape_title">Cylinder</string>
     <string name="icon_shape_title">Icon shape</string>
     <string name="icon_shape_summary">Change the icon mask shape</string>
+    <string name="folder_shape_title">Folder shape</string>
+    <string name="folder_shape_summary">Change the individual shape of folders</string>
 
     <!-- Strings for home screen files -->
     <!-- Text for create new folder button [CHAR LIMIT=30] -->
