@@ -448,10 +448,25 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val WORKSPACE_ITEMS_LABEL_HIDDEN = backedUpItem("pref_workspace_items_label_hidden", false)
 
+        const val KEY_ALLAPPS_ITEMS_LABEL_HIDDEN: String = "pref_allapps_items_label_hidden"
+
+        @JvmField
+        val ALLAPPS_ITEMS_LABEL_HIDDEN = backedUpItem(KEY_ALLAPPS_ITEMS_LABEL_HIDDEN, false)
+
         const val KEY_BLUR_INTENSITY: String = "pref_blur_intensity"
 
         @JvmField
         val BLUR_INTENSITY = backedUpItem(KEY_BLUR_INTENSITY, 100)
+
+        const val KEY_ALLAPPS_BLUR_INTENSITY: String = "pref_allapps_blur_intensity"
+
+        @JvmField
+        val ALLAPPS_BLUR_INTENSITY = backedUpItem(KEY_ALLAPPS_BLUR_INTENSITY, 100)
+
+        const val KEY_RECENTS_BACKGROUND_BLUR_INTENSITY: String = "pref_recents_background_blur_intensity"
+
+        @JvmField
+        val RECENTS_BACKGROUND_BLUR_INTENSITY = backedUpItem(KEY_RECENTS_BACKGROUND_BLUR_INTENSITY, 100)
 
         const val KEY_DOCK_BLUR_INTENSITY: String = "pref_dock_blur_intensity"
 

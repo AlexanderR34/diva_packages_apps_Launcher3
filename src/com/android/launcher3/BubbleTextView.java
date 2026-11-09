@@ -758,6 +758,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             try {
                 return LauncherPrefs.get(getContext()).get(LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN);
             } catch (Exception ignored) {}
+        } else if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW
+                || mDisplay == DISPLAY_SEARCH_RESULT_APP_ROW) {
+            try {
+                return LauncherPrefs.get(getContext()).get(LauncherPrefs.ALLAPPS_ITEMS_LABEL_HIDDEN);
+            } catch (Exception ignored) {}
         }
         return false;
     }

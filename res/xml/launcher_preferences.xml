@@ -111,9 +111,9 @@
             android:persistent="true" />
 
         <SeekBarPreference
-            android:key="pref_blur_intensity"
-            android:title="@string/blur_intensity_title"
-            android:summary="@string/blur_intensity_summary"
+            android:key="pref_allapps_blur_intensity"
+            android:title="@string/allapps_blur_intensity_title"
+            android:summary="@string/allapps_blur_intensity_summary"
             android:defaultValue="100"
             android:max="100"
             android:min="0"
@@ -121,11 +121,28 @@
             launcher:showSeekBarValue="true"
             launcher:updatesContinuously="true" />
 
+        <SeekBarPreference
+            android:key="pref_recents_background_blur_intensity"
+            android:title="@string/recents_background_blur_intensity_title"
+            android:summary="@string/recents_background_blur_intensity_summary"
+            android:defaultValue="100"
+            android:max="100"
+            android:min="0"
+            launcher:min="0"
+            launcher:showSeekBarValue="true"
+            launcher:updatesContinuously="true" />
 
         <SwitchPreference
             android:key="pref_workspace_items_label_hidden"
             android:title="@string/workspace_hide_labels_title"
             android:summary="@string/workspace_hide_labels_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_allapps_items_label_hidden"
+            android:title="@string/allapps_hide_labels_title"
+            android:summary="@string/allapps_hide_labels_summary"
             android:defaultValue="false"
             android:persistent="true" />
 

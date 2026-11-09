@@ -716,6 +716,10 @@
 
     <!-- Visuals and blur customization -->
     <string name="interface_customization_title">Visuals &amp; interface</string>
+    <string name="allapps_blur_intensity_title">App drawer background blur</string>
+    <string name="allapps_blur_intensity_summary">Adjust background blur level in the app drawer (0% disables blur)</string>
+    <string name="recents_background_blur_intensity_title">Recents background blur</string>
+    <string name="recents_background_blur_intensity_summary">Adjust background blur level in overview and recents (0% disables blur)</string>
     <string name="blur_intensity_title">Background blur intensity</string>
     <string name="blur_intensity_summary">Adjust blur level on app drawer and recents (0% disables blur)</string>
 
@@ -724,6 +728,8 @@
 
     <string name="workspace_hide_labels_title">Hide labels on home screen</string>
     <string name="workspace_hide_labels_summary">Do not display text under app icons on desktop</string>
+    <string name="allapps_hide_labels_title">Hide labels in app drawer</string>
+    <string name="allapps_hide_labels_summary">Do not display text under app icons in all apps drawer</string>
 
     <string name="force_taskbar_title">Taskbar navigation bar</string>
     <string name="force_taskbar_summary">Show the tablet-style taskbar and navigation bar on phone without changing DPI</string>
@@ -750,7 +756,7 @@
 
 
     <string name="recents_clear_all_action_title">Clear all button in actions bar</string>
-    <string name="recents_clear_all_action_summary">Show \'Clear all\' alongside Screenshot and Select in overview actions</string>
+    <string name="recents_clear_all_action_summary">Show \'Clear all\' alongside Screenshot in overview actions</string>
 
     <string name="lock_desktop_title">Lock desktop layout</string>
     <string name="lock_desktop_summary">Prevent items and widgets on the home screen from being moved or removed</string>

@@ -27,6 +27,7 @@ import static com.android.launcher3.LauncherPrefs.FORCE_TASKBAR;
 import static com.android.launcher3.LauncherPrefs.GRID_NAME;
 import static com.android.launcher3.LauncherPrefs.HOTSEAT_COLUMNS;
 import static com.android.launcher3.LauncherPrefs.ICON_SIZE_SCALE;
+import static com.android.launcher3.LauncherPrefs.ALLAPPS_ITEMS_LABEL_HIDDEN;
 import static com.android.launcher3.LauncherPrefs.NON_FIXED_LANDSCAPE_GRID_NAME;
 import static com.android.launcher3.LauncherPrefs.RECENTS_STYLE;
 import static com.android.launcher3.LauncherPrefs.SHOW_DOCK_SEARCH;
@@ -308,6 +309,8 @@ public class InvariantDeviceProfile {
                 onConfigChanged();
             } else if (WORKSPACE_ITEMS_LABEL_HIDDEN.getSharedPrefKey().equals(key)) {
                 onConfigChanged();
+            } else if (ALLAPPS_ITEMS_LABEL_HIDDEN.getSharedPrefKey().equals(key)) {
+                onConfigChanged();
             } else if (FORCE_TASKBAR.getSharedPrefKey().equals(key)) {
                 onConfigChanged();
             } else if (HOTSEAT_COLUMNS.getSharedPrefKey().equals(key)) {
@@ -329,9 +332,9 @@ public class InvariantDeviceProfile {
                 onConfigChanged();
             }
         };
-        prefs.addListener(prefListener, FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, WORKSPACE_ITEMS_LABEL_HIDDEN, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE, ENABLE_SMARTSPACE);
+        prefs.addListener(prefListener, FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, WORKSPACE_ITEMS_LABEL_HIDDEN, ALLAPPS_ITEMS_LABEL_HIDDEN, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE, ENABLE_SMARTSPACE);
         lifeCycle.addCloseable(() -> prefs.removeListener(prefListener,
-                FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, WORKSPACE_ITEMS_LABEL_HIDDEN, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE, ENABLE_SMARTSPACE));
+                FIXED_LANDSCAPE_MODE, ENABLE_TWOLINE_ALLAPPS_TOGGLE, WORKSPACE_ITEMS_LABEL_HIDDEN, ALLAPPS_ITEMS_LABEL_HIDDEN, FORCE_TASKBAR, HOTSEAT_COLUMNS, DESKTOP_ROWS, DESKTOP_COLUMNS, DRAWER_COLUMNS, ICON_SIZE_SCALE, SHOW_DOCK_SEARCH, RECENTS_STYLE, ENABLE_SMARTSPACE));
 
         SimpleBroadcastReceiver localeReceiver = new SimpleBroadcastReceiver(context,
                 mMainExecutor, i -> onConfigChanged());

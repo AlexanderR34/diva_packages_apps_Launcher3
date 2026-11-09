@@ -947,11 +947,38 @@ public final class Utilities {
     }
 
     /**
+     * Returns the user configured app drawer background blur intensity (0 to 100 percent).
+     */
+    public static int getAllAppsBlurIntensity(Context context) {
+        if (context == null) return 100;
+        try {
+            int val = LauncherPrefs.get(context).get(LauncherPrefs.ALLAPPS_BLUR_INTENSITY);
+            return (val >= 0 && val <= 100) ? val : 100;
+        } catch (Exception e) {
+            return 100;
+        }
+    }
+
+    /**
+     * Returns the user configured recents background blur intensity (0 to 100 percent).
+     */
+    public static int getRecentsBackgroundBlurIntensity(Context context) {
+        if (context == null) return 100;
+        try {
+            int val = LauncherPrefs.get(context).get(LauncherPrefs.RECENTS_BACKGROUND_BLUR_INTENSITY);
+            return (val >= 0 && val <= 100) ? val : 100;
+        } catch (Exception e) {
+            return 100;
+        }
+    }
+
+    /**
      * Returns the user configured background blur intensity (0 to 100 percent).
      */
     public static int getBlurIntensity(Context context) {
+        if (context == null) return 100;
         try {
-            return LauncherPrefs.get(context).get(LauncherPrefs.BLUR_INTENSITY);
+            return Math.max(getAllAppsBlurIntensity(context), getRecentsBackgroundBlurIntensity(context));
         } catch (Exception e) {
             return 100;
         }

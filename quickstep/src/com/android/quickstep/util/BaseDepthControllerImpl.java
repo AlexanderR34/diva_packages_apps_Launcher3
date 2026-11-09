@@ -170,14 +170,22 @@ public class BaseDepthControllerImpl<
         }));
 
         LauncherPrefChangeListener blurIntensityListener = key -> {
-            if (LauncherPrefs.KEY_BLUR_INTENSITY.equals(key)) {
+            if (LauncherPrefs.KEY_BLUR_INTENSITY.equals(key)
+                    || LauncherPrefs.KEY_ALLAPPS_BLUR_INTENSITY.equals(key)
+                    || LauncherPrefs.KEY_RECENTS_BACKGROUND_BLUR_INTENSITY.equals(key)) {
                 applyDepthAndBlur(null, true, false);
             }
         };
         LauncherPrefs.get(container.asContext()).addListener(
-                blurIntensityListener, LauncherPrefs.BLUR_INTENSITY);
+                blurIntensityListener,
+                LauncherPrefs.BLUR_INTENSITY,
+                LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
+                LauncherPrefs.RECENTS_BACKGROUND_BLUR_INTENSITY);
         mContainer.closeOnDestroy(() -> LauncherPrefs.get(container.asContext()).removeListener(
-                blurIntensityListener, LauncherPrefs.BLUR_INTENSITY));
+                blurIntensityListener,
+                LauncherPrefs.BLUR_INTENSITY,
+                LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
+                LauncherPrefs.RECENTS_BACKGROUND_BLUR_INTENSITY));
     }
 
     @Override
@@ -263,7 +271,7 @@ public class BaseDepthControllerImpl<
             return;
         }
         mWaitingOnSurfaceValidity = false;
-        int blurIntensity = Utilities.getBlurIntensity(mContainer.asContext());
+        int blurIntensity = getEffectiveBlurIntensity();
         boolean hasOpaqueBg = mContainer.getScrimView().isFullyOpaque();
         boolean isSurfaceOpaque = !mHasContentBehindContainer && hasOpaqueBg && !mPauseBlurs && blurIntensity <= 0;
         // Only use depth for blur, not wallpaper zoom amount in case only zoom is applied.
@@ -311,6 +319,20 @@ public class BaseDepthControllerImpl<
         }
 
         onDepthAndBlurApplied();
+    }
+
+    private int getEffectiveBlurIntensity() {
+        try {
+            if (mContainer != null && mContainer.getStateManager() != null) {
+                STATE state = mContainer.getStateManager().getState();
+                STATE targetState = mContainer.getStateManager().getTargetState();
+                if ((state instanceof com.android.launcher3.uioverrides.states.AllAppsState)
+                        || (targetState instanceof com.android.launcher3.uioverrides.states.AllAppsState)) {
+                    return Utilities.getAllAppsBlurIntensity(mContainer.asContext());
+                }
+            }
+        } catch (Exception ignored) {}
+        return Utilities.getRecentsBackgroundBlurIntensity(mContainer != null ? mContainer.asContext() : null);
     }
 
     protected void onDepthAndBlurApplied() {}
