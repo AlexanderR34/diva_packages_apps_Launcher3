@@ -2397,7 +2397,9 @@ public abstract class RecentsView<
         // Clear all button alpha was set by the previous line.
         mActionsView.getIndexScrollAlpha().updateValue(1 - mClearAllButton.getScrollAlpha());
 
-        int style = Utilities.getRecentsStyle(getContext());
+        boolean isLandscape = !getPagedOrientationHandler().isLayoutNaturalToLauncher()
+                || mContainer.getDeviceProfile().getDeviceProperties().isLandscape();
+        int style = isLandscape ? 0 : Utilities.getRecentsStyle(getContext());
         if (!showAsGrid()) {
             int halfWidth = getWidth() / 2;
             int screenCenter = scroll + halfWidth;
@@ -2409,17 +2411,17 @@ public abstract class RecentsView<
                 float distanceFromCenter = (float) (childCenter - screenCenter) / Math.max(1, child.getWidth());
 
                 if (style == 2) {
-                    // Stacked Cards (iOS): Focused center card on top, left cards stack underneath with offset and depth
+                    // Stacked Cards (iOS): Focused center card on top, left cards stack underneath with subtle offset and depth
                     float zIndex;
                     if (distanceFromCenter <= 0) {
-                        zIndex = Math.max(0f, 100f + (distanceFromCenter * 15f));
-                        float scale = Math.max(0.85f, 1.0f + (distanceFromCenter * 0.06f));
+                        zIndex = Math.max(0f, 10f + (distanceFromCenter * 2f));
+                        float scale = Math.max(0.88f, 1.0f + (distanceFromCenter * 0.05f));
                         child.setScaleX(scale);
                         child.setScaleY(scale);
                         child.setAlpha(1.0f);
-                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.35f);
+                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.18f);
                     } else {
-                        zIndex = Math.max(0f, 100f - (distanceFromCenter * 15f));
+                        zIndex = Math.max(0f, 10f - (distanceFromCenter * 2f));
                         child.setScaleX(1.0f);
                         child.setScaleY(1.0f);
                         child.setAlpha(1.0f);
@@ -2430,21 +2432,21 @@ public abstract class RecentsView<
                 } else if (style == 3 || style == 4) {
                     // Centered Carousel (One UI): Modern card flow, focused card prominent in center, side cards peeking elegantly
                     float absDist = Math.abs(distanceFromCenter);
-                    float scale = Math.max(0.86f, 1.0f - (absDist * 0.12f));
+                    float scale = Math.max(0.88f, 1.0f - (absDist * 0.10f));
                     child.setScaleX(scale);
                     child.setScaleY(scale);
                     child.setAlpha(1.0f);
-                    child.setTranslationZ(Math.max(0f, 100f - (absDist * 15f)));
+                    child.setTranslationZ(Math.max(0f, 10f - (absDist * 2f)));
                     child.setCameraDistance(child.getWidth() * 20f);
                     child.setPivotY(child.getHeight() * 0.5f);
                     if (distanceFromCenter < -0.05f) {
                         child.setPivotX(child.getWidth() * 0.85f);
-                        child.setRotationY(Math.min(14f, -distanceFromCenter * 12f));
-                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.08f);
+                        child.setRotationY(Math.min(10f, -distanceFromCenter * 8f));
+                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.05f);
                     } else if (distanceFromCenter > 0.05f) {
                         child.setPivotX(child.getWidth() * 0.15f);
-                        child.setRotationY(Math.max(-14f, -distanceFromCenter * 12f));
-                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.08f);
+                        child.setRotationY(Math.max(-10f, -distanceFromCenter * 8f));
+                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.05f);
                     } else {
                         child.setPivotX(child.getWidth() * 0.5f);
                         child.setRotationY(0f);
@@ -5697,7 +5699,9 @@ public abstract class RecentsView<
 
     /** Returns {@code true} if the overview tasks are displayed as a grid. */
     public boolean showAsGrid() {
-        int recentsStyle = Utilities.getRecentsStyle(getContext());
+        boolean isLandscape = !getPagedOrientationHandler().isLayoutNaturalToLauncher()
+                || mContainer.getDeviceProfile().getDeviceProperties().isLandscape();
+        int recentsStyle = isLandscape ? 0 : Utilities.getRecentsStyle(getContext());
         if (recentsStyle == 1) {
             return true;
         }

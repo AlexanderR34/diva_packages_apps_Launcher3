@@ -562,6 +562,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     public boolean isSearching() {
+        if (mSearchUiManager instanceof com.android.launcher3.allapps.search.AppsSearchContainerLayout) {
+            if (((com.android.launcher3.allapps.search.AppsSearchContainerLayout) mSearchUiManager).isPixelSearchOverlayVisible()) {
+                return true;
+            }
+        }
         return mIsSearching;
     }
 

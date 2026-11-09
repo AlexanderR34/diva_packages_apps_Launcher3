@@ -135,6 +135,10 @@ public class AllAppsSearchBarController
     @Override
     public boolean onBackKey() {
         reset();
+        if (mLauncher != null && mLauncher.getAppsView() != null
+                && mLauncher.getAppsView().getSearchUiManager() != null) {
+            mLauncher.getAppsView().getSearchUiManager().resetSearch();
+        }
         return true;
     }
 

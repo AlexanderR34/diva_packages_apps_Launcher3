@@ -405,6 +405,17 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
                     Gravity.CENTER,
                     outRect,
                     orientationHandler);
+
+            boolean isLandscape = !orientationHandler.isLayoutNaturalToLauncher()
+                    || dp.getDeviceProperties().isLandscape();
+            if (!dp.getDeviceProperties().isLargeScreen()
+                    && isLandscape
+                    && dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent()) {
+                // When taskbar is enabled in landscape mode on phones, shift task cards slightly upwards
+                // so they do not crowd or overlap with the bottom taskbar.
+                int shiftY = Math.round(36f * res.getDisplayMetrics().density);
+                outRect.offset(0, -shiftY);
+            }
         }
     }
 
@@ -517,7 +528,8 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
 
         PointF taskDimension = getTaskDimension(dp);
         float scale = rowHeight / taskDimension.y;
-        if (com.android.launcher3.Utilities.getRecentsStyle(context) == 1
+        if (!dp.getDeviceProperties().isLandscape()
+                && com.android.launcher3.Utilities.getRecentsStyle(context) == 1
                 && dp.getDeviceProperties().isPhone()) {
             scale *= 0.88f;
         }

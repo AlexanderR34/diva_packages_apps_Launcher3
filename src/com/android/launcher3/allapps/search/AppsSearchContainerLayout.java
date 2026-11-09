@@ -268,6 +268,8 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
         mPixelSearchOverlay = new LinearLayout(context);
         mPixelSearchOverlay.setOrientation(LinearLayout.VERTICAL);
+        mPixelSearchOverlay.setClickable(true);
+        mPixelSearchOverlay.setFocusable(true);
         int sidePad = Math.round(16f * density);
         mPixelSearchOverlay.setPadding(sidePad, 0, sidePad, Math.round(16f * density));
         mPixelSearchOverlay.setVisibility(GONE);
@@ -644,8 +646,18 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         overlayLp.topMargin = topOffset;
         mPixelSearchOverlay.setLayoutParams(overlayLp);
         boolean hasApps = mAppsRowContainer != null && mAppsRowContainer.getVisibility() == VISIBLE;
-        mPixelSearchOverlay.setVisibility((total > 0 || hasApps) ? VISIBLE : GONE);
-        mPixelSearchOverlay.bringToFront();
+        boolean showOverlay = (total > 0 || hasApps);
+        mPixelSearchOverlay.setVisibility(showOverlay ? VISIBLE : GONE);
+        if (showOverlay) {
+            mPixelSearchOverlay.bringToFront();
+            if (mAppsView != null && mAppsView.getAppsRecyclerViewContainer() != null) {
+                mAppsView.getAppsRecyclerViewContainer().setVisibility(INVISIBLE);
+            }
+        } else {
+            if (mAppsView != null && mAppsView.getAppsRecyclerViewContainer() != null) {
+                mAppsView.getAppsRecyclerViewContainer().setVisibility(VISIBLE);
+            }
+        }
 
         // When focused with empty query, hide main A-Z recycler below the top prediction row
         // so it looks clean like Pixel Launcher screenshot 2
@@ -656,7 +668,11 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         }
     }
 
-    private void hidePixelSearchOverlay() {
+    public boolean isPixelSearchOverlayVisible() {
+        return mPixelSearchOverlay != null && mPixelSearchOverlay.getVisibility() == VISIBLE;
+    }
+
+    public void hidePixelSearchOverlay() {
         if (mPixelSearchOverlay != null) {
             mPixelSearchOverlay.setVisibility(GONE);
         }
@@ -664,8 +680,13 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             mAppsRowContainer.removeAllViews();
             mAppsRowContainer.setVisibility(GONE);
         }
-        if (mAppsView != null && mAppsView.getActiveRecyclerView() != null) {
-            mAppsView.getActiveRecyclerView().setAlpha(1f);
+        if (mAppsView != null) {
+            if (mAppsView.getAppsRecyclerViewContainer() != null) {
+                mAppsView.getAppsRecyclerViewContainer().setVisibility(VISIBLE);
+            }
+            if (mAppsView.getActiveRecyclerView() != null) {
+                mAppsView.getActiveRecyclerView().setAlpha(1f);
+            }
         }
     }
 

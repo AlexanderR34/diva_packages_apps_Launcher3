@@ -575,7 +575,12 @@ public class Launcher extends StatefulActivity<LauncherState>
                 ExtendedEditText editText = searchManager != null ? searchManager.getEditText() : null;
                 boolean isSearching = appsView.isSearching();
                 boolean hasQuery = editText != null && (editText.isFocused() || editText.length() > 0);
-                if (isSearching || hasQuery) {
+                boolean isOverlayOpen = false;
+                if (searchManager instanceof com.android.launcher3.allapps.search.AppsSearchContainerLayout) {
+                    isOverlayOpen = ((com.android.launcher3.allapps.search.AppsSearchContainerLayout) searchManager)
+                            .isPixelSearchOverlayVisible();
+                }
+                if (isSearching || hasQuery || isOverlayOpen) {
                     return new OnBackAnimationCallback() {
                         @Override
                         public void onBackInvoked() {
@@ -586,6 +591,9 @@ public class Launcher extends StatefulActivity<LauncherState>
                                 editText.setText("");
                                 editText.clearFocus();
                                 editText.hideKeyboard();
+                            }
+                            if (appsView.getAppsRecyclerViewContainer() != null) {
+                                appsView.getAppsRecyclerViewContainer().setVisibility(View.VISIBLE);
                             }
                         }
                     };

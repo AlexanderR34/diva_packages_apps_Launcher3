@@ -100,6 +100,9 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
 
     /** For this state, whether tasks should layout as a grid rather than a list. */
     override fun displayOverviewTasksAsGrid(deviceProfile: DeviceProfile): Boolean {
+        if (deviceProfile.deviceProperties.isLandscape) {
+            return hasFlag(FLAG_SHOW_AS_GRID) && deviceProfile.deviceProperties.isLargeScreen
+        }
         val recentsStyle = com.android.launcher3.Utilities.getRecentsStyle()
         if (recentsStyle == 1) return true
         if (recentsStyle != 0) return false
