@@ -211,49 +211,9 @@ public interface TaskShortcutFactory {
         }
 
         private void startActivity() {
-            final ActivityOptions options = makeLaunchOptions(mTarget);
-            if (options == null) {
-                return;
-            }
-            final Task.TaskKey taskKey = mTaskContainer.getTask().key;
-            final int taskId = taskKey.id;
-            options.setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON);
-            if (ActivityManagerWrapper.getInstance().startActivityFromRecents(taskId,
-                    options)) {
-                final Runnable animStartedListener = () -> {
-                    // Hide the task view and wait for the window to be resized
-                    // TODO: Consider animating in launcher and do an in-place start activity
-                    //       afterwards
-                    mRecentsView.setIgnoreResetTask(taskId);
-                    mTaskView.setAlpha(0f);
-                };
-
-                final int[] position = new int[2];
-                View snapShotView = mTaskContainer.getSnapshotView();
-                snapShotView.getLocationOnScreen(position);
-                final int width = (int) (snapShotView.getWidth() * mTaskView.getScaleX());
-                final int height = (int) (snapShotView.getHeight() * mTaskView.getScaleY());
-                final Rect taskBounds = new Rect(position[0], position[1],
-                        position[0] + width, position[1] + height);
-
-                // Take the thumbnail of the task without a scrim and apply it back after
-                Bitmap thumbnail = mTaskContainer.getThumbnail();
-
-                AppTransitionAnimationSpecsFuture future =
-                        new AppTransitionAnimationSpecsFuture(mHandler) {
-                            @Override
-                            public List<AppTransitionAnimationSpecCompat> composeSpecs() {
-                                return Collections.singletonList(
-                                        new AppTransitionAnimationSpecCompat(
-                                                taskId, thumbnail, taskBounds));
-                            }
-                        };
-                overridePendingAppTransitionMultiThumbFuture(
-                        future, animStartedListener, mHandler, true /* scaleUp */,
-                        taskKey.displayId);
-                mTarget.getStatsLogManager().logger().withItemInfo(mTaskContainer.getItemInfo())
-                            .log(mLauncherEvent);
-            }
+            Task task = mTaskContainer.getTask();
+            Context context = mTarget.asContext();
+            startLMOFreeform(context, task);
         }
 
         /**
@@ -382,20 +342,42 @@ public interface TaskShortcutFactory {
         }
 
         private void startFreeform() {
-            ActivityOptions activityOptions = ActivityOptions.makeBasic();
-            activityOptions.setLaunchWindowingMode(WINDOWING_MODE_FREEFORM);
-            final View decorView = mTarget.getWindow().getDecorView();
-            final WindowInsets insets = decorView != null ? decorView.getRootWindowInsets() : null;
-            int insetLeft = insets != null ? insets.getSystemWindowInsetLeft() : 0;
-            int insetTop = insets != null ? insets.getSystemWindowInsetTop() : 0;
-            int decorW = decorView != null ? decorView.getWidth() : 1080;
-            int decorH = decorView != null ? decorView.getHeight() : 2400;
-            final Rect r = new Rect(0, 0, (int) (decorW * 0.85f), (int) (decorH * 0.70f));
-            r.offsetTo(insetLeft + (decorW - r.width()) / 2, insetTop + (decorH - r.height()) / 3);
-            activityOptions.setLaunchBounds(r);
-            activityOptions.setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON);
-            final int taskId = mTaskContainer.getTask().key.id;
-            ActivityManagerWrapper.getInstance().startActivityFromRecents(taskId, activityOptions);
+            Task task = mTaskContainer.getTask();
+            Context context = mTarget.asContext();
+            startLMOFreeform(context, task);
+        }
+    }
+
+    static void startLMOFreeform(Context context, Task task) {
+        if (task == null || task.key == null || context == null) {
+            return;
+        }
+        String pkg = task.key.getPackageName();
+        String cls = task.key.getComponent() != null ? task.key.getComponent().getClassName() : null;
+        int taskId = task.key.id;
+        int userId = task.key.userId;
+
+        if (pkg != null) {
+            Intent intent = new Intent("com.libremobileos.freeform.START_FREEFORM");
+            intent.setPackage("com.libremobileos.freeform");
+            intent.putExtra("packageName", pkg);
+            if (cls != null) {
+                intent.putExtra("activityName", cls);
+            }
+            intent.putExtra("taskId", taskId);
+            intent.putExtra("userId", userId);
+            intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+            try {
+                context.sendBroadcastAsUser(intent, UserHandle.of(userId));
+                return;
+            } catch (Exception e) {
+                try {
+                    context.sendBroadcast(intent);
+                    return;
+                } catch (Exception ex) {
+                    Log.e("TaskShortcutFactory", "Failed to broadcast to LMO Freeform", ex);
+                }
+            }
         }
     }
 
