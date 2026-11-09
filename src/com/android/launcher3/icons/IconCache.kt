@@ -159,9 +159,13 @@ constructor(
     fun clearDbAndMemoryCache() {
         try {
             iconDb.clear()
+            iconDb.close()
+            iconDb = createIconDb(iconPixelSize)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to clear iconDb", e)
         }
+        defaultIcon = null
+        userFlagOpMap.clear()
         clearMemoryCache()
     }
 

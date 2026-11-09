@@ -582,13 +582,18 @@ public class SettingsActivity extends FragmentActivity
                 try {
                     com.android.launcher3.LauncherAppState appState = com.android.launcher3.LauncherAppState.getInstance(context);
                     appState.getIconProvider().updateSystemState();
+                    com.android.launcher3.icons.LauncherIcons.clearPool(context);
                     com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute(() -> {
                         try {
                             appState.getIconCache().clearDbAndMemoryCache();
-                        } catch (Exception ignored) {}
-                        appState.getModel().forceReload("icon_pack");
+                        } catch (Throwable ignored) {}
+                        com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute(() -> {
+                            try {
+                                appState.getModel().forceReload("icon_pack");
+                            } catch (Throwable ignored) {}
+                        });
                     });
-                } catch (Exception ignored) {}
+                } catch (Throwable ignored) {}
                 populateIconPackScreen(screen);
                 return true;
             });
@@ -627,13 +632,18 @@ public class SettingsActivity extends FragmentActivity
                     try {
                         com.android.launcher3.LauncherAppState appState = com.android.launcher3.LauncherAppState.getInstance(context);
                         appState.getIconProvider().updateSystemState();
+                        com.android.launcher3.icons.LauncherIcons.clearPool(context);
                         com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute(() -> {
                             try {
                                 appState.getIconCache().clearDbAndMemoryCache();
-                            } catch (Exception ignored) {}
-                            appState.getModel().forceReload("icon_pack");
+                            } catch (Throwable ignored) {}
+                            com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute(() -> {
+                                try {
+                                    appState.getModel().forceReload("icon_pack");
+                                } catch (Throwable ignored) {}
+                            });
                         });
-                    } catch (Exception ignored) {}
+                    } catch (Throwable ignored) {}
                     populateIconPackScreen(screen);
                     return true;
                 });
