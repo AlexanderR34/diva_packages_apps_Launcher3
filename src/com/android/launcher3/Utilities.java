@@ -1574,15 +1574,10 @@ public final class Utilities {
     }
 
     /**
-     * Returns the configured Recents pop-up view mode ("bubble" or "freeform").
+     * Returns the configured Recents pop-up view mode (default native "bubble").
      */
     public static String getRecentsPopupMode(Context context) {
-        if (context == null) return "bubble";
-        try {
-            return LauncherPrefs.get(context).get(LauncherPrefs.RECENTS_POPUP_MODE);
-        } catch (Exception e) {
-            return "bubble";
-        }
+        return "bubble";
     }
 
     /**

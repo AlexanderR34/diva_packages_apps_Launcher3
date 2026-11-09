@@ -569,6 +569,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             enforceDragParity("onDragStart", 0, 0);
         }
 
+        final int activePage = getNextPage();
+
         if (mDragInfo != null && mDragInfo.cell != null) {
             CellLayout layout = (CellLayout) (mDragInfo.cell instanceof LauncherAppWidgetHostView
                     ? dragObject.dragView.getContentViewParent().getParent()
@@ -613,6 +615,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mLauncher.getStateManager().goToState(
                     (enableCursorDrivenWorkflows() && options.isMouseDrag)
                             ? DESKTOP_DRAG_MODE : SPRING_LOADED);
+        }
+        if (dragObject.dragInfo == null
+                || dragObject.dragInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET) {
+            if (activePage >= 0 && activePage < getPageCount() && getNextPage() != activePage) {
+                setCurrentPage(activePage);
+            }
         }
         mStatsLogManager.logger().withItemInfo(dragObject.dragInfo)
                 .withInstanceId(dragObject.logInstanceId)
@@ -915,7 +923,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 lastChildOnScreen = true;
             }
             CellLayout cl = (CellLayout) mDragSourceInternal.getParent();
-            if (!FOLDABLE_SINGLE_PAGE.get() && getLeftmostVisiblePageForIndex(indexOfChild(cl))
+            int clIndex = indexOfChild(cl);
+            if (clIndex >= 0 && !FOLDABLE_SINGLE_PAGE.get() && getLeftmostVisiblePageForIndex(clIndex)
                     == getLeftmostVisiblePageForIndex(getPageCount() - 1)) {
                 childOnFinalScreen = true;
             }
@@ -3186,8 +3195,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (hotseat == null || !hotseat.isValidDropTarget(dragObject)) {
             return false;
         }
-        getViewBoundsRelativeToWorkspace(hotseat.getShortcutsAndWidgets(), mTempRect);
-        return mTempRect.contains(dragObject.x, dragObject.y);
+        float[] pts = new float[] { dragObject.x, dragObject.y };
+        mLauncher.getDragLayer().mapCoordInSelfToDescendant(hotseat, pts);
+        return pts[0] >= 0 && pts[0] <= hotseat.getWidth()
+                && pts[1] >= 0 && pts[1] <= hotseat.getHeight();
     }
 
     private CellLayout checkDragObjectIsOverNeighbourPages(DragObject d, float centerX) {
@@ -3246,8 +3257,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private CellLayout verifyInsidePage(int pageNo, float x, float y) {
         if (pageNo >= 0 && pageNo < getPageCount()) {
             CellLayout cl = (CellLayout) getChildAt(pageNo);
-            if (x >= cl.getLeft() && x <= cl.getRight()
-                    && y >= cl.getTop() && y <= cl.getBottom()) {
+            if (cl == null) return null;
+            float[] pts = new float[] { x, y };
+            mLauncher.getDragLayer().mapCoordInSelfToDescendant(cl, pts);
+            if (pts[0] >= 0 && pts[0] <= cl.getWidth()
+                    && pts[1] >= 0 && pts[1] <= cl.getHeight()) {
                 // This point is inside the cell layout
                 return cl;
             }

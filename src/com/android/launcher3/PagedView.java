@@ -950,7 +950,18 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
 
     @Override
     public boolean requestChildRectangleOnScreen(View child, Rect rectangle, boolean immediate) {
-        int page = indexOfChild(child);
+        View directChild = child;
+        while (directChild != null && directChild.getParent() != this) {
+            if (!(directChild.getParent() instanceof View)) {
+                directChild = null;
+                break;
+            }
+            directChild = (View) directChild.getParent();
+        }
+        int page = indexOfChild(directChild);
+        if (page < 0 || page >= getPageCount()) {
+            return false;
+        }
         if (!isVisible(page) || !mScroller.isFinished()) {
             if (immediate) {
                 setCurrentPage(page);

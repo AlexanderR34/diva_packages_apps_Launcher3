@@ -436,18 +436,14 @@ public interface TaskShortcutFactory {
             if (task == null || task.key == null) {
                 return null;
             }
-            Context context = container.asContext();
-            String mode = Utilities.getRecentsPopupMode(context);
-            int iconRes = "freeform".equals(mode)
-                    ? R.drawable.ic_caption_desktop_button_foreground
-                    : R.drawable.ic_bubble_button;
+            int iconRes = R.drawable.ic_bubble_button;
 
             return Collections.singletonList(new PopupViewSystemShortcut(
                     iconRes,
                     R.string.recent_task_option_popup,
                     container,
                     taskContainer,
-                    mode));
+                    "bubble"));
         }
 
         @Override

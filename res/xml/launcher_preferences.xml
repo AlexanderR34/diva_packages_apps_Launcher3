@@ -191,15 +191,6 @@
             android:defaultValue="0"
             android:persistent="true" />
 
-        <ListPreference
-            android:key="pref_recents_popup_mode"
-            android:title="@string/recents_popup_mode_title"
-            android:summary="%s"
-            android:entries="@array/recents_popup_mode_entries"
-            android:entryValues="@array/recents_popup_mode_values"
-            android:defaultValue="bubble"
-            android:persistent="true" />
-
         <SwitchPreference
             android:key="pref_recents_clear_all_action"
             android:title="@string/recents_clear_all_action_title"
