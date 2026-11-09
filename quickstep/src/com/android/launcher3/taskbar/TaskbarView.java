@@ -290,7 +290,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
         if (deviceProfile.getDeviceProperties().isPhone()
                 && !deviceProfile.getDeviceProperties().isLandscape()) {
-            return 4;
+            return Math.max(4, deviceProfile.inv.numShownHotseatIcons + 2);
         }
         int availableWidth = deviceProfile.getDeviceProperties().getWidthPx();
         int defaultEdgeMargin = getResources().getDimensionPixelSize(
@@ -827,9 +827,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         traceBegin(TRACE_TAG_APP, "TaskbarView#updateHotseatItems");
         int numViewsAnimated = 0;
         final boolean isPhone = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone();
-        final boolean isLandscape = mActivityContext.getDeviceProfile().getDeviceProperties().isLandscape();
-        final int numMaxIcons = (isPhone && !isLandscape)
-                ? 2
+        final int numMaxIcons = isPhone
+                ? mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons()
                 : Math.min(
                         mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons(),
                         Math.max(1, mMaxNumIcons - 2));
@@ -1469,7 +1468,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 boolean needMoreSpaceForNav = layoutRtl
                         ? navSpaceNeeded > (iconEnd - spaceNeeded)
                         : iconEnd > (right - navSpaceNeeded);
-                if (needMoreSpaceForNav && !mActivityContext.shouldStartAlignTaskbar()) {
+                if (needMoreSpaceForNav && !mActivityContext.shouldStartAlignTaskbar()
+                        && !deviceProfile.getDeviceProperties().isPhone()) {
                     // Add offset to account for nav bar when taskbar is centered
                     int offset = layoutRtl
                             ? navSpaceNeeded - (centerAlignIconEnd - spaceNeeded)

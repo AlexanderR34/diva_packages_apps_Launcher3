@@ -2844,14 +2844,18 @@ public abstract class RecentsView<
 
         setEnableFreeScroll(true);
         boolean isRunningTaskBlurred = isRunningTaskBlurred();
+        boolean isLandscape = !getPagedOrientationHandler().isLayoutNaturalToLauncher()
+                || mContainer.getDeviceProfile().getDeviceProperties().isLandscape();
+        boolean isStyleSupported = isLandscape || Utilities.getRecentsStyle(getContext()) == 0;
         boolean enableLiveTile = (mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS)
-                && !isRunningTaskBlurred;
+                && !isRunningTaskBlurred
+                && isStyleSupported;
         setEnableDrawingLiveTile(enableLiveTile);
         Log.d(TAG, "onGestureAnimationEnd - mEnableDrawingLiveTile: " + mEnableDrawingLiveTile);
         if (mEnableDrawingLiveTile) {
             mBlurUtils.setDrawLiveTileBelowRecents(true);
             redrawLiveTile();
-        } else if (isRunningTaskBlurred) {
+        } else {
             mBlurUtils.setDrawLiveTileBelowRecents(false);
             switchToScreenshot(null);
         }
@@ -2954,11 +2958,13 @@ public abstract class RecentsView<
         setCurrentTask(runningTaskViewId);
 
         runOnPageScrollsInitialized(() -> setCurrentPage(getRunningTaskIndex()));
-        if (isRunningTaskBlurred()) {
-            setRunningTaskViewShowScreenshot(true);
-        } else {
-            setRunningTaskViewShowScreenshot(false);
-        }
+        boolean isLandscape = !getPagedOrientationHandler().isLayoutNaturalToLauncher()
+                || mContainer.getDeviceProfile().getDeviceProperties().isLandscape();
+        boolean canDrawLiveTile = mEnableDrawingLiveTile
+                && mRemoteTargetHandles != null
+                && !isRunningTaskBlurred()
+                && (isLandscape || Utilities.getRecentsStyle(getContext()) == 0);
+        setRunningTaskViewShowScreenshot(!canDrawLiveTile);
         setRunningTaskHidden(runningTaskTileHidden);
         // Update task size after setting current task.
         updateTaskSize();

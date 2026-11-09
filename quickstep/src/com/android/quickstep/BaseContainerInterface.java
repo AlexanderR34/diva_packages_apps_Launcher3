@@ -392,9 +392,16 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
             float maxScale = res.getFloat(R.dimen.overview_max_scale);
             int taskMargin = dp.getOverviewProfile().getTaskMarginPx();
             // In fake orientation, OverviewActions is hidden and we only leave a margin there.
-            int overviewActionsClaimedSpace = orientationHandler.isLayoutNaturalToLauncher()
-                    ? dp.getOverviewActionsClaimedSpace()
-                    : dp.getOverviewProfile().getActionsTopMarginPx();
+            int overviewActionsClaimedSpace;
+            if (orientationHandler.isLayoutNaturalToLauncher()) {
+                overviewActionsClaimedSpace = dp.getOverviewActionsClaimedSpace();
+            } else {
+                int baseSpace = dp.getOverviewProfile().getActionsTopMarginPx();
+                if (dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent()) {
+                    baseSpace += dp.getOverviewActionsClaimedSpaceBelow();
+                }
+                overviewActionsClaimedSpace = baseSpace;
+            }
             calculateTaskSizeInternal(
                     context,
                     dp,
@@ -408,12 +415,11 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
 
             boolean isLandscape = !orientationHandler.isLayoutNaturalToLauncher()
                     || dp.getDeviceProperties().isLandscape();
-            if (!dp.getDeviceProperties().isLargeScreen()
-                    && isLandscape
+            if (dp.getDeviceProperties().isPhone()
                     && dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent()) {
-                // When taskbar is enabled in landscape mode on phones, shift task cards slightly upwards
-                // so they do not crowd or overlap with the bottom taskbar.
-                int shiftY = Math.round(36f * res.getDisplayMetrics().density);
+                // When taskbar is enabled on phones, shift task cards upwards so they are
+                // cleanly separated and never crowd or touch the taskbar.
+                int shiftY = Math.round((isLandscape ? 40f : 28f) * res.getDisplayMetrics().density);
                 outRect.offset(0, -shiftY);
             }
         }

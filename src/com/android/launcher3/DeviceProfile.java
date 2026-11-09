@@ -1108,7 +1108,7 @@ public class DeviceProfile {
         if (mDeviceProperties.isPhone()) {
             return mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
                     ? (getTaskbarProfile().getTransientTaskbarClaimedSpace()
-                            + Math.round(20f * mMetrics.density))
+                            + Math.round(36f * mMetrics.density))
                     : mDeviceProperties.getInsets().bottom;
         }
         return mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
