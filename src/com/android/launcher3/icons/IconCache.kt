@@ -602,7 +602,12 @@ constructor(
                     entry.contentDescription,
                 )
             else entry.contentDescription
-        info.bitmap = entry.bitmap
+        val customBmp = if (cn != null) Utilities.getCustomAppIcon(context, cn) else null
+        if (customBmp != null) {
+            info.bitmap = BitmapInfo.fromBitmap(customBmp)
+        } else {
+            info.bitmap = entry.bitmap
+        }
         // Clear any previously set appTitle, if the packageOverride is no longer valid
         info.appTitle = null
         if (entry.bitmap == null) {

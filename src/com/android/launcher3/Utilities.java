@@ -1574,15 +1574,21 @@ public final class Utilities {
         return null;
     }
 
+    private static final java.util.Map<String, android.graphics.Bitmap> sCustomAppIconCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     public static void setCustomAppIcon(Context context, android.content.ComponentName cn, android.graphics.Bitmap icon) {
         if (context == null || cn == null) return;
+        String key = cn.flattenToShortString().replace('/', '_');
         java.io.File dir = new java.io.File(context.getFilesDir(), "custom_icons");
         if (!dir.exists()) dir.mkdirs();
-        java.io.File file = new java.io.File(dir, cn.flattenToShortString().replace('/', '_') + ".png");
+        java.io.File file = new java.io.File(dir, key + ".png");
         if (icon == null) {
+            sCustomAppIconCache.remove(key);
             file.delete();
             return;
         }
+        sCustomAppIconCache.put(key, icon);
         try (java.io.FileOutputStream fos = new java.io.FileOutputStream(file)) {
             icon.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos);
         } catch (Exception ignored) {}
@@ -1590,12 +1596,35 @@ public final class Utilities {
 
     public static android.graphics.Bitmap getCustomAppIcon(Context context, android.content.ComponentName cn) {
         if (context == null || cn == null) return null;
+        String key = cn.flattenToShortString().replace('/', '_');
+        android.graphics.Bitmap cached = sCustomAppIconCache.get(key);
+        if (cached != null && !cached.isRecycled()) {
+            return cached;
+        }
         java.io.File file = new java.io.File(new java.io.File(context.getFilesDir(), "custom_icons"),
-                cn.flattenToShortString().replace('/', '_') + ".png");
+                key + ".png");
         if (file.exists()) {
-            return android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath());
+            android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath());
+            if (bmp != null) {
+                sCustomAppIconCache.put(key, bmp);
+                return bmp;
+            }
         }
         return null;
+    }
+
+    public static void setPendingCustomIconComponent(Context context, android.content.ComponentName cn) {
+        if (context == null) return;
+        LauncherPrefs.getPrefs(context).edit().putString(
+                "pending_custom_icon_component",
+                cn != null ? cn.flattenToString() : null
+        ).apply();
+    }
+
+    public static android.content.ComponentName getPendingCustomIconComponent(Context context) {
+        if (context == null) return null;
+        String flat = LauncherPrefs.getPrefs(context).getString("pending_custom_icon_component", null);
+        return flat != null ? android.content.ComponentName.unflattenFromString(flat) : null;
     }
 
     public static boolean isNotificationDotCountEnabled(Context context) {

@@ -808,22 +808,34 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
 
         if (requestCode == REQUEST_PICK_CUSTOM_ICON) {
-            if (resultCode == RESULT_OK && data != null && data.getData() != null
-                    && sPendingCustomIconComponent != null) {
+            ComponentName pendingCn = sPendingCustomIconComponent != null
+                    ? sPendingCustomIconComponent
+                    : Utilities.getPendingCustomIconComponent(this);
+            if (resultCode == RESULT_OK && data != null && pendingCn != null) {
                 android.net.Uri uri = data.getData();
-                try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
-                    android.graphics.Bitmap raw = android.graphics.BitmapFactory.decodeStream(is);
-                    if (raw != null) {
-                        int iconSize = getDeviceProfile().getWorkspaceProfile().getIconSizePx();
-                        android.graphics.Bitmap scaled = android.graphics.Bitmap.createScaledBitmap(raw, iconSize, iconSize, true);
-                        Utilities.setCustomAppIcon(this, sPendingCustomIconComponent, scaled);
-                        getModel().forceReload("custom_icon_updated");
+                if (uri == null && data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                    uri = data.getClipData().getItemAt(0).getUri();
+                }
+                if (uri != null) {
+                    try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
+                        android.graphics.Bitmap raw = android.graphics.BitmapFactory.decodeStream(is);
+                        if (raw != null) {
+                            int iconSize = getDeviceProfile().getWorkspaceProfile().getIconSizePx();
+                            android.graphics.Bitmap scaled = android.graphics.Bitmap.createScaledBitmap(raw, iconSize, iconSize, true);
+                            Utilities.setCustomAppIcon(this, pendingCn, scaled);
+                            try {
+                                LauncherAppState.getInstance(this).getIconCache()
+                                        .remove(pendingCn, android.os.Process.myUserHandle());
+                            } catch (Exception ignored) {}
+                            getModel().forceReload("custom_icon_updated");
+                        }
+                    } catch (Exception e) {
+                        android.util.Log.e("Launcher", "Error decoding custom icon", e);
                     }
-                } catch (Exception e) {
-                    android.util.Log.e("Launcher", "Error decoding custom icon", e);
                 }
             }
             sPendingCustomIconComponent = null;
+            Utilities.setPendingCustomIconComponent(this, null);
             return;
         }
 

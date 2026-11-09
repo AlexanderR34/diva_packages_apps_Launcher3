@@ -627,9 +627,11 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                             }
                             if (activity != null) {
                                 Launcher.sPendingCustomIconComponent = mComponentName;
+                                Utilities.setPendingCustomIconComponent(context, mComponentName);
                                 Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                                 intent.setType("image/*");
                                 intent.addCategory(Intent.CATEGORY_OPENABLE);
+                                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                                 activity.startActivityForResult(
                                         Intent.createChooser(intent, context.getString(R.string.select_new_image)),
                                         Launcher.REQUEST_PICK_CUSTOM_ICON);
@@ -638,6 +640,10 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                     })
                     .setNeutralButton(R.string.restore_default_icon, (dialog, which) -> {
                         Utilities.setCustomAppIcon(context, mComponentName, null);
+                        try {
+                            com.android.launcher3.LauncherAppState.getInstance(context).getIconCache()
+                                    .remove(mComponentName, android.os.Process.myUserHandle());
+                        } catch (Exception ignored) {}
                         com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload("custom_icon_restored");
                     })
                     .setNegativeButton(android.R.string.cancel, null)
