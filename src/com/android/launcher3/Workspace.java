@@ -3168,16 +3168,16 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (shouldUseHotseatAsDropLayout(d)) {
             layout = mLauncher.getHotseat();
         } else {
-            // Check neighbour pages
-            layout = checkDragObjectIsOverNeighbourPages(d, centerX);
+            // Check visible pages first
+            IntSet visiblePageIndices = getVisiblePageIndices();
+            for (int visiblePageIndex : visiblePageIndices) {
+                layout = verifyInsidePage(visiblePageIndex, d.x, d.y);
+                if (layout != null) break;
+            }
 
+            // Only check neighbour pages if not over any currently visible page
             if (layout == null) {
-                // Check visible pages
-                IntSet visiblePageIndices = getVisiblePageIndices();
-                for (int visiblePageIndex : visiblePageIndices) {
-                    layout = verifyInsidePage(visiblePageIndex, d.x, d.y);
-                    if (layout != null) break;
-                }
+                layout = checkDragObjectIsOverNeighbourPages(d, centerX);
             }
         }
 
