@@ -856,4 +856,13 @@
     <string name="app_animation_style_bouncy">Bouncy (iOS / HyperOS)</string>
     <string name="app_animation_style_snappy">Snappy (Fast)</string>
     <string name="app_animation_style_gentle">Smooth (Fade &amp; Scale)</string>
+    <!-- Settings Categories -->
+    <string name="pref_category_home_screen_title">Home screen</string>
+    <string name="pref_category_app_drawer_title">App drawer</string>
+    <string name="pref_category_dock_taskbar_title">Dock &amp; Taskbar</string>
+    <string name="pref_category_recents_title">Recent tasks</string>
+    <string name="pref_category_icons_appearance_title">Icons &amp; Appearance</string>
+    <string name="pref_category_gestures_animations_title">Gestures &amp; Animations</string>
+    <string name="pref_category_security_title">Security &amp; Privacy</string>
+    <string name="pref_category_advanced_title">Advanced</string>
 </resources>

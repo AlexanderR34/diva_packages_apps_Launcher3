@@ -423,4 +423,13 @@
     <string name="app_animation_style_bouncy">Elástica (iOS / HyperOS)</string>
     <string name="app_animation_style_snappy">Rápida (Inmediata)</string>
     <string name="app_animation_style_gentle">Suave (Desvanecimiento y escala)</string>
+    <!-- Settings Categories -->
+    <string name="pref_category_home_screen_title">Pantalla de inicio</string>
+    <string name="pref_category_app_drawer_title">Cajón de aplicaciones</string>
+    <string name="pref_category_dock_taskbar_title">Dock y Barra de tareas</string>
+    <string name="pref_category_recents_title">Tareas recientes</string>
+    <string name="pref_category_icons_appearance_title">Iconos y apariencia</string>
+    <string name="pref_category_gestures_animations_title">Gestos y animaciones</string>
+    <string name="pref_category_security_title">Seguridad y privacidad</string>
+    <string name="pref_category_advanced_title">Opciones avanzadas</string>
 </resources>
