@@ -736,7 +736,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     private List<ItemInfo> getItemInfoListForPinnedIconsContainer(List<ItemInfo> itemInfos) {
         // Mainly done for testing
-        if (TaskbarPopupController.canPinAppsOverflow()) {
+        if (TaskbarPopupController.canPinAppsOverflow()
+                && !mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()) {
             return itemInfos;
         }
         return itemInfos.subList(0, itemInfos.size() - mIgnoreTaskbarIconCount);
@@ -1504,8 +1505,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         sTmpRect.set(mIconLayoutBounds);
 
         // Layout the children
+        int phoneNavOffset = mActivityContext.isPhoneButtonNavMode()
+                ? getResources().getDimensionPixelSize(R.dimen.taskbar_phone_size)
+                : 0;
         mIconLayoutBounds.right = iconEnd;
-        mIconLayoutBounds.top = (bottom - top - mIconTouchSize) / 2;
+        mIconLayoutBounds.top = (bottom - top - phoneNavOffset - mIconTouchSize) / 2;
         mIconLayoutBounds.bottom = mIconLayoutBounds.top + mIconTouchSize;
 
         // With rtl layout, the all apps button will be translated by `allAppsButtonOffset` after
@@ -1569,6 +1573,39 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         // `mIconLayoutBounds.right`.
         if (!layoutRtl) {
             mIconLayoutBounds.left += mAllAppsButtonTranslationOffset;
+        }
+
+        int minLeft = Integer.MAX_VALUE;
+        int maxRight = Integer.MIN_VALUE;
+        boolean hasVisibleChildren = false;
+
+        for (int i = 0; i < count; i++) {
+            View child = getChildAt(i);
+            if (child == null || child.getVisibility() == View.GONE || child == mQsb) {
+                continue;
+            }
+            if (child instanceof TaskbarPinnedAppIconContainer tic) {
+                if (tic.getVisibleChildCount() > 0) {
+                    minLeft = Math.min(minLeft, tic.getLeft());
+                    maxRight = Math.max(maxRight, tic.getRight());
+                    hasVisibleChildren = true;
+                }
+            } else {
+                minLeft = Math.min(minLeft, child.getLeft());
+                maxRight = Math.max(maxRight, child.getRight());
+                hasVisibleChildren = true;
+            }
+        }
+
+        if (hasVisibleChildren && minLeft < maxRight) {
+            int actualLeft = minLeft - mItemMarginLeftRight;
+            int actualRight = maxRight + mItemMarginLeftRight;
+            if (!layoutRtl && mAllAppsButtonContainer != null
+                    && mAllAppsButtonContainer.getVisibility() != View.GONE) {
+                actualLeft += mAllAppsButtonTranslationOffset;
+            }
+            mIconLayoutBounds.left = Math.min(mIconLayoutBounds.left, actualLeft);
+            mIconLayoutBounds.right = Math.max(mIconLayoutBounds.right, actualRight);
         }
 
         if (mIconLayoutBounds.right - mIconLayoutBounds.left < mTransientTaskbarMinWidth) {

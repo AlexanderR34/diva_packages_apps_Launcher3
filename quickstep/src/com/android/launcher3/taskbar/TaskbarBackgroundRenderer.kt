@@ -227,9 +227,16 @@ class TaskbarBackgroundRenderer(private val context: TaskbarActivityContext) {
             }
         val bottomMarginProgress = bottomMargin * ((1f - progress) / 2f)
 
+        val phoneNavOffset =
+            if (context.isPhoneButtonNavMode) {
+                res.getDimensionPixelSize(R.dimen.taskbar_phone_size)
+            } else {
+                0
+            }
+
         // Aligns the bottom with the bottom of the stashed handle.
         val bottom =
-            canvas.height - bottomMargin +
+            canvas.height - bottomMargin - phoneNavOffset +
                 bottomMarginProgress +
                 translationYForSwipe +
                 translationYForStash +

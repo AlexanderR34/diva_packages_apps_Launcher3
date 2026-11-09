@@ -330,7 +330,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
         mTaskbarBackgroundDuration = activity.getResources().getInteger(
                 R.integer.taskbar_background_duration);
-        if (mActivity.isPhoneMode()) {
+        if (mActivity.isPhoneMode() && !mActivity.isTransientTaskbar()) {
             mUnstashedHeight = mActivity.getResources().getDimensionPixelSize(
                     R.dimen.taskbar_phone_size);
             mStashedHeight = mActivity.getResources().getDimensionPixelSize(
@@ -1367,7 +1367,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      */
     @Nullable
     public Animator createApplyStateAnimator(long duration) {
-        if (mActivity.isPhoneMode()) {
+        if (mActivity.isPhoneMode() && !mActivity.isTransientTaskbar()) {
             return null;
         }
         return mStatePropertyHolder.createSetStateAnimator(mState, duration);
@@ -1462,7 +1462,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         if (!mIsImeVisible) {
             return false;
         }
-        if (mActivity.isPhoneMode()) {
+        if (mActivity.isPhoneMode() && !mActivity.isTransientTaskbar()) {
             return false;
         }
         if (mActivity.isTransientTaskbar()) {

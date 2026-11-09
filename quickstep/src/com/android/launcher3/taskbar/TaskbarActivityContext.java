@@ -963,7 +963,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
     /** Returns whether taskbar should start align. */
     public boolean shouldStartAlignTaskbar() {
-        return isThreeButtonNav();
+        if (mDeviceProfile.getDeviceProperties().isPhone()) {
+            return false;
+        }
+        return mDeviceProfile.getTaskbarProfile().isStartAlignTaskbar();
     }
 
     public boolean isGestureNav() {
@@ -1608,7 +1611,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
     public int getDefaultTaskbarWindowSize() {
         Resources resources = getResources();
 
-        if (isPhoneMode()) {
+        if (isPhoneMode() && !isTransientTaskbar()) {
             return isThreeButtonNav() ?
                     resources.getDimensionPixelSize(R.dimen.taskbar_phone_size) :
                     resources.getDimensionPixelSize(R.dimen.taskbar_stashed_size);
@@ -1646,6 +1649,9 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
             taskbarWindowSize = transientTaskbarProfile.getHeight()
                     + (2 * transientTaskbarProfile.getBottomMargin())
+                    + (isPhoneButtonNavMode()
+                            ? resources.getDimensionPixelSize(R.dimen.taskbar_phone_size)
+                            : 0)
                     + Math.max(extraHeightForTaskbarTooltips, resources.getDimensionPixelSize(
                     R.dimen.transient_taskbar_shadow_blur));
             return Math.max(taskbarWindowSize, bubbleBarTop);
