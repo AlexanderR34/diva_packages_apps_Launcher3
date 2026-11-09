@@ -162,6 +162,18 @@ constructor(
             }
         )
 
+        // Third-party badge broadcast receiver
+        val badgeReceiver = com.android.launcher3.notification.BadgeReceiver()
+        val badgeFilter = android.content.IntentFilter().apply {
+            addAction("android.intent.action.BADGE_COUNT_UPDATE")
+            addAction("com.sonyericsson.home.action.UPDATE_BADGE")
+            addAction("launcher.action.CHANGE_APPLICATION_NOTIFICATION_NUM")
+            addAction("com.htc.launcher.action.UPDATE_SHORTCUT")
+            addAction("com.huawei.android.launcher.action.CHANGE_BADGE")
+        }
+        context.registerReceiver(badgeReceiver, badgeFilter, Context.RECEIVER_EXPORTED)
+        lifeCycle.addCloseable { context.unregisterReceiver(badgeReceiver) }
+
         // Custom widgets
         lifeCycle.addCloseable(
             customWidgetManager.addWidgetRefreshCallback {

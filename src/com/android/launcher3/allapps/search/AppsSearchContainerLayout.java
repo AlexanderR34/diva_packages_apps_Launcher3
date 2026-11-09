@@ -98,6 +98,43 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     private LinearLayout mAppsRowContainer;
     private LinearLayout mCardsContainer;
 
+    private boolean mIsSearchActive = false;
+
+    public boolean isSearchActive() {
+        return mIsSearchActive || isFocused() || (getEditableText() != null && getEditableText().length() > 0)
+                || isPixelSearchOverlayVisible();
+    }
+
+    public void exitSearchMode() {
+        mIsSearchActive = false;
+        setText("");
+        clearFocus();
+        hideKeyboard();
+        hidePixelSearchOverlay();
+        if (mAppsView != null) {
+            if (mAppsView.getFloatingHeaderView() != null) {
+                mAppsView.getFloatingHeaderView().setVisibility(VISIBLE);
+            }
+            if (mAppsView.getAppsRecyclerViewContainer() != null) {
+                mAppsView.getAppsRecyclerViewContainer().setVisibility(VISIBLE);
+            }
+            if (mAppsView.getActiveRecyclerView() != null) {
+                mAppsView.getActiveRecyclerView().setAlpha(1f);
+            }
+        }
+    }
+
+    @Override
+    public boolean onKeyPreIme(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+            if (isSearchActive()) {
+                exitSearchMode();
+                return true;
+            }
+        }
+        return super.onKeyPreIme(keyCode, event);
+    }
+
     private static final java.util.concurrent.ExecutorService sSuggestExecutor =
             java.util.concurrent.Executors.newSingleThreadExecutor();
     private String mLastQuery = "";
@@ -137,7 +174,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
             @Override
             public void afterTextChanged(Editable s) {
-                if (isFocused()) {
+                if (isFocused() || mIsSearchActive) {
                     updatePixelSearchOverlay(s != null ? s.toString().trim() : "");
                 }
             }
@@ -150,9 +187,10 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         setHint(mDefaultHint);
         String q = getEditableText() != null ? getEditableText().toString().trim() : "";
         if (focused) {
+            mIsSearchActive = true;
             updatePixelSearchOverlay(q);
         } else {
-            if (q.isEmpty()) {
+            if (q.isEmpty() && !mIsSearchActive) {
                 setBackground(mPillBackground);
                 hidePixelSearchOverlay();
             }
@@ -270,10 +308,16 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         mPixelSearchOverlay.setOrientation(LinearLayout.VERTICAL);
         mPixelSearchOverlay.setClickable(true);
         mPixelSearchOverlay.setFocusable(true);
+        mPixelSearchOverlay.setOnTouchListener((v, e) -> true);
+
+        int bgColor = Themes.getAttrColor(context, R.attr.popupColorPrimary);
+        int solidBg = Color.rgb(Color.red(bgColor), Color.green(bgColor), Color.blue(bgColor));
+        mPixelSearchOverlay.setBackgroundColor(solidBg);
+
         int sidePad = Math.round(16f * density);
-        mPixelSearchOverlay.setPadding(sidePad, 0, sidePad, Math.round(16f * density));
+        mPixelSearchOverlay.setPadding(sidePad, Math.round(8f * density), sidePad, Math.round(16f * density));
         mPixelSearchOverlay.setVisibility(GONE);
-        mPixelSearchOverlay.setElevation(8f * density);
+        mPixelSearchOverlay.setElevation(16f * density);
 
         // Top row of predicted/matched local apps
         mAppsRowContainer = new LinearLayout(context);
@@ -281,15 +325,12 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         mAppsRowContainer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams appsLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        appsLp.bottomMargin = Math.round(8f * density);
+        appsLp.bottomMargin = Math.round(10f * density);
         mAppsRowContainer.setLayoutParams(appsLp);
         mAppsRowContainer.setVisibility(GONE);
-        mPixelSearchOverlay.addView(mAppsRowContainer);
 
         mCardsContainer = new LinearLayout(context);
         mCardsContainer.setOrientation(LinearLayout.VERTICAL);
-        mPixelSearchOverlay.addView(mCardsContainer, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Bottom info + gear row matching Pixel Launcher screenshot
         LinearLayout footerRow = new LinearLayout(context);
@@ -338,20 +379,31 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         });
         footerRow.addView(gearBtn);
 
-        mPixelSearchOverlay.addView(footerRow);
+        ScrollView scrollView = new ScrollView(context);
+        scrollView.setFillViewport(true);
+        scrollView.setVerticalScrollBarEnabled(false);
+        LinearLayout scrollContent = new LinearLayout(context);
+        scrollContent.setOrientation(LinearLayout.VERTICAL);
+        scrollContent.addView(mAppsRowContainer);
+        scrollContent.addView(mCardsContainer);
+        scrollContent.addView(footerRow);
+        scrollView.addView(scrollContent, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        mPixelSearchOverlay.addView(scrollView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         android.widget.RelativeLayout.LayoutParams overlayLp =
                 new android.widget.RelativeLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
-        overlayLp.topMargin = Math.round(218f * density);
+                        ViewGroup.LayoutParams.MATCH_PARENT);
+        overlayLp.topMargin = Math.round(100f * density);
         mAppsView.addView(mPixelSearchOverlay, overlayLp);
     }
 
     private void renderMatchedApps(String query) {
         if (mAppsRowContainer == null) return;
         mAppsRowContainer.removeAllViews();
-        if (TextUtils.isEmpty(query) || mAppsView == null || mAppsView.getAppsStore() == null) {
+        if (mAppsView == null || mAppsView.getAppsStore() == null) {
             mAppsRowContainer.setVisibility(GONE);
             return;
         }
@@ -364,15 +416,25 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             return;
         }
 
-        String qLower = query.toLowerCase().trim();
-        StringMatcherUtility.StringMatcher matcher =
-                StringMatcherUtility.StringMatcher.getInstance();
         List<AppInfo> matched = new ArrayList<>();
-        for (AppInfo info : allApps) {
-            if (info != null && info.title != null) {
-                if (StringMatcherUtility.matches(qLower, info.title.toString(), matcher)) {
+        if (TextUtils.isEmpty(query)) {
+            // Show top 5 predicted/suggested apps when query is empty!
+            for (AppInfo info : allApps) {
+                if (info != null && info.title != null) {
                     matched.add(info);
                     if (matched.size() >= 5) break;
+                }
+            }
+        } else {
+            String qLower = query.toLowerCase().trim();
+            StringMatcherUtility.StringMatcher matcher =
+                    StringMatcherUtility.StringMatcher.getInstance();
+            for (AppInfo info : allApps) {
+                if (info != null && info.title != null) {
+                    if (StringMatcherUtility.matches(qLower, info.title.toString(), matcher)) {
+                        matched.add(info);
+                        if (matched.size() >= 5) break;
+                    }
                 }
             }
         }
@@ -633,10 +695,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             mCardsContainer.addView(row);
         }
 
-        // Position overlay cleanly below search bar or predictions
+        // Position overlay cleanly directly below search bar
         android.widget.RelativeLayout.LayoutParams overlayLp =
                 (android.widget.RelativeLayout.LayoutParams) mPixelSearchOverlay.getLayoutParams();
-        boolean queryEmpty = mLastQuery == null || mLastQuery.isEmpty();
         int topOffset;
         if (mAppsView != null) {
             int[] pos = new int[2];
@@ -644,29 +705,25 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             int[] appsPos = new int[2];
             mAppsView.getLocationInWindow(appsPos);
             int searchBarBottomInApps = (pos[1] - appsPos[1]) + getHeight();
-            if (queryEmpty) {
-                int headerHeight = mAppsView.getFloatingHeaderView() != null
-                        ? mAppsView.getFloatingHeaderView().getHeight() : Math.round(110f * density);
-                topOffset = searchBarBottomInApps + headerHeight + Math.round(8f * density);
-            } else {
-                topOffset = searchBarBottomInApps + Math.round(8f * density);
-            }
+            topOffset = searchBarBottomInApps + Math.round(8f * density);
         } else {
             topOffset = getBottom() + Math.round(8f * density);
         }
         overlayLp.topMargin = topOffset;
+        overlayLp.height = ViewGroup.LayoutParams.MATCH_PARENT;
         mPixelSearchOverlay.setLayoutParams(overlayLp);
+
         boolean hasApps = mAppsRowContainer != null && mAppsRowContainer.getVisibility() == VISIBLE;
-        boolean showOverlay = (total > 0 || hasApps);
+        boolean showOverlay = (total > 0 || hasApps || isSearchActive());
         mPixelSearchOverlay.setVisibility(showOverlay ? VISIBLE : GONE);
         if (showOverlay) {
             mPixelSearchOverlay.bringToFront();
             if (mAppsView != null) {
                 if (mAppsView.getFloatingHeaderView() != null) {
-                    mAppsView.getFloatingHeaderView().setVisibility(queryEmpty ? VISIBLE : GONE);
+                    mAppsView.getFloatingHeaderView().setVisibility(GONE);
                 }
                 if (mAppsView.getAppsRecyclerViewContainer() != null) {
-                    mAppsView.getAppsRecyclerViewContainer().setVisibility(INVISIBLE);
+                    mAppsView.getAppsRecyclerViewContainer().setVisibility(GONE);
                 }
             }
         } else {
@@ -680,11 +737,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             }
         }
 
-        // When focused with empty query, hide main A-Z recycler below the top prediction row
-        // so it looks clean like Pixel Launcher screenshot 2
-        if (mAppsView.getActiveRecyclerView() != null && TextUtils.isEmpty(mLastQuery)) {
-            mAppsView.getActiveRecyclerView().setAlpha(0.12f);
-        } else if (mAppsView.getActiveRecyclerView() != null) {
+        if (mAppsView != null && mAppsView.getActiveRecyclerView() != null) {
             mAppsView.getActiveRecyclerView().setAlpha(1f);
         }
     }
@@ -798,7 +851,7 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         mSearchBarController.reset();
         setHint("");
         setBackground(mPillBackground);
-        hidePixelSearchOverlay();
+        exitSearchMode();
     }
 
     @Override

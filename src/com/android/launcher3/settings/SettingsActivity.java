@@ -702,8 +702,8 @@ public class SettingsActivity extends FragmentActivity
                     String pkg = ri.activityInfo.packageName;
                     if (context.getPackageName().equals(pkg)) continue;
 
-                    androidx.preference.SwitchPreferenceCompat switchPref =
-                            new androidx.preference.SwitchPreferenceCompat(context);
+                    androidx.preference.SwitchPreference switchPref =
+                            new androidx.preference.SwitchPreference(context);
                     switchPref.setTitle(ri.loadLabel(pm));
                     switchPref.setSummary(pkg);
                     switchPref.setIcon(ri.loadIcon(pm));

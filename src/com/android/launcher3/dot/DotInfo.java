@@ -80,6 +80,16 @@ public class DotInfo {
         return mNotificationKeys;
     }
 
+    private int mReportedBadgeCount = 0;
+
+    public void setReportedBadgeCount(int count) {
+        mReportedBadgeCount = Math.max(0, count);
+    }
+
+    public int getReportedBadgeCount() {
+        return mReportedBadgeCount;
+    }
+
     public int getNotificationCount() {
         int summaryCount = 0;
         int childrenCount = 0;
@@ -93,6 +103,9 @@ public class DotInfo {
         int effectiveCount = summaryCount > 0 ? Math.max(summaryCount, childrenCount) : childrenCount;
         if (effectiveCount <= 0 && !mNotificationKeys.isEmpty()) {
             effectiveCount = mNotificationKeys.size();
+        }
+        if (mReportedBadgeCount > 0) {
+            effectiveCount = Math.max(effectiveCount, mReportedBadgeCount);
         }
         return Math.min(Math.max(1, effectiveCount), MAX_COUNT);
     }

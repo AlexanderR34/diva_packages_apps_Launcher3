@@ -90,6 +90,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- Broadcast receiver for third-party app badge count updates -->
+        <receiver android:name="com.android.launcher3.notification.BadgeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BADGE_COUNT_UPDATE" />
+                <action android:name="com.sonyericsson.home.action.UPDATE_BADGE" />
+                <action android:name="launcher.action.CHANGE_APPLICATION_NOTIFICATION_NUM" />
+                <action android:name="com.htc.launcher.action.UPDATE_SHORTCUT" />
+                <action android:name="com.huawei.android.launcher.action.CHANGE_BADGE" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name="com.android.launcher3.notification.NotificationListener"
             android:label="@string/notification_dots_service_title"
