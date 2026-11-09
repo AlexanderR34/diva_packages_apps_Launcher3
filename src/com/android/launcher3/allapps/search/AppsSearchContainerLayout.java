@@ -638,10 +638,21 @@ public class AppsSearchContainerLayout extends ExtendedEditText
                 (android.widget.RelativeLayout.LayoutParams) mPixelSearchOverlay.getLayoutParams();
         boolean queryEmpty = mLastQuery == null || mLastQuery.isEmpty();
         int topOffset;
-        if (queryEmpty) {
-            topOffset = getBottom() + Math.round(116f * density);
+        if (mAppsView != null) {
+            int[] pos = new int[2];
+            getLocationInWindow(pos);
+            int[] appsPos = new int[2];
+            mAppsView.getLocationInWindow(appsPos);
+            int searchBarBottomInApps = (pos[1] - appsPos[1]) + getHeight();
+            if (queryEmpty) {
+                int headerHeight = mAppsView.getFloatingHeaderView() != null
+                        ? mAppsView.getFloatingHeaderView().getHeight() : Math.round(110f * density);
+                topOffset = searchBarBottomInApps + headerHeight + Math.round(8f * density);
+            } else {
+                topOffset = searchBarBottomInApps + Math.round(8f * density);
+            }
         } else {
-            topOffset = getBottom() + Math.round(10f * density);
+            topOffset = getBottom() + Math.round(8f * density);
         }
         overlayLp.topMargin = topOffset;
         mPixelSearchOverlay.setLayoutParams(overlayLp);
@@ -650,12 +661,22 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         mPixelSearchOverlay.setVisibility(showOverlay ? VISIBLE : GONE);
         if (showOverlay) {
             mPixelSearchOverlay.bringToFront();
-            if (mAppsView != null && mAppsView.getAppsRecyclerViewContainer() != null) {
-                mAppsView.getAppsRecyclerViewContainer().setVisibility(INVISIBLE);
+            if (mAppsView != null) {
+                if (mAppsView.getFloatingHeaderView() != null) {
+                    mAppsView.getFloatingHeaderView().setVisibility(queryEmpty ? VISIBLE : GONE);
+                }
+                if (mAppsView.getAppsRecyclerViewContainer() != null) {
+                    mAppsView.getAppsRecyclerViewContainer().setVisibility(INVISIBLE);
+                }
             }
         } else {
-            if (mAppsView != null && mAppsView.getAppsRecyclerViewContainer() != null) {
-                mAppsView.getAppsRecyclerViewContainer().setVisibility(VISIBLE);
+            if (mAppsView != null) {
+                if (mAppsView.getFloatingHeaderView() != null) {
+                    mAppsView.getFloatingHeaderView().setVisibility(VISIBLE);
+                }
+                if (mAppsView.getAppsRecyclerViewContainer() != null) {
+                    mAppsView.getAppsRecyclerViewContainer().setVisibility(VISIBLE);
+                }
             }
         }
 
@@ -681,6 +702,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
             mAppsRowContainer.setVisibility(GONE);
         }
         if (mAppsView != null) {
+            if (mAppsView.getFloatingHeaderView() != null) {
+                mAppsView.getFloatingHeaderView().setVisibility(VISIBLE);
+            }
             if (mAppsView.getAppsRecyclerViewContainer() != null) {
                 mAppsView.getAppsRecyclerViewContainer().setVisibility(VISIBLE);
             }
