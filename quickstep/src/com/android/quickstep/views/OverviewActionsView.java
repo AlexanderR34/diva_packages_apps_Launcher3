@@ -223,8 +223,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         screenshotButton.setOnClickListener(this);
         mSelectButton = findViewById(R.id.action_select);
         if (mSelectButton != null) {
-            mSelectButton.setOnClickListener(this);
-            mSelectButton.setVisibility(VISIBLE);
+            mSelectButton.setVisibility(GONE);
         }
         mClearAllButton = findViewById(R.id.action_clear_all);
         if (mClearAllButton != null) {
@@ -265,7 +264,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
 
     public void setSelectButtonVisible(boolean visible) {
         if (mSelectButton != null) {
-            mSelectButton.setVisibility(visible ? VISIBLE : GONE);
+            mSelectButton.setVisibility(GONE);
         }
     }
 

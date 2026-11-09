@@ -211,49 +211,6 @@ public class TaskOverlayFactory {
             }
             setFullscreenProgress(1.0f);
             sendContentSuggestionsRequest();
-            launchTextSelectionFallback();
-        }
-
-        private void launchTextSelectionFallback() {
-            Bitmap thumb = getThumbnail();
-            if (thumb == null || thumb.isRecycled()) return;
-            com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR.execute(() -> {
-                try {
-                    android.net.Uri uri = com.android.quickstep.util.ImageActionUtils.getImageUri(
-                            thumb, null, mApplicationContext, "TaskOverlay");
-                    if (uri == null) return;
-
-                    Intent lensIntent = new Intent(Intent.ACTION_SEND);
-                    lensIntent.setType("image/png");
-                    lensIntent.putExtra(Intent.EXTRA_STREAM, uri);
-                    lensIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-
-                    android.content.pm.PackageManager pm = mApplicationContext.getPackageManager();
-                    boolean launched = false;
-                    String[] candidates = {
-                            "com.google.ar.lens",
-                            "com.google.android.googlequicksearchbox"
-                    };
-                    for (String pkg : candidates) {
-                        lensIntent.setPackage(pkg);
-                        if (lensIntent.resolveActivity(pm) != null) {
-                            mApplicationContext.startActivity(lensIntent);
-                            launched = true;
-                            break;
-                        }
-                    }
-
-                    if (!launched) {
-                        lensIntent.setPackage(null);
-                        Intent chooser = Intent.createChooser(lensIntent,
-                                mApplicationContext.getString(R.string.action_select));
-                        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                        mApplicationContext.startActivity(chooser);
-                    }
-                } catch (Throwable t) {
-                    android.util.Log.e("TaskOverlay", "Error launching text selection intent", t);
-                }
-            });
         }
 
         protected void sendContentSuggestionsRequest() {
