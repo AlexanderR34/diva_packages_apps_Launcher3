@@ -1477,6 +1477,102 @@ public final class Utilities {
         }
     }
 
+    public static String getAppLockCustomText(Context context) {
+        if (context == null) return null;
+        try {
+            String text = android.provider.Settings.Secure.getString(
+                    context.getContentResolver(), "app_lock_custom_text");
+            if (text != null && !text.trim().isEmpty()) {
+                return text.trim();
+            }
+        } catch (Exception ignored) {}
+        try {
+            String text = LauncherPrefs.get(context).get(LauncherPrefs.APP_LOCK_CUSTOM_TEXT);
+            if (text != null && !text.trim().isEmpty()) {
+                return text.trim();
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    public static void setAppLockCustomText(Context context, String text) {
+        if (context == null) return;
+        String val = text != null ? text.trim() : "";
+        try {
+            android.provider.Settings.Secure.putString(
+                    context.getContentResolver(), "app_lock_custom_text", val);
+        } catch (Exception ignored) {}
+        try {
+            LauncherPrefs.get(context).put(LauncherPrefs.APP_LOCK_CUSTOM_TEXT, val);
+        } catch (Exception ignored) {}
+    }
+
+    private static String sCachedAppLockBgPath = null;
+    private static android.graphics.Bitmap sCachedAppLockBgBitmap = null;
+    private static long sCachedAppLockBgLastModified = 0;
+
+    public static String getAppLockBackgroundPath(Context context) {
+        if (context == null) return null;
+        try {
+            String path = android.provider.Settings.Secure.getString(
+                    context.getContentResolver(), "app_lock_background_path");
+            if (path != null && !path.trim().isEmpty() && new java.io.File(path.trim()).exists()) {
+                return path.trim();
+            }
+        } catch (Exception ignored) {}
+        try {
+            String path = LauncherPrefs.get(context).get(LauncherPrefs.APP_LOCK_BACKGROUND_PATH);
+            if (path != null && !path.trim().isEmpty() && new java.io.File(path.trim()).exists()) {
+                return path.trim();
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    public static void setAppLockBackgroundPath(Context context, String path) {
+        if (context == null) return;
+        String val = path != null ? path.trim() : "";
+        try {
+            android.provider.Settings.Secure.putString(
+                    context.getContentResolver(), "app_lock_background_path", val);
+        } catch (Exception ignored) {}
+        try {
+            LauncherPrefs.get(context).put(LauncherPrefs.APP_LOCK_BACKGROUND_PATH, val);
+        } catch (Exception ignored) {}
+        synchronized (Utilities.class) {
+            sCachedAppLockBgPath = null;
+            sCachedAppLockBgBitmap = null;
+            sCachedAppLockBgLastModified = 0;
+        }
+    }
+
+    public static synchronized android.graphics.Bitmap getAppLockBackgroundBitmap(Context context) {
+        String path = getAppLockBackgroundPath(context);
+        if (path == null) {
+            sCachedAppLockBgBitmap = null;
+            sCachedAppLockBgPath = null;
+            sCachedAppLockBgLastModified = 0;
+            return null;
+        }
+        java.io.File file = new java.io.File(path);
+        if (!file.exists()) return null;
+        long lastMod = file.lastModified();
+        if (path.equals(sCachedAppLockBgPath) && sCachedAppLockBgBitmap != null
+                && !sCachedAppLockBgBitmap.isRecycled() && lastMod == sCachedAppLockBgLastModified) {
+            return sCachedAppLockBgBitmap;
+        }
+        try {
+            android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeFile(path);
+            if (bmp != null) {
+                sCachedAppLockBgPath = path;
+                sCachedAppLockBgLastModified = lastMod;
+                sCachedAppLockBgBitmap = bmp;
+                return bmp;
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
     /**
      * Returns the configured Recents pop-up view mode ("bubble" or "freeform").
      */

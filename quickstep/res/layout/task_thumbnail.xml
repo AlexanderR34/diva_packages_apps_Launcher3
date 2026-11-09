@@ -57,6 +57,22 @@
         android:alpha="0"
         android:importantForAccessibility="no" />
 
+    <ImageView
+        android:id="@+id/app_lock_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="invisible"
+        android:importantForAccessibility="no" />
+
+    <View
+        android:id="@+id/app_lock_background_dim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#66000000"
+        android:visibility="invisible"
+        android:importantForAccessibility="no" />
+
     <LinearLayout
         android:id="@+id/app_lock_container"
         android:layout_width="match_parent"

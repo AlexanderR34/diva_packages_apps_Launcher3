@@ -405,6 +405,16 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val APP_LOCK_TIMEOUT = backedUpItem(KEY_APP_LOCK_TIMEOUT, "0")
 
+        const val KEY_APP_LOCK_CUSTOM_TEXT: String = "pref_app_lock_custom_text"
+
+        @JvmField
+        val APP_LOCK_CUSTOM_TEXT = backedUpItem(KEY_APP_LOCK_CUSTOM_TEXT, "")
+
+        const val KEY_APP_LOCK_BACKGROUND_PATH: String = "pref_app_lock_background_path"
+
+        @JvmField
+        val APP_LOCK_BACKGROUND_PATH = backedUpItem(KEY_APP_LOCK_BACKGROUND_PATH, "")
+
         const val KEY_RECENTS_POPUP_MODE: String = "pref_recents_popup_mode"
 
         @JvmField

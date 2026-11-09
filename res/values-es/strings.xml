@@ -340,6 +340,17 @@
     <string name="app_lock_summary">Protege el acceso a tus apps con huella dactilar o PIN</string>
     <string name="app_lock_biometric_title">Desbloquear aplicación</string>
     <string name="app_locked_card_title">App bloqueada</string>
+    <string name="app_lock_customization_category_title">Personalización</string>
+    <string name="app_lock_custom_text_title">Texto de pantalla de bloqueo</string>
+    <string name="app_lock_custom_text_default_summary">Predeterminado: App bloqueada</string>
+    <string name="app_lock_custom_text_hint">Ingresa texto personalizado</string>
+    <string name="app_lock_custom_text_dialog_title">Personalizar texto de bloqueo</string>
+    <string name="app_lock_custom_bg_title">Fondo de pantalla de bloqueo</string>
+    <string name="app_lock_custom_bg_default_summary">Fondo oscuro predeterminado</string>
+    <string name="app_lock_custom_bg_custom_summary">Imagen de fondo personalizada activa</string>
+    <string name="app_lock_select_bg_button">Elegir imagen</string>
+    <string name="app_lock_bg_saved">Fondo de bloqueo guardado</string>
+    <string name="app_lock_bg_reset">Fondo predeterminado restaurado</string>
 
     <string name="recent_task_option_popup">Abrir en vista emergente</string>
     <string name="recents_popup_mode_title">Modo de vista emergente</string>

@@ -772,6 +772,17 @@
     <string name="app_lock_summary">Protect applications with fingerprint or screen lock</string>
     <string name="app_lock_biometric_title">Unlock application</string>
     <string name="app_locked_card_title">App locked</string>
+    <string name="app_lock_customization_category_title">Customization</string>
+    <string name="app_lock_custom_text_title">Lock screen text</string>
+    <string name="app_lock_custom_text_default_summary">Default: App locked</string>
+    <string name="app_lock_custom_text_hint">Enter custom text</string>
+    <string name="app_lock_custom_text_dialog_title">Customize lock screen text</string>
+    <string name="app_lock_custom_bg_title">Lock screen background</string>
+    <string name="app_lock_custom_bg_default_summary">Default solid dark background</string>
+    <string name="app_lock_custom_bg_custom_summary">Custom wallpaper image active</string>
+    <string name="app_lock_select_bg_button">Choose image</string>
+    <string name="app_lock_bg_saved">Lock screen background saved</string>
+    <string name="app_lock_bg_reset">Default background restored</string>
 
     <string name="recent_task_option_popup">Open in pop-up view</string>
     <string name="recents_popup_mode_title">Pop-up view mode</string>

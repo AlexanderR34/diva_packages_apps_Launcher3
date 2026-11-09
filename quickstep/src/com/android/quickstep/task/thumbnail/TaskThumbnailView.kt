@@ -33,6 +33,7 @@ import androidx.annotation.ColorInt
 import androidx.core.view.isInvisible
 import com.android.launcher3.LauncherAnimUtils.VIEW_ALPHA
 import com.android.launcher3.R
+import com.android.launcher3.Utilities
 import com.android.launcher3.util.MultiPropertyFactory
 import com.android.launcher3.util.ViewPool
 import com.android.quickstep.task.thumbnail.TaskThumbnailUiState.AppLocked
@@ -51,6 +52,9 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
     private val splashIcon: FixedSizeImageView by lazy { findViewById(R.id.splash_icon) }
     private val appLockContainer: View by lazy { findViewById(R.id.app_lock_container) }
     private val appLockIcon: ImageView by lazy { findViewById(R.id.app_lock_icon) }
+    private val appLockText: android.widget.TextView by lazy { findViewById(R.id.app_lock_text) }
+    private val appLockBackground: ImageView by lazy { findViewById(R.id.app_lock_background) }
+    private val appLockBackgroundDim: View by lazy { findViewById(R.id.app_lock_background_dim) }
     private val privacyOverlayContainer: View by lazy { findViewById(R.id.privacy_overlay_container) }
     private val privacyOverlayText: android.widget.TextView by lazy { findViewById(R.id.privacy_overlay_text) }
     private val dimAlpha: MultiPropertyFactory<View> by lazy {
@@ -189,6 +193,9 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
         splashIcon.alpha = 0f
         splashIcon.setImageDrawable(null)
         appLockContainer.isInvisible = true
+        appLockBackground.isInvisible = true
+        appLockBackground.setImageBitmap(null)
+        appLockBackgroundDim.isInvisible = true
         privacyOverlayContainer.isInvisible = true
         privacyOverlayContainer.alpha = 0f
         scrimView.alpha = 0f
@@ -226,12 +233,32 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
     }
 
     private fun drawAppLocked(@ColorInt background: Int) {
-        val resolvedBg = if (background != 0 && background != Color.TRANSPARENT) {
-            background
+        val customText = Utilities.getAppLockCustomText(context)
+        if (!customText.isNullOrEmpty()) {
+            appLockText.text = customText
         } else {
-            context.getColor(R.color.overview_foreground_scrim_color)
+            appLockText.setText(R.string.app_locked_card_title)
         }
-        drawBackground(resolvedBg)
+
+        val bmp = Utilities.getAppLockBackgroundBitmap(context)
+        if (bmp != null) {
+            appLockBackground.setImageBitmap(bmp)
+            appLockBackground.isInvisible = false
+            appLockBackgroundDim.isInvisible = false
+            appLockContainer.setBackgroundColor(Color.TRANSPARENT)
+            drawBackground(Color.TRANSPARENT)
+        } else {
+            appLockBackground.isInvisible = true
+            appLockBackground.setImageBitmap(null)
+            appLockBackgroundDim.isInvisible = true
+            val resolvedBg = if (background != 0 && background != Color.TRANSPARENT) {
+                background
+            } else {
+                context.getColor(R.color.overview_foreground_scrim_color)
+            }
+            drawBackground(resolvedBg)
+            appLockContainer.setBackgroundColor(resolvedBg)
+        }
         appLockContainer.isInvisible = false
     }
 

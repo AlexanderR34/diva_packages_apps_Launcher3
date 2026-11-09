@@ -495,6 +495,77 @@ public class SettingsActivity extends FragmentActivity
             }
         }
 
+        private static final int REQUEST_CODE_APP_LOCK_BG = 2001;
+
+        private void launchAppLockBgPicker() {
+            Intent intent = new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES);
+            intent.setType("image/*");
+            try {
+                startActivityForResult(intent, REQUEST_CODE_APP_LOCK_BG);
+            } catch (android.content.ActivityNotFoundException e) {
+                Intent fallback = new Intent(Intent.ACTION_PICK,
+                        android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+                fallback.setType("image/*");
+                fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try {
+                    startActivityForResult(fallback, REQUEST_CODE_APP_LOCK_BG);
+                } catch (Exception ignored) {}
+            }
+        }
+
+        @Override
+        public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+            super.onActivityResult(requestCode, resultCode, data);
+            if (requestCode == REQUEST_CODE_APP_LOCK_BG && resultCode == Activity.RESULT_OK && data != null) {
+                Uri uri = data.getData();
+                if (uri == null && data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                    uri = data.getClipData().getItemAt(0).getUri();
+                }
+                if (uri != null) {
+                    final Context context = getContext();
+                    if (context == null) return;
+                    try {
+                        context.getContentResolver().takePersistableUriPermission(
+                                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (Exception ignored) {}
+                    final Uri targetUri = uri;
+                    new Thread(() -> {
+                        try (java.io.InputStream is = context.getContentResolver().openInputStream(targetUri)) {
+                            if (is != null) {
+                                android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeStream(is);
+                                if (bitmap != null) {
+                                    java.io.File targetFile = new java.io.File("/data/system/app_lock_bg.jpg");
+                                    if (targetFile.getParentFile() == null || !targetFile.getParentFile().canWrite()) {
+                                        targetFile = new java.io.File(context.getFilesDir(), "app_lock_bg.jpg");
+                                    }
+                                    try (java.io.FileOutputStream fos = new java.io.FileOutputStream(targetFile)) {
+                                        bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, fos);
+                                        fos.flush();
+                                    }
+                                    targetFile.setReadable(true, false);
+                                    String savedPath = targetFile.getAbsolutePath();
+                                    com.android.launcher3.Utilities.setAppLockBackgroundPath(context, savedPath);
+                                    if (getActivity() != null) {
+                                        getActivity().runOnUiThread(() -> {
+                                            Preference p = findPreference("pref_app_lock_custom_bg");
+                                            if (p != null) {
+                                                p.setSummary(R.string.app_lock_custom_bg_custom_summary);
+                                            }
+                                            android.widget.Toast.makeText(context,
+                                                    R.string.app_lock_bg_saved,
+                                                    android.widget.Toast.LENGTH_SHORT).show();
+                                        });
+                                    }
+                                }
+                            }
+                        } catch (Exception e) {
+                            android.util.Log.e("LauncherSettings", "Error saving app lock bg", e);
+                        }
+                    }).start();
+                }
+            }
+        }
+
         private void populateAppLockScreen(PreferenceScreen screen) {
             android.content.Context context = getContext();
             if (context == null || screen == null) return;
@@ -528,6 +599,95 @@ public class SettingsActivity extends FragmentActivity
                 return true;
             });
             screen.addPreference(timeoutPref);
+
+            // Customization category
+            androidx.preference.PreferenceCategory customCategory =
+                    new androidx.preference.PreferenceCategory(context);
+            customCategory.setTitle(R.string.app_lock_customization_category_title);
+            screen.addPreference(customCategory);
+
+            // Custom lock screen text preference
+            androidx.preference.Preference textPref = new androidx.preference.Preference(context);
+            textPref.setKey("pref_app_lock_custom_text");
+            textPref.setTitle(R.string.app_lock_custom_text_title);
+            String currentText = com.android.launcher3.Utilities.getAppLockCustomText(context);
+            textPref.setSummary(currentText != null ? currentText
+                    : context.getString(R.string.app_lock_custom_text_default_summary));
+            textPref.setOnPreferenceClickListener(pref -> {
+                final android.widget.EditText editText = new android.widget.EditText(context);
+                String current = com.android.launcher3.Utilities.getAppLockCustomText(context);
+                if (current != null) {
+                    editText.setText(current);
+                    editText.setSelection(editText.getText().length());
+                }
+                editText.setHint(R.string.app_lock_custom_text_hint);
+                editText.setSingleLine(true);
+
+                int paddingPx = (int) (20 * context.getResources().getDisplayMetrics().density);
+                android.widget.FrameLayout container = new android.widget.FrameLayout(context);
+                android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.leftMargin = paddingPx;
+                lp.rightMargin = paddingPx;
+                lp.topMargin = paddingPx / 2;
+                lp.bottomMargin = paddingPx / 2;
+                editText.setLayoutParams(lp);
+                container.addView(editText);
+
+                new android.app.AlertDialog.Builder(context)
+                        .setTitle(R.string.app_lock_custom_text_dialog_title)
+                        .setView(container)
+                        .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                            String newText = editText.getText().toString().trim();
+                            com.android.launcher3.Utilities.setAppLockCustomText(context, newText);
+                            textPref.setSummary(!newText.isEmpty() ? newText
+                                    : context.getString(R.string.app_lock_custom_text_default_summary));
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setNeutralButton(R.string.reset_to_default, (dialog, which) -> {
+                            com.android.launcher3.Utilities.setAppLockCustomText(context, null);
+                            textPref.setSummary(R.string.app_lock_custom_text_default_summary);
+                        })
+                        .show();
+                return true;
+            });
+            customCategory.addPreference(textPref);
+
+            // Custom lock screen background preference
+            androidx.preference.Preference bgPref = new androidx.preference.Preference(context);
+            bgPref.setKey("pref_app_lock_custom_bg");
+            bgPref.setTitle(R.string.app_lock_custom_bg_title);
+            String currentBg = com.android.launcher3.Utilities.getAppLockBackgroundPath(context);
+            bgPref.setSummary(currentBg != null ? context.getString(R.string.app_lock_custom_bg_custom_summary)
+                    : context.getString(R.string.app_lock_custom_bg_default_summary));
+            bgPref.setOnPreferenceClickListener(pref -> {
+                String bg = com.android.launcher3.Utilities.getAppLockBackgroundPath(context);
+                if (bg != null) {
+                    new android.app.AlertDialog.Builder(context)
+                            .setTitle(R.string.app_lock_custom_bg_title)
+                            .setItems(new CharSequence[] {
+                                    context.getString(R.string.app_lock_select_bg_button),
+                                    context.getString(R.string.reset_to_default)
+                            }, (dialog, which) -> {
+                                if (which == 0) {
+                                    launchAppLockBgPicker();
+                                } else {
+                                    com.android.launcher3.Utilities.setAppLockBackgroundPath(context, null);
+                                    bgPref.setSummary(R.string.app_lock_custom_bg_default_summary);
+                                    android.widget.Toast.makeText(context,
+                                            R.string.app_lock_bg_reset,
+                                            android.widget.Toast.LENGTH_SHORT).show();
+                                }
+                            })
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                } else {
+                    launchAppLockBgPicker();
+                }
+                return true;
+            });
+            customCategory.addPreference(bgPref);
 
             androidx.preference.PreferenceCategory category = new androidx.preference.PreferenceCategory(context);
             category.setTitle("Aplicaciones protegidas");
