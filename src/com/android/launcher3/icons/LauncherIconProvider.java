@@ -21,7 +21,11 @@ import android.content.pm.ComponentInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
+import android.graphics.Color;
+import android.graphics.drawable.AdaptiveIconDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -102,7 +106,7 @@ public class LauncherIconProvider extends IconProvider {
         if (!TextUtils.isEmpty(iconPack)) {
             Drawable packIcon = loadIconFromPack(info, iconPack, iconDpi);
             if (packIcon != null) {
-                return packIcon;
+                return wrapPackIcon(packIcon);
             }
         }
         return super.getIcon(info, iconDpi);
@@ -114,10 +118,21 @@ public class LauncherIconProvider extends IconProvider {
         if (!TextUtils.isEmpty(iconPack)) {
             Drawable packIcon = loadIconFromPack(info, iconPack, iconDpi);
             if (packIcon != null) {
-                return packIcon;
+                return wrapPackIcon(packIcon);
             }
         }
         return super.getIcon(info, iconDpi);
+    }
+
+    private Drawable wrapPackIcon(Drawable packIcon) {
+        if (packIcon == null) return null;
+        if (packIcon instanceof AdaptiveIconDrawable) {
+            return packIcon;
+        }
+        float extraInset = (float) AdaptiveIconDrawable.getExtraInsetFraction();
+        float insetFraction = extraInset / (1.0f + 2.0f * extraInset);
+        Drawable foreground = new InsetDrawable(packIcon, insetFraction);
+        return new AdaptiveIconDrawable(new ColorDrawable(Color.TRANSPARENT), foreground);
     }
 
     private synchronized void loadIconPackIfNeeded(String iconPack) {

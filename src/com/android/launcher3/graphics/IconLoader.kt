@@ -133,7 +133,8 @@ constructor(
             }
 
         // Inject theme icon drawable
-        if (Utilities.ATLEAST_T && useTheme) {
+        val hasCustomPack = !android.text.TextUtils.isEmpty(Utilities.getCustomIconPack(context))
+        if (Utilities.ATLEAST_T && useTheme && !hasCustomPack) {
             val themeController = themeManager.themeController
             if (themeController != null) {
                 var themed =

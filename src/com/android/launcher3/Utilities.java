@@ -1501,6 +1501,9 @@ public final class Utilities {
      */
     public static boolean isForceMonochromeIcons(Context context) {
         if (context == null) return false;
+        if (!android.text.TextUtils.isEmpty(getCustomIconPack(context))) {
+            return false;
+        }
         try {
             return LauncherPrefs.get(context).get(LauncherPrefs.FORCE_MONOCHROME_ICONS);
         } catch (Exception e) {
