@@ -1106,10 +1106,12 @@ public class DeviceProfile {
     /** Returns the number of pixels required below OverviewActions. */
     public int getOverviewActionsClaimedSpaceBelow() {
         if (mDeviceProperties.isPhone()) {
-            return mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
-                    ? (getTaskbarProfile().getTransientTaskbarClaimedSpace()
-                            + Math.round(36f * mMetrics.density))
-                    : mDeviceProperties.getInsets().bottom;
+            if (mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
+                    && mDeviceConfiguration.isGestureMode()) {
+                return getTaskbarProfile().getTransientTaskbarClaimedSpace()
+                        + Math.round(12f * mMetrics.density);
+            }
+            return mDeviceProperties.getInsets().bottom;
         }
         return mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
                 ? getTaskbarProfile().getTransientTaskbarClaimedSpace()

@@ -495,8 +495,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
             }
         } catch (Exception ignored) {}
 
-        if (taskbarSpace > 0) {
-            return taskbarSpace + Math.round(20f * density);
+        if (taskbarSpace > 0
+                && (!mDp.getDeviceProperties().isPhone()
+                        || mDp.getDeviceConfiguration().isGestureMode())) {
+            return taskbarSpace + Math.round(16f * density);
         }
 
         int baseBottom = Math.max(mInsets.bottom, 0);

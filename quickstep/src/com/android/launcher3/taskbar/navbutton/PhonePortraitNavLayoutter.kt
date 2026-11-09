@@ -86,7 +86,7 @@ class PhonePortraitNavLayoutter(
         addThreeButtons()
 
         navButtonContainer.layoutParams = navContainerParams
-        navButtonContainer.gravity = Gravity.CENTER
+        navButtonContainer.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
 
         // Add the spaces in between the nav buttons
         val spaceInBetween =
@@ -123,14 +123,14 @@ class PhonePortraitNavLayoutter(
             contextualButtonWidth.toInt(),
             roundedCornerContentMargin + contentPadding,
             0,
-            Gravity.START,
+            Gravity.START or Gravity.BOTTOM,
         )
         repositionContextualContainer(
             endContextualContainer,
             contextualButtonWidth.toInt(),
             0,
             roundedCornerContentMargin + contentPadding,
-            Gravity.END,
+            Gravity.END or Gravity.BOTTOM,
         )
 
         startContextualContainer.addView(space, MATCH_PARENT, MATCH_PARENT)
