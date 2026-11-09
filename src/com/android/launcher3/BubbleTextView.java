@@ -1627,7 +1627,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     private void adjustCloneBadgeBounds(Drawable icon) {
         if (icon instanceof FastBitmapDrawable fbd) {
-            if (fbd.bitmapInfo != null && (fbd.bitmapInfo.flags & FLAG_CLONE) != 0) {
+            if (fbd.getBitmapInfo() != null && (fbd.getBitmapInfo().getFlags() & FLAG_CLONE) != 0) {
                 Drawable b = fbd.getBadge();
                 if (b != null) {
                     int size = BaseIconFactory.getBadgeSizeForIconSize(mIconSize);

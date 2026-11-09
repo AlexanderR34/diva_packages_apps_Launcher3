@@ -1107,7 +1107,7 @@ public class DeviceProfile {
     public int getOverviewActionsClaimedSpaceBelow() {
         if (mDeviceProperties.isPhone()) {
             if (mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
-                    && mDeviceConfiguration.isGestureMode()) {
+                    && mDeviceProperties.getDeviceConfiguration().isGestureMode()) {
                 return getTaskbarProfile().getTransientTaskbarClaimedSpace()
                         + Math.round(12f * mMetrics.density);
             }
