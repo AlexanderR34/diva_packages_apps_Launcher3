@@ -736,11 +736,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     private List<ItemInfo> getItemInfoListForPinnedIconsContainer(List<ItemInfo> itemInfos) {
         // Mainly done for testing
-        if (TaskbarPopupController.canPinAppsOverflow()
-                && !mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()) {
+        if (TaskbarPopupController.canPinAppsOverflow()) {
             return itemInfos;
         }
-        return itemInfos.subList(0, itemInfos.size() - mIgnoreTaskbarIconCount);
+        int endIndex = Math.max(0, itemInfos.size() - mIgnoreTaskbarIconCount);
+        return itemInfos.subList(0, Math.min(itemInfos.size(), endIndex));
     }
 
     public int getNumbersOfTaskbarIconsOverflowing() {
@@ -1598,19 +1598,16 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         }
 
         if (hasVisibleChildren && minLeft < maxRight) {
-            int actualLeft = minLeft - mItemMarginLeftRight;
-            int actualRight = maxRight + mItemMarginLeftRight;
-            if (!layoutRtl && mAllAppsButtonContainer != null
-                    && mAllAppsButtonContainer.getVisibility() != View.GONE) {
-                actualLeft += mAllAppsButtonTranslationOffset;
-            }
-            mIconLayoutBounds.left = Math.min(mIconLayoutBounds.left, actualLeft);
-            mIconLayoutBounds.right = Math.max(mIconLayoutBounds.right, actualRight);
+            mIconLayoutBounds.left = minLeft - mItemMarginLeftRight;
+            mIconLayoutBounds.right = maxRight + mItemMarginLeftRight;
         }
 
-        if (mIconLayoutBounds.right - mIconLayoutBounds.left < mTransientTaskbarMinWidth) {
+        int minWidth = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
+                ? 0
+                : mTransientTaskbarMinWidth;
+        if (minWidth > 0 && mIconLayoutBounds.right - mIconLayoutBounds.left < minWidth) {
             int center = mIconLayoutBounds.centerX();
-            int distanceFromCenter = (int) mTransientTaskbarMinWidth / 2;
+            int distanceFromCenter = minWidth / 2;
             mIconLayoutBounds.right = center + distanceFromCenter;
             mIconLayoutBounds.left = center - distanceFromCenter;
         }

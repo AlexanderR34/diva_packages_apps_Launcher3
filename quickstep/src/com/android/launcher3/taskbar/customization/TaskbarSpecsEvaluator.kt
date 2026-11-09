@@ -46,9 +46,7 @@ class TaskbarSpecsEvaluator(
 
     val numShownHotseatIcons
         get() =
-            if (taskbarActivityContext.deviceProfile.deviceProperties.isPhone && !taskbarActivityContext.deviceProfile.deviceProperties.isLandscape)
-                2
-            else if (TaskbarPopupController.canPinAppsOverflow())
+            if (TaskbarPopupController.canPinAppsOverflow())
                 taskbarActivityContext.deviceProfile.inv.numShownHotseatIcons
             else taskbarActivityContext.deviceProfile.hotseatProfile.numShownIcons
 

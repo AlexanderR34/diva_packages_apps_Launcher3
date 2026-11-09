@@ -926,10 +926,14 @@ public class DeviceProfile {
         } else if (mIsScalableGrid) {
             int iconExtraSpacePx = getWorkspaceProfile().getIconSizePx() - getIconVisibleSizePx(
                     getWorkspaceProfile().getIconSizePx());
-            int sideSpacing =
-                    (mDeviceProperties.getAvailableWidthPx() - (
-                            mHotseatProfile.getQsbWidth() + iconExtraSpacePx))
-                            / 2;
+            int sideSpacing;
+            if (inv.numShownHotseatIcons >= 6) {
+                int edgeMargin = (int) (mWorkspaceProfile.getEdgeMarginPx() / 2f);
+                sideSpacing = Math.max(edgeMargin, (int) (8 * mMetrics.density));
+            } else {
+                sideSpacing = (mDeviceProperties.getAvailableWidthPx() - (
+                        mHotseatProfile.getQsbWidth() + iconExtraSpacePx)) / 2;
+            }
             hotseatBarPadding.set(sideSpacing,
                     0,
                     sideSpacing,
