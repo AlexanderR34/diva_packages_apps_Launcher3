@@ -1082,6 +1082,9 @@ public class DeviceProfile {
 
     /** Returns the number of pixels required below OverviewActions. */
     public int getOverviewActionsClaimedSpaceBelow() {
+        if (mDeviceProperties.isPhone()) {
+            return mDeviceProperties.getInsets().bottom;
+        }
         return mDeviceProperties.getTaskbarConfiguration().isTaskbarPresent()
                 ? getTaskbarProfile().getTransientTaskbarClaimedSpace()
                 : mDeviceProperties.getInsets().bottom;
