@@ -29,6 +29,7 @@ import static com.android.launcher3.graphics.AutomatedIconDelegate.newAutomatedI
 import static com.android.launcher3.graphics.PreloadIconDelegate.extractPreloadDelegate;
 import static com.android.launcher3.graphics.PreloadIconDelegate.hasPendingAnimationCompleted;
 import static com.android.launcher3.graphics.PreloadIconDelegate.newPendingIcon;
+import static com.android.launcher3.icons.BitmapInfo.FLAG_CLONE;
 import static com.android.launcher3.icons.BitmapInfo.FLAG_NO_BADGE;
 import static com.android.launcher3.icons.BitmapInfo.FLAG_SKIP_USER_BADGE;
 import static com.android.launcher3.icons.BitmapInfo.FLAG_THEMED;
@@ -40,6 +41,8 @@ import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_INCREMENTAL
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_INSTALL_SESSION_ACTIVE;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_SHOW_DOWNLOAD_PROGRESS_MASK;
 import static com.android.launcher3.util.MultiTranslateDelegate.INDEX_TASKBAR_APP_RUNNING_STATE_ANIM;
+
+import com.android.launcher3.icons.BaseIconFactory;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -1539,6 +1542,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         mDisableRelayout = mIcon != null;
 
         icon.setBounds(0, 0, mIconSize, mIconSize);
+        adjustCloneBadgeBounds(icon);
 
         updateIcon(icon);
 
@@ -1610,6 +1614,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             mIconSize = iconSize;
             if (mIcon != null) {
                 mIcon.setBounds(0, 0, mIconSize, mIconSize);
+                adjustCloneBadgeBounds(mIcon);
                 applyCompoundDrawables(mIcon);
             }
             if (mDotRenderer != null && mDisplay != DISPLAY_ALL_APPS) {
@@ -1617,6 +1622,18 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             }
             requestLayout();
             invalidate();
+        }
+    }
+
+    private void adjustCloneBadgeBounds(Drawable icon) {
+        if (icon instanceof FastBitmapDrawable fbd) {
+            if (fbd.bitmapInfo != null && (fbd.bitmapInfo.flags & FLAG_CLONE) != 0) {
+                Drawable b = fbd.getBadge();
+                if (b != null) {
+                    int size = BaseIconFactory.getBadgeSizeForIconSize(mIconSize);
+                    b.setBounds(0, mIconSize - size, size, mIconSize);
+                }
+            }
         }
     }
 

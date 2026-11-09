@@ -388,7 +388,10 @@ public class FloatingIconView extends FrameLayout implements
             final LayoutParams clipViewLp = (LayoutParams) mClipIconView.getLayoutParams();
             if (mBadge != null) {
                 Rect badgeBounds = new Rect(0, 0, clipViewLp.width, clipViewLp.height);
-                FastBitmapDrawable.setBadgeBounds(mBadge, badgeBounds);
+                boolean isClone = mOriginalIcon != null
+                        && mOriginalIcon.bitmapInfo != null
+                        && (mOriginalIcon.bitmapInfo.flags & com.android.launcher3.icons.BitmapInfo.FLAG_CLONE) != 0;
+                FastBitmapDrawable.setBadgeBounds(mBadge, badgeBounds, isClone);
             }
             clipViewLp.width = lp.width;
             clipViewLp.height = lp.height;

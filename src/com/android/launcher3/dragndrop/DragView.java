@@ -287,7 +287,9 @@ public class DragView extends FrameLayout {
                 // Badge is applied after icon normalization so the bounds for badge should not
                 // be scaled down due to icon normalization.
                 mBadge = fullDrawable.badge;
-                FastBitmapDrawable.setBadgeBounds(mBadge, bounds);
+                boolean isClone = mBadgeInfo != null
+                        && (mBadgeInfo.flags & com.android.launcher3.icons.BitmapInfo.FLAG_CLONE) != 0;
+                FastBitmapDrawable.setBadgeBounds(mBadge, bounds, isClone);
                 Utilities.scaleRectAboutCenter(bounds, IconNormalizer.ICON_VISIBLE_AREA_FACTOR);
 
                 // Shrink very tiny bit so that the clip path is smaller than the original bitmap
