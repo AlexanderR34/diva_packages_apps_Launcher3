@@ -49,17 +49,25 @@ constructor(
     }
 
     fun switchToScreenshot(
-        taskView: TaskView,
+        taskView: TaskView?,
         updatedThumbnails: Map<Int, ThumbnailData>?,
-        onFinishRunnable: Runnable,
+        onFinishRunnable: Runnable?,
     ) {
+        if (taskView == null) {
+            onFinishRunnable?.run()
+            return
+        }
         // Update recentsViewModel and apply the thumbnailOverride ASAP, before waiting inside
         // viewAttachedScope.
         recentsViewModel.setRunningTaskShowScreenshot(true)
         recentsCoroutineScope.launch(lightweightBackgroundDispatcher) {
             recentsViewModel.waitForRunningTaskShowScreenshotToUpdate()
             recentsViewModel.waitForThumbnailsToUpdate(updatedThumbnails)
-            withContext(mainDispatcher) { ViewUtils.postFrameDrawn(taskView, onFinishRunnable) }
+            withContext(mainDispatcher) {
+                if (onFinishRunnable != null) {
+                    ViewUtils.postFrameDrawn(taskView, onFinishRunnable)
+                }
+            }
         }
     }
 

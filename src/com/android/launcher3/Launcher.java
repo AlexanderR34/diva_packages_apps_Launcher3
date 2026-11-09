@@ -816,6 +816,10 @@ public class Launcher extends StatefulActivity<LauncherState>
                     uri = data.getClipData().getItemAt(0).getUri();
                 }
                 if (uri != null) {
+                    try {
+                        getContentResolver().takePersistableUriPermission(
+                                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (Exception ignored) {}
                     try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
                         android.graphics.Bitmap raw = android.graphics.BitmapFactory.decodeStream(is);
                         if (raw != null) {
