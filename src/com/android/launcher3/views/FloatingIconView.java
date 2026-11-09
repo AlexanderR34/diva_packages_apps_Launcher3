@@ -391,8 +391,8 @@ public class FloatingIconView extends FrameLayout implements
                 boolean isClone = false;
                 if (mOriginalIcon instanceof com.android.launcher3.BubbleTextView btv) {
                     FastBitmapDrawable icon = btv.getIcon();
-                    if (icon != null && icon.getBitmapInfo() != null) {
-                        isClone = (icon.getBitmapInfo().getFlags() & com.android.launcher3.icons.BitmapInfo.FLAG_CLONE) != 0;
+                    if (icon != null && icon.bitmapInfo != null) {
+                        isClone = (icon.bitmapInfo.getFlags() & com.android.launcher3.icons.BitmapInfo.FLAG_CLONE) != 0;
                     }
                 }
                 FastBitmapDrawable.setBadgeBounds(mBadge, badgeBounds, isClone);

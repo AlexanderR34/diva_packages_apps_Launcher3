@@ -497,7 +497,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
 
         if (taskbarSpace > 0
                 && (!mDp.getDeviceProperties().isPhone()
-                        || mDp.getDeviceConfiguration().isGestureMode())) {
+                        || mDp.getDeviceProperties().getDeviceConfiguration().isGestureMode())) {
             return taskbarSpace + Math.round(16f * density);
         }
 

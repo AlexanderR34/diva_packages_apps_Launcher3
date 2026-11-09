@@ -1604,7 +1604,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         int minWidth = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
                 ? 0
-                : mTransientTaskbarMinWidth;
+                : Math.round(mTransientTaskbarMinWidth);
         if (minWidth > 0 && mIconLayoutBounds.right - mIconLayoutBounds.left < minWidth) {
             int center = mIconLayoutBounds.centerX();
             int distanceFromCenter = minWidth / 2;
