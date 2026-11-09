@@ -487,7 +487,7 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         const val KEY_ENABLE_MINUS_ONE: String = "pref_enable_minus_one"
 
         @JvmField
-        val ENABLE_MINUS_ONE = backedUpItem(KEY_ENABLE_MINUS_ONE, true)
+        val ENABLE_MINUS_ONE = backedUpItem(KEY_ENABLE_MINUS_ONE, false)
 
         @JvmField
         val EXPANDED_POPUP_MENU_SECTION =

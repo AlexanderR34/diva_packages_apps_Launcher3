@@ -1063,12 +1063,7 @@ public final class Utilities {
      * Checks if Google Discover (-1 screen swipe) is enabled.
      */
     public static boolean isGoogleDiscoverEnabled(Context context) {
-        if (context == null) return true;
-        try {
-            return LauncherPrefs.get(context).get(LauncherPrefs.ENABLE_MINUS_ONE);
-        } catch (Exception e) {
-            return true;
-        }
+        return false;
     }
 
     /**

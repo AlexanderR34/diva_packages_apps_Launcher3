@@ -1838,7 +1838,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
             snapToPage(getNextPage() - getPanelCount());
             return true;
         }
-        return mAllowOverScroll;
+        return false;
     }
 
     public boolean scrollRight() {

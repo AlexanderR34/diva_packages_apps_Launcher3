@@ -333,11 +333,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     protected com.android.systemui.plugins.shared.LauncherOverlayManager getDefaultOverlay() {
-        if (Utilities.isGoogleDiscoverEnabled(this)) {
-            DiscoverOverlay overlay = new DiscoverOverlay(this);
-            setLauncherOverlay(overlay);
-            return overlay;
-        }
+        setLauncherOverlay(null);
         return super.getDefaultOverlay();
     }
 
@@ -346,7 +342,6 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         getAppWidgetHolder().setOnViewCreationCallback(new QuickstepInteractionHandler(this));
         setupBlurState();
         super.setupViews();
-        LauncherPrefs.get(this).addListener(key -> recreateOverlay(), LauncherPrefs.ENABLE_MINUS_ONE);
         SurfaceTransactionApplier surfaceTransactionApplier = new SurfaceTransactionApplier(
                 getRootView());
         mDepthController.setSurfaceTransactionApplier(surfaceTransactionApplier);

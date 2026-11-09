@@ -1468,7 +1468,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 boolean needMoreSpaceForNav = layoutRtl
                         ? navSpaceNeeded > (iconEnd - spaceNeeded)
                         : iconEnd > (right - navSpaceNeeded);
-                if (needMoreSpaceForNav) {
+                if (needMoreSpaceForNav && !mActivityContext.shouldStartAlignTaskbar()) {
                     // Add offset to account for nav bar when taskbar is centered
                     int offset = layoutRtl
                             ? navSpaceNeeded - (centerAlignIconEnd - spaceNeeded)

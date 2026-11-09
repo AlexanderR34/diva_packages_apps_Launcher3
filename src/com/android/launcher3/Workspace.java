@@ -433,9 +433,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             ((PageIndicatorDotsWithArrows) mPageIndicator).setOnNextArrowClickedListener(v ->
                     snapToPage(getCurrentPage() + 1)
             );
-            ((PageIndicatorDotsWithArrows) mPageIndicator).setOnPrevArrowClickedListener(v ->
-                    snapToPage(getCurrentPage() - 1)
-            );
+            ((PageIndicatorDotsWithArrows) mPageIndicator).setOnPrevArrowClickedListener(v -> {
+                if (getCurrentPage() > 0) {
+                    snapToPage(getCurrentPage() - 1);
+                }
+            });
         }
     }
 
@@ -3883,6 +3885,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     @Override
     public boolean scrollLeft() {
+        if (getNextPage() <= 0 || getCurrentPage() <= 0) {
+            return false;
+        }
         boolean result = false;
         if (!mIsSwitchingState && workspaceInScrollableState()) {
             result = super.scrollLeft();
