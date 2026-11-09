@@ -90,7 +90,8 @@ data class AllAppsProfile(
                 calculateAllAppsBorderSpacePx(inv, metric, typeIndex, workspaceProfile.scale)
             var allAppsCellHeightPx =
                 (pxFromDp(inv.allAppsCellSize[typeIndex].y, metric) + allAppsBorderSpacePx.y)
-            var allAppsIconSizePx = pxFromDp(inv.allAppsIconSize[typeIndex], metric)
+            var allAppsIconSizePx =
+                max(1, Math.round(pxFromDp(inv.allAppsIconSize[typeIndex], metric) * Utilities.getIconScale(context)).toInt())
             val allAppsIconTextSizePx =
                 pxFromSp(inv.allAppsIconTextSize[typeIndex], metric).toFloat()
             val allAppsIconDrawablePaddingPx =
@@ -113,13 +114,12 @@ data class AllAppsProfile(
                     allAppsCellWidthPx = allAppsIconSizePx
                     allAppsBorderSpacePx.x -= extraWidthRequired / numBorders
                 } else {
-                    // If it still doesn't fit, set allAppsBorderSpace to 0 and distribute the space
-                    // for allAppsCellWidth, and reduce allAppsIconSize.
-                    allAppsCellWidthPx =
+                    // If it still doesn't fit, expand cell width to match icon
+                    allAppsCellWidthPx = max(
+                        allAppsIconSizePx,
                         (allAppsCellWidthPx * inv.numAllAppsColumns +
                             allAppsBorderSpacePx.x * numBorders) / inv.numAllAppsColumns
-                    allAppsIconSizePx =
-                        min(allAppsIconSizePx.toDouble(), allAppsCellWidthPx.toDouble()).toInt()
+                    )
                     allAppsBorderSpacePx.x = 0
                 }
             }
@@ -219,7 +219,8 @@ data class AllAppsProfile(
             workspaceProfile: WorkspaceProfile,
         ): AllAppsProfile {
             val allAppsBorderSpacePx = calculateAllAppsBorderSpacePx(inv, metric, typeIndex, scale)
-            val allAppsIconSizePx = max(1, pxFromDp(inv.allAppsIconSize[typeIndex], metric, scale))
+            val allAppsIconSizePx =
+                max(1, Math.round(pxFromDp(inv.allAppsIconSize[typeIndex], metric, scale) * Utilities.getIconScale(context)).toInt())
             val allAppsIconDrawablePaddingPx =
                 res.getDimensionPixelSize(R.dimen.all_apps_icon_drawable_padding)
             val cellWidthPx = allAppsIconSizePx + (2 * allAppsIconDrawablePaddingPx)
@@ -235,19 +236,22 @@ data class AllAppsProfile(
                     allAppsTopPadding = allAppsTopPadding,
                 )
 
+            val allAppsIconTextSizePx =
+                (pxFromSp(inv.allAppsIconTextSize[typeIndex], metric).toFloat() * scale)
+                    .toInt()
+                    .toFloat()
+            val textHeight = Utilities.calculateTextHeight(allAppsIconTextSizePx)
+            val minCellHeight = allAppsIconSizePx + allAppsIconDrawablePaddingPx + textHeight + allAppsBorderSpacePx.y
+            val baseCellHeight = pxFromDp(inv.allAppsCellSize.get(typeIndex).y, metric) + allAppsBorderSpacePx.y
+
             return AllAppsProfile(
                 borderSpacePx = allAppsBorderSpacePx,
                 // AllApps cells don't have real space between cells,
                 // so we add the border space to the cell height
-                cellHeightPx =
-                    (pxFromDp(inv.allAppsCellSize.get(typeIndex).y, metric) +
-                        allAppsBorderSpacePx.y),
+                cellHeightPx = max(baseCellHeight, minCellHeight),
                 iconSizePx = allAppsIconSizePx,
                 // We need the double conversion to keep the original behaviour
-                iconTextSizePx =
-                    (pxFromSp(inv.allAppsIconTextSize[typeIndex], metric).toFloat() * scale)
-                        .toInt()
-                        .toFloat(),
+                iconTextSizePx = allAppsIconTextSizePx,
                 iconDrawablePaddingPx = allAppsIconDrawablePaddingPx,
                 maxAllAppsTextLineCount = 1,
                 cellWidthPx = cellWidthPx,
@@ -287,6 +291,7 @@ data class AllAppsProfile(
             }
         }
 
+        @JvmOverloads
         fun createAllAppsWithResponsive(
             deviceProperties: DeviceProperties,
             responsiveAllAppsCellSpec: CalculatedCellSpec,
@@ -297,8 +302,11 @@ data class AllAppsProfile(
             res: Resources,
             displayOptionSpec: DisplayOptionSpec,
             allAppsTopPadding: Int,
+            context: Context? = null,
         ): AllAppsProfile {
-            var allAppsIconSizePx = responsiveAllAppsCellSpec.iconSize
+            val userScale = if (context != null) Utilities.getIconScale(context) else 1.0f
+            var allAppsIconSizePx =
+                max(1, Math.round(responsiveAllAppsCellSpec.iconSize * userScale).toInt())
             var allAppsIconTextSizePx: Float = responsiveAllAppsCellSpec.iconTextSize.toFloat()
             var allAppsIconDrawablePaddingPx =
                 getNormalizedIconDrawablePadding(
@@ -311,8 +319,10 @@ data class AllAppsProfile(
             var allAppsCellHeightPx = responsiveAllAppsHeightSpec.cellSizePx
             var allAppsCellWidthPx = responsiveAllAppsWidthSpec.cellSizePx
 
-            // Reduce the size of the app icon if it doesn't fit
-            if (allAppsCellWidthPx < allAppsIconSizePx) {
+            // Reduce the size of the app icon if it doesn't fit, unless user scaled up
+            if (userScale > 1.0f && allAppsCellWidthPx < allAppsIconSizePx) {
+                allAppsCellWidthPx = allAppsIconSizePx
+            } else if (allAppsCellWidthPx < allAppsIconSizePx) {
                 // get a smaller icon size
                 allAppsIconSizePx = iconSizeSteps.getIconSmallerThan(allAppsCellWidthPx)
             }
@@ -324,7 +334,7 @@ data class AllAppsProfile(
                     allAppsIconTextSizePx.toInt(),
                     maxAllAppsTextLineCount,
                 )
-            if (allAppsCellHeightPx < cellContentDimensions.getCellContentHeight()) {
+            if (userScale <= 1.0f && allAppsCellHeightPx < cellContentDimensions.getCellContentHeight()) {
                 if (isVerticalBarLayout) {
                     if (allAppsCellHeightPx < allAppsIconSizePx) {
                         cellContentDimensions.iconSizePx =
@@ -337,6 +347,8 @@ data class AllAppsProfile(
                 allAppsIconDrawablePaddingPx = cellContentDimensions.iconDrawablePaddingPx
                 allAppsIconTextSizePx = cellContentDimensions.iconTextSizePx.toFloat()
                 maxAllAppsTextLineCount = cellContentDimensions.maxLineCount
+            } else if (userScale > 1.0f && allAppsCellHeightPx < cellContentDimensions.getCellContentHeight()) {
+                allAppsCellHeightPx = cellContentDimensions.getCellContentHeight()
             }
 
             allAppsCellHeightPx += responsiveAllAppsHeightSpec.gutterPx
