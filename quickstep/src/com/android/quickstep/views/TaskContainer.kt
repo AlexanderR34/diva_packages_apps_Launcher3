@@ -65,6 +65,10 @@ class TaskContainer(
     val overlay: TaskOverlayFactory.TaskOverlay<*> = taskOverlayFactory.createOverlay(this)
     var thumbnailPosition: ThumbnailPosition? = null
     private var overlayEnabledStatus = false
+    private var lastState: TaskData? = null
+    private var lastHasHeader: Boolean = false
+    private var lastCanShowAppTimer: Boolean = false
+    private var lastClickCloseListener: OnClickListener? = null
 
     internal var thumbnailData: ThumbnailData? = null
         private set
@@ -86,11 +90,22 @@ class TaskContainer(
     fun bind() =
         traceSection("TaskContainer.bind") {
             digitalWellBeingToast?.bind(task, taskView, snapshotView, stagePosition)
-            applyRecentsBlurIfNeeded()
+            lastState?.let {
+                setState(it, lastHasHeader, lastCanShowAppTimer, lastClickCloseListener)
+            } ?: applyRecentsBlurIfNeeded()
         }
 
     fun applyRecentsBlurIfNeeded() {
         val pkg = task.key?.packageName
+        val launcher = taskView.container as? com.android.launcher3.Launcher
+        val isAppLocked = pkg != null && Utilities.isAppLocked(taskView.context, pkg)
+                && launcher?.isAppTemporarilyUnlocked(pkg) != true
+        if (isAppLocked) {
+            snapshotView.clipToOutline = true
+            snapshotView.setRenderEffect(null)
+            taskContentView.setRenderEffect(null)
+            return
+        }
         if (Utilities.isPackageBlurredInRecents(taskView.context, pkg)) {
             val blur = RenderEffect.createBlurEffect(35f, 35f, Shader.TileMode.CLAMP)
             snapshotView.clipToOutline = true
@@ -109,6 +124,8 @@ class TaskContainer(
             overlay.reset()
             isThumbnailValid = false
             thumbnailData = null
+            lastState = null
+            lastClickCloseListener = null
             snapshotView.setRenderEffect(null)
             taskContentView.setRenderEffect(null)
             snapshotView.onRecycle()
@@ -151,9 +168,22 @@ class TaskContainer(
         clickCloseListener: OnClickListener?,
     ) =
         traceSection("TaskContainer.setState") {
+            lastState = state
+            lastHasHeader = hasHeader
+            lastCanShowAppTimer = canShowAppTimer
+            lastClickCloseListener = clickCloseListener
+
             val pkg = task.key?.packageName
-            var thumbnailUiState = TaskUiStateMapper.toTaskThumbnailUiState(state)
-            if (Utilities.isPackageBlurredInRecents(taskView.context, pkg)
+            val launcher = taskView.container as? com.android.launcher3.Launcher
+            val isAppLocked = pkg != null && Utilities.isAppLocked(taskView.context, pkg)
+                    && launcher?.isAppTemporarilyUnlocked(pkg) != true
+
+            var thumbnailUiState = if (isAppLocked) {
+                TaskThumbnailUiState.AppLocked(state?.backgroundColor ?: 0)
+            } else {
+                TaskUiStateMapper.toTaskThumbnailUiState(state)
+            }
+            if (!isAppLocked && Utilities.isPackageBlurredInRecents(taskView.context, pkg)
                     && thumbnailUiState is TaskThumbnailUiState.LiveTile) {
                 if (state is TaskData.Data && state.thumbnailData?.thumbnail != null) {
                     thumbnailUiState = SnapshotSplash(
@@ -174,7 +204,7 @@ class TaskContainer(
                 TaskUiStateMapper.toTaskAppTimerUiState(canShowAppTimer, stagePosition, state),
                 state?.taskId,
             )
-            thumbnailData = if (state is TaskData.Data) state.thumbnailData else null
+            thumbnailData = if (isAppLocked) null else (if (state is TaskData.Data) state.thumbnailData else null)
             overlay.setThumbnailState(thumbnailData)
             applyRecentsBlurIfNeeded()
         }

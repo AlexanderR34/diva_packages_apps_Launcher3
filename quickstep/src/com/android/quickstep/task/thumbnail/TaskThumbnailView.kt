@@ -28,6 +28,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
+import android.widget.ImageView
 import androidx.annotation.ColorInt
 import androidx.core.view.isInvisible
 import com.android.launcher3.LauncherAnimUtils.VIEW_ALPHA
@@ -48,7 +49,8 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
     private val thumbnailView: FixedSizeImageView by lazy { findViewById(R.id.task_thumbnail) }
     private val splashBackground: View by lazy { findViewById(R.id.splash_background) }
     private val splashIcon: FixedSizeImageView by lazy { findViewById(R.id.splash_icon) }
-    private val appLockIcon: FixedSizeImageView by lazy { findViewById(R.id.app_lock_icon) }
+    private val appLockContainer: View by lazy { findViewById(R.id.app_lock_container) }
+    private val appLockIcon: ImageView by lazy { findViewById(R.id.app_lock_icon) }
     private val dimAlpha: MultiPropertyFactory<View> by lazy {
         MultiPropertyFactory(scrimView, VIEW_ALPHA, ScrimViewAlpha.entries.size, ::maxOf)
     }
@@ -77,16 +79,18 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
     var parentScaleX = 1f
         set(value) {
             field = value
-            // Splash icon should ignore scale on TTV
+            // Splash icon and app lock container should ignore scale on TTV
             splashIcon.scaleX = 1 / value
+            appLockContainer.scaleX = 1 / value
             invalidateOutline()
         }
 
     var parentScaleY = 1f
         set(value) {
             field = value
-            // Splash icon should ignore scale on TTV
+            // Splash icon and app lock container should ignore scale on TTV
             splashIcon.scaleY = 1 / value
+            appLockContainer.scaleY = 1 / value
             invalidateOutline()
         }
 
@@ -178,7 +182,7 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
         splashBackground.setBackgroundColor(Color.TRANSPARENT)
         splashIcon.alpha = 0f
         splashIcon.setImageDrawable(null)
-        appLockIcon.isInvisible = true
+        appLockContainer.isInvisible = true
         scrimView.alpha = 0f
         alpha = 1.0f
         setBackgroundColor(Color.TRANSPARENT)
@@ -193,8 +197,13 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
     }
 
     private fun drawAppLocked(@ColorInt background: Int) {
-        drawBackground(background)
-        appLockIcon.isInvisible = false
+        val resolvedBg = if (background != 0 && background != Color.TRANSPARENT) {
+            background
+        } else {
+            context.getColor(R.color.overview_foreground_scrim_color)
+        }
+        drawBackground(resolvedBg)
+        appLockContainer.isInvisible = false
     }
 
     private fun drawSnapshotSplash(snapshotSplash: SnapshotSplash) {

@@ -57,13 +57,36 @@
         android:alpha="0"
         android:importantForAccessibility="no" />
 
-    <com.android.quickstep.views.FixedSizeImageView
-        android:id="@+id/app_lock_icon"
-        android:src="@drawable/ic_lock_fill_40px"
-        android:layout_width="@dimen/task_thumbnail_app_lock_icon_size"
-        android:layout_height="@dimen/task_thumbnail_app_lock_icon_size"
-        android:layout_gravity="center"
-        android:scaleType="fitCenter"
+    <LinearLayout
+        android:id="@+id/app_lock_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:background="@color/overview_foreground_scrim_color"
         android:visibility="invisible"
-        android:importantForAccessibility="no" />
+        android:importantForAccessibility="no">
+
+        <ImageView
+            android:id="@+id/app_lock_icon"
+            android:src="@drawable/ic_lock_fill_40px"
+            android:tint="@color/materialColorPrimary"
+            android:background="@drawable/bg_app_lock_badge"
+            android:padding="12dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:scaleType="fitCenter"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/app_lock_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/app_locked_card_title"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="15sp"
+            android:fontFamily="sans-serif-medium"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
 </com.android.quickstep.task.thumbnail.TaskThumbnailView>

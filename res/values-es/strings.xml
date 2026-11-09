@@ -322,6 +322,7 @@
     <string name="app_lock_title">Bloqueo de aplicaciones</string>
     <string name="app_lock_summary">Protege el acceso a tus apps con huella dactilar o PIN</string>
     <string name="app_lock_biometric_title">Desbloquear aplicación</string>
+    <string name="app_locked_card_title">App bloqueada</string>
 
     <string name="icon_pack_title">Paquete de iconos</string>
     <string name="icon_pack_summary">Elige un paquete de iconos instalado</string>

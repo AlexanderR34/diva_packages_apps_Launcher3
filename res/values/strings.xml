@@ -754,6 +754,7 @@
     <string name="app_lock_title">App lock</string>
     <string name="app_lock_summary">Protect applications with fingerprint or screen lock</string>
     <string name="app_lock_biometric_title">Unlock application</string>
+    <string name="app_locked_card_title">App locked</string>
 
     <string name="icon_pack_title">Icon pack</string>
     <string name="icon_pack_summary">Choose an installed icon pack</string>
