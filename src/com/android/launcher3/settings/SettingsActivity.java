@@ -394,6 +394,40 @@ public class SettingsActivity extends FragmentActivity
             android.content.Context context = getContext();
             if (context == null || screen == null) return;
             screen.removeAll();
+
+            // Re-lock timeout selector at the top
+            androidx.preference.ListPreference timeoutPref = new androidx.preference.ListPreference(context);
+            timeoutPref.setKey("pref_app_lock_timeout");
+            timeoutPref.setTitle("Bloquear aplicación");
+            timeoutPref.setDialogTitle("Bloquear aplicación");
+            timeoutPref.setEntries(new CharSequence[] {
+                    "Inmediatamente al salir",
+                    "1 minuto después de salir",
+                    "5 minutos después de salir",
+                    "10 minutos después de salir",
+                    "Hasta bloquear pantalla o cerrar app"
+            });
+            timeoutPref.setEntryValues(new CharSequence[] {
+                    "0",
+                    "60000",
+                    "300000",
+                    "600000",
+                    "-1"
+            });
+            String currentVal = String.valueOf(com.android.launcher3.Utilities.getAppLockTimeout(context));
+            timeoutPref.setValue(currentVal);
+            timeoutPref.setSummary("%s");
+            timeoutPref.setOnPreferenceChangeListener((p, newVal) -> {
+                com.android.launcher3.LauncherPrefs.get(context).put(
+                        com.android.launcher3.LauncherPrefs.APP_LOCK_TIMEOUT, (String) newVal);
+                return true;
+            });
+            screen.addPreference(timeoutPref);
+
+            androidx.preference.PreferenceCategory category = new androidx.preference.PreferenceCategory(context);
+            category.setTitle("Aplicaciones protegidas");
+            screen.addPreference(category);
+
             android.content.pm.PackageManager pm = context.getPackageManager();
             Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
             mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);

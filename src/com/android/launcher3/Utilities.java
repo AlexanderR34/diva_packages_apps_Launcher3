@@ -1363,6 +1363,24 @@ public final class Utilities {
     }
 
     /**
+     * Returns configured App Lock re-lock timeout in ms:
+     * 0 = Immediately upon exit
+     * 60000 = 1 minute
+     * 300000 = 5 minutes
+     * 600000 = 10 minutes
+     * -1 = Until app process closed or screen turned off
+     */
+    public static long getAppLockTimeout(Context context) {
+        if (context == null) return 0;
+        try {
+            String val = LauncherPrefs.get(context).get(LauncherPrefs.APP_LOCK_TIMEOUT);
+            return Long.parseLong(val);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /**
      * Returns custom icon pack package name, or empty string for system default.
      */
     public static String getCustomIconPack(Context context) {

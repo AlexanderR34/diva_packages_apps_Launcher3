@@ -997,7 +997,10 @@ public class Launcher extends StatefulActivity<LauncherState>
     @Override
     protected void onStop() {
         super.onStop();
-        mTemporarilyUnlockedApps.clear();
+        long timeout = Utilities.getAppLockTimeout(this);
+        if (timeout == 0) {
+            mTemporarilyUnlockedApps.clear();
+        }
         hideKeyboard();
         logStopAndResume(false /* isResume */);
         mAppWidgetHolder.setActivityStarted(false);
@@ -2015,6 +2018,9 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     protected void onScreenOnChanged(boolean isOn) {
+        if (!isOn) {
+            mTemporarilyUnlockedApps.clear();
+        }
         // Reset AllApps to its initial state only if we are not in the middle of
         // processing a multi-step drop
         if (!isOn && mPendingRequestArgs == null) {
@@ -2025,15 +2031,38 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
     }
 
-    private final java.util.Set<String> mTemporarilyUnlockedApps = new java.util.HashSet<>();
+    private final java.util.Map<String, Long> mTemporarilyUnlockedApps =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     public boolean isAppTemporarilyUnlocked(String packageName) {
-        return mTemporarilyUnlockedApps.contains(packageName);
+        if (packageName == null || !mTemporarilyUnlockedApps.containsKey(packageName)) {
+            return false;
+        }
+        long timeout = Utilities.getAppLockTimeout(this);
+        if (timeout == 0) {
+            return false;
+        }
+        if (timeout < 0) {
+            // Keep unlocked until app process terminates or screen turns off
+            return true;
+        }
+        Long unlockTime = mTemporarilyUnlockedApps.get(packageName);
+        if (unlockTime != null && (System.currentTimeMillis() - unlockTime <= timeout)) {
+            return true;
+        }
+        mTemporarilyUnlockedApps.remove(packageName);
+        return false;
     }
 
     public void setAppTemporarilyUnlocked(String packageName) {
         if (packageName != null) {
-            mTemporarilyUnlockedApps.add(packageName);
+            mTemporarilyUnlockedApps.put(packageName, System.currentTimeMillis());
+        }
+    }
+
+    public void removeTemporarilyUnlockedApp(String packageName) {
+        if (packageName != null) {
+            mTemporarilyUnlockedApps.remove(packageName);
         }
     }
 

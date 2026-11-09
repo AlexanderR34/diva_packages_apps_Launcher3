@@ -385,6 +385,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val APP_LOCK_PACKAGES = backedUpItem(KEY_APP_LOCK_PACKAGES, java.util.Collections.emptySet<String>())
 
+        const val KEY_APP_LOCK_TIMEOUT: String = "pref_app_lock_timeout"
+
+        @JvmField
+        val APP_LOCK_TIMEOUT = backedUpItem(KEY_APP_LOCK_TIMEOUT, "0")
+
         const val KEY_ICON_PACK: String = "pref_icon_pack"
 
         @JvmField

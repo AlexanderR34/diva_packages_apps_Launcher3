@@ -807,10 +807,69 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return;
         }
         try {
+            int countX = firstScreen.getCountX();
+            int countY = firstScreen.getCountY();
+
+            // Displace any existing items on row 0 downwards or to the next screen to prevent overlapping
+            ShortcutAndWidgetContainer container = firstScreen.getShortcutsAndWidgets();
+            if (container != null) {
+                java.util.List<View> itemsToShift = new java.util.ArrayList<>();
+                for (int i = 0; i < container.getChildCount(); i++) {
+                    View child = container.getChildAt(i);
+                    if (child.getId() == R.id.search_container_workspace) continue;
+                    CellLayoutLayoutParams clp = (CellLayoutLayoutParams) child.getLayoutParams();
+                    if (clp != null && clp.cellY == 0) {
+                        itemsToShift.add(child);
+                    }
+                }
+                for (View child : itemsToShift) {
+                    CellLayoutLayoutParams clp = (CellLayoutLayoutParams) child.getLayoutParams();
+                    firstScreen.markCellsAsUnoccupiedForView(child);
+                    if (clp.cellY + 1 + clp.cellVSpan <= countY) {
+                        clp.cellY += 1;
+                        firstScreen.markCellsAsOccupiedForView(child);
+                        child.requestLayout();
+                        if (child.getTag() instanceof ItemInfo) {
+                            ItemInfo info = (ItemInfo) child.getTag();
+                            info.cellY = clp.cellY;
+                            try {
+                                mLauncher.getModelWriter().modifyItemInDatabase(info,
+                                        LauncherSettings.Favorites.CONTAINER_DESKTOP,
+                                        info.screenId, info.cellX, info.cellY, info.spanX, info.spanY);
+                            } catch (Exception ignored) {}
+                        }
+                    } else {
+                        // Overflow: move to next screen
+                        int nextScreenId = FIRST_SCREEN_ID + 1;
+                        if (mScreenOrder.size() > 1) {
+                            nextScreenId = mScreenOrder.get(1);
+                        }
+                        CellLayout nextScreen = getScreenWithId(nextScreenId);
+                        if (nextScreen == null) {
+                            nextScreen = insertNewWorkspaceScreen(nextScreenId);
+                        }
+                        container.removeView(child);
+                        clp.cellY = 0;
+                        if (nextScreen != null) {
+                            nextScreen.addViewToCellLayout(child, -1, child.getId(), clp, true);
+                        }
+                        if (child.getTag() instanceof ItemInfo) {
+                            ItemInfo info = (ItemInfo) child.getTag();
+                            info.screenId = nextScreenId;
+                            info.cellY = clp.cellY;
+                            try {
+                                mLauncher.getModelWriter().modifyItemInDatabase(info,
+                                        LauncherSettings.Favorites.CONTAINER_DESKTOP,
+                                        info.screenId, info.cellX, info.cellY, info.spanX, info.spanY);
+                            } catch (Exception ignored) {}
+                        }
+                    }
+                }
+            }
+
             View smartspace = LayoutInflater.from(getContext()).inflate(
                     R.layout.smartspace_enhanced, firstScreen, false);
             smartspace.setId(R.id.search_container_workspace);
-            int countX = firstScreen.getCountX();
             CellLayoutLayoutParams lp = new CellLayoutLayoutParams(0, 0, countX, 1);
             lp.canReorder = false;
             firstScreen.addViewToCellLayout(smartspace, 0, R.id.search_container_workspace, lp, true);
