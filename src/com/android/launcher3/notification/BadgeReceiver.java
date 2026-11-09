@@ -25,7 +25,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import com.android.launcher3.dot.DotInfo;
-import com.android.launcher3.util.LauncherComponentProvider;
+import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.util.PackageUserKey;
 
 import java.util.HashMap;

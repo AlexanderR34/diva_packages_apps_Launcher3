@@ -219,18 +219,7 @@ public class LauncherIconProvider extends IconProvider {
                                 if ("component".equalsIgnoreCase(attrName)) {
                                     component = parser.getAttributeValue(i);
                                 } else if ("drawable".equalsIgnoreCase(attrName)) {
-                                    int resId = 0;
-                                    try {
-                                        resId = parser.getAttributeResourceValue(i, 0);
-                                    } catch (Exception ignored) {}
-                                    if (resId != 0 && mIconPackResources != null) {
-                                        try {
-                                            drawable = mIconPackResources.getResourceEntryName(resId);
-                                        } catch (Exception ignored) {}
-                                    }
-                                    if (drawable == null) {
-                                        drawable = parser.getAttributeValue(i);
-                                    }
+                                    drawable = parser.getAttributeValue(i);
                                 }
                             }
                             if (component == null) {

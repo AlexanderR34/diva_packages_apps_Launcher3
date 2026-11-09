@@ -221,10 +221,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         // casting this.
         View screenshotButton = findViewById(R.id.action_screenshot);
         screenshotButton.setOnClickListener(this);
-        mSelectButton = findViewById(R.id.action_select);
-        if (mSelectButton != null) {
-            mSelectButton.setVisibility(GONE);
-        }
+        mSelectButton = null;
         mClearAllButton = findViewById(R.id.action_clear_all);
         if (mClearAllButton != null) {
             mClearAllButton.setOnClickListener(this);
@@ -289,7 +286,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
 
     @Override
     public void onClick(View view) {
-        if (mCallbacks == null && view.getId() != R.id.action_select) {
+        if (mCallbacks == null) {
             return;
         }
         int id = view.getId();
@@ -307,10 +304,6 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
                     recentsView.dismissAllTasks(view);
                 }
             } catch (Exception ignored) {}
-        } else if (id == R.id.action_select) {
-            if (mCallbacks != null) {
-                mCallbacks.onSelect();
-            }
         }
     }
 
