@@ -206,6 +206,13 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
                 for (MultiValueAlpha multiValueAlpha : mMultiValueAlphas) {
                     multiValueAlpha.get(index).setValue(mAlphaProperties[index].value);
                 }
+                if (mMemInfoContainer != null) {
+                    float total = 1f;
+                    for (int j = 0; j < NUM_ALPHAS; j++) {
+                        total *= mAlphaProperties[j].value;
+                    }
+                    mMemInfoContainer.setAlpha(total);
+                }
             }, 1f /* initialValue */);
         }
 

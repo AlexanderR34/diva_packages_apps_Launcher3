@@ -714,6 +714,13 @@ public class SettingsActivity extends FragmentActivity
                         return true;
                     });
                     return true;
+                case LauncherPrefs.KEY_ENABLE_MINUS_ONE:
+                    preference.setOnPreferenceChangeListener((pref, newValue) -> {
+                        boolean enabled = (boolean) newValue;
+                        LauncherPrefs.get(getContext()).put(LauncherPrefs.ENABLE_MINUS_ONE, enabled);
+                        return true;
+                    });
+                    return true;
                 case FIXED_LANDSCAPE_MODE:
                     if ((InvariantDeviceProfile.INSTANCE.get(getContext()).deviceType
                                     == TYPE_MULTI_DISPLAY)

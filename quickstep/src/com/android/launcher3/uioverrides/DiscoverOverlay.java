@@ -66,7 +66,7 @@ public class DiscoverOverlay implements LauncherOverlayManager, LauncherOverlayM
         }
 
         if (ev.getAction() == MotionEvent.ACTION_UP || ev.getAction() == MotionEvent.ACTION_CANCEL) {
-            if (scrollProgress >= 0.35f && !mOpened) {
+            if (scrollProgress >= 0.06f && !mOpened) {
                 mOpened = true;
                 launchGoogleApp();
             }
@@ -81,7 +81,7 @@ public class DiscoverOverlay implements LauncherOverlayManager, LauncherOverlayM
     @Override
     public void onFlingVelocity(float velocity) {
         if (!Utilities.isGoogleDiscoverEnabled(mLauncher)) return;
-        if (mProgress > 0.05f && velocity > 600 && !mOpened) {
+        if (mProgress > 0.01f && Math.abs(velocity) > 150 && !mOpened) {
             mOpened = true;
             launchGoogleApp();
             mOpened = false;

@@ -991,7 +991,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     private void drawNotificationCountOnDot(Canvas canvas) {
         int count = mDotInfo.getNotificationCount();
-        String text = count > 99 ? "99+" : String.valueOf(count);
+        String text = count > 999 ? "999+" : String.valueOf(count);
 
         Rect iconBounds = mDotParams.iconBounds;
         android.graphics.PointF dotPos = mDotParams.getDotPosition();
@@ -1022,10 +1022,10 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         textPaint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
                 android.graphics.Typeface.BOLD));
         textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setTextSize(pillRadius * (text.length() > 2 ? 0.95f : (text.length() == 2 ? 1.12f : 1.28f)));
+        textPaint.setTextSize(pillRadius * (text.length() > 3 ? 0.80f : (text.length() == 3 ? 0.90f : (text.length() == 2 ? 1.12f : 1.28f))));
 
         float textWidth = textPaint.measureText(text);
-        float halfW = Math.max(pillRadius, textWidth * 0.5f + pillRadius * 0.45f);
+        float halfW = Math.max(pillRadius, textWidth * 0.5f + pillRadius * 0.40f);
 
         canvas.save();
         canvas.translate(centerX, centerY);

@@ -150,7 +150,7 @@ constructor(
 
     val isGridTask: Boolean
         /** Returns whether the task is part of overview grid and not being focused. */
-        get() = container.deviceProfile.deviceProperties.isLargeScreen && !isLargeTile
+        get() = (container.deviceProfile.deviceProperties.isLargeScreen || recentsView?.showAsGrid() == true) && !isLargeTile
 
     val isRunningTask: Boolean
         get() = this === recentsView?.runningTaskView
@@ -728,7 +728,7 @@ constructor(
             pivotX = modalPivot.x
             pivotY = modalPivot.y
         } else {
-            if (container.deviceProfile.deviceProperties.isLargeScreen) {
+            if (container.deviceProfile.deviceProperties.isLargeScreen || recentsView?.showAsGrid() == true) {
                 pivotX =
                     (if (layoutDirection == LAYOUT_DIRECTION_RTL) 0 else right - left).toFloat()
                 pivotY = 0f
@@ -1186,7 +1186,7 @@ constructor(
         val boxTranslationY: Float
         val expectedWidth: Int
         val expectedHeight: Int
-        if (container.deviceProfile.deviceProperties.isLargeScreen) {
+        if (container.deviceProfile.deviceProperties.isLargeScreen || recentsView?.showAsGrid() == true) {
             val boxWidth: Int
             val boxHeight: Int
 

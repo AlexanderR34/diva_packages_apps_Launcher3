@@ -136,7 +136,7 @@ open class RecentsAtomicAnimationFactory<CONTAINER, STATE_TYPE : BaseState<STATE
                     isPersistentTaskbarAndNotInDesktopMode
                 ) / config.duration.toFloat())
                 .coerceAtMost(1f)
-        config.setInterpolator(ANIM_OVERVIEW_ACTIONS_FADE, clampToProgress(LINEAR, 0f, 0.25f))
+        config.setInterpolator(ANIM_OVERVIEW_ACTIONS_FADE, clampToProgress(LINEAR, 0f, 0.75f))
         config.setInterpolator(
             ANIM_SCRIM_FADE,
             if (fromState == OVERVIEW_SPLIT_SELECT)
@@ -147,15 +147,14 @@ open class RecentsAtomicAnimationFactory<CONTAINER, STATE_TYPE : BaseState<STATE
         config.setInterpolator(ANIM_WORKSPACE_FADE, ACCELERATE)
 
         if (DisplayController.getNavigationMode(container).hasGestures && overview.hasTaskViews()) {
-            // Overview is going offscreen, so keep it at its current scale and opacity.
-            config.setInterpolator(ANIM_OVERVIEW_SCALE, FINAL_FRAME)
-            config.setInterpolator(ANIM_OVERVIEW_FADE, FINAL_FRAME)
+            config.setInterpolator(ANIM_OVERVIEW_SCALE, clampToProgress(DECELERATE, 0f, 0.90f))
+            config.setInterpolator(ANIM_OVERVIEW_FADE, clampToProgress(LINEAR, 0f, 0.85f))
             config.setInterpolator(
                 ANIM_OVERVIEW_TRANSLATE_X,
                 if (fromState == OVERVIEW_SPLIT_SELECT) EMPHASIZED_DECELERATE
                 else clampToProgress(FAST_OUT_SLOW_IN, 0f, 0.75f),
             )
-            config.setInterpolator(ANIM_OVERVIEW_TRANSLATE_Y, FINAL_FRAME)
+            config.setInterpolator(ANIM_OVERVIEW_TRANSLATE_Y, LINEAR)
 
             // Scroll RecentsView to page 0 as it goes offscreen, if necessary.
             val numPagesToScroll = overview.nextPage - DEFAULT_PAGE
