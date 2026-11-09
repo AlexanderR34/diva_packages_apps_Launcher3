@@ -826,20 +826,20 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     View child = container.getChildAt(i);
                     if (child.getId() == R.id.search_container_workspace) continue;
                     CellLayoutLayoutParams clp = (CellLayoutLayoutParams) child.getLayoutParams();
-                    if (clp != null && clp.cellY == 0) {
+                    if (clp != null && clp.getCellY() == 0) {
                         itemsToShift.add(child);
                     }
                 }
                 for (View child : itemsToShift) {
                     CellLayoutLayoutParams clp = (CellLayoutLayoutParams) child.getLayoutParams();
                     firstScreen.markCellsAsUnoccupiedForView(child);
-                    if (clp.cellY + 1 + clp.cellVSpan <= countY) {
-                        clp.cellY += 1;
+                    if (clp.getCellY() + 1 + clp.cellVSpan <= countY) {
+                        clp.setCellY(clp.getCellY() + 1);
                         firstScreen.markCellsAsOccupiedForView(child);
                         child.requestLayout();
                         if (child.getTag() instanceof ItemInfo) {
                             ItemInfo info = (ItemInfo) child.getTag();
-                            info.cellY = clp.cellY;
+                            info.cellY = clp.getCellY();
                             try {
                                 mLauncher.getModelWriter().modifyItemInDatabase(info,
                                         LauncherSettings.Favorites.CONTAINER_DESKTOP,
@@ -854,17 +854,18 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         }
                         CellLayout nextScreen = getScreenWithId(nextScreenId);
                         if (nextScreen == null) {
-                            nextScreen = insertNewWorkspaceScreen(nextScreenId);
+                            insertNewWorkspaceScreen(nextScreenId);
+                            nextScreen = getScreenWithId(nextScreenId);
                         }
                         container.removeView(child);
-                        clp.cellY = 0;
+                        clp.setCellY(0);
                         if (nextScreen != null) {
                             nextScreen.addViewToCellLayout(child, -1, child.getId(), clp, true);
                         }
                         if (child.getTag() instanceof ItemInfo) {
                             ItemInfo info = (ItemInfo) child.getTag();
                             info.screenId = nextScreenId;
-                            info.cellY = clp.cellY;
+                            info.cellY = clp.getCellY();
                             try {
                                 mLauncher.getModelWriter().modifyItemInDatabase(info,
                                         LauncherSettings.Favorites.CONTAINER_DESKTOP,

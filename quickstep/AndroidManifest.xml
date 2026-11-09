@@ -22,6 +22,7 @@
      xmlns:tools="http://schemas.android.com/tools"
      package="com.android.launcher3">
 
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
     <uses-permission android:name="android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS" />
     <uses-permission android:name="android.permission.ACCESS_CONTEXTUAL_SEARCH" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -212,5 +213,9 @@
             </intent-filter>
         </activity>
     </application>
+
+    <queries>
+        <package android:name="com.google.android.as" />
+    </queries>
 
 </manifest>

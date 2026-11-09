@@ -2121,7 +2121,7 @@ public class Launcher extends StatefulActivity<LauncherState>
                         new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
                             @Override
                             public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult authResult) {
-                                mTemporarilyUnlockedApps.add(finalPkg);
+                                setAppTemporarilyUnlocked(finalPkg);
                                 startActivitySafely(v, intent, item);
                             }
 

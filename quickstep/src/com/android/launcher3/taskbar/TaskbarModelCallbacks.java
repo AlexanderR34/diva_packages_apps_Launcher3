@@ -86,6 +86,13 @@ public class TaskbarModelCallbacks implements
 
     public void init(TaskbarControllers controllers) {
         mControllers = controllers;
+        com.android.launcher3.LauncherPrefs.getPrefs(mContext).registerOnSharedPreferenceChangeListener(
+                (prefs, key) -> {
+                    if (com.android.launcher3.Utilities.KEY_TASKBAR_APPS_MODE.equals(key)
+                            || com.android.launcher3.Utilities.KEY_TASKBAR_CUSTOM_APPS.equals(key)) {
+                        getTaskbarUiThread().execute(() -> commitItemsToUI(true));
+                    }
+                });
     }
 
     /** Starts listening for model repository changes to update the UI */
@@ -274,12 +281,60 @@ public class TaskbarModelCallbacks implements
         int predictionSize = mPredictedItems.size();
         int predictionNextIndex = 0;
 
-        for (int i = 0; i < hotseatItemInfos.length; i++) {
-            hotseatItemInfos[i] = mHotseatItems.get(i);
-            if (hotseatItemInfos[i] == null && predictionNextIndex < predictionSize) {
-                hotseatItemInfos[i] = mPredictedItems.get(predictionNextIndex);
-                hotseatItemInfos[i].screenId = i;
-                predictionNextIndex++;
+        String taskbarMode = com.android.launcher3.Utilities.getTaskbarAppsMode(mContext);
+        if ("predicted".equals(taskbarMode)) {
+            int slot = 0;
+            for (int i = 0; i < predictionSize && slot < taskbarSize; i++) {
+                ItemInfo item = mPredictedItems.get(i);
+                if (item != null) {
+                    item.screenId = slot;
+                    hotseatItemInfos[slot++] = item;
+                }
+            }
+            for (int i = 0; slot < taskbarSize && i < mHotseatItems.size(); i++) {
+                ItemInfo item = mHotseatItems.get(i);
+                if (item != null) {
+                    item.screenId = slot;
+                    hotseatItemInfos[slot++] = item;
+                }
+            }
+        } else if ("custom".equals(taskbarMode)) {
+            java.util.Set<String> customApps = com.android.launcher3.Utilities.getTaskbarCustomApps(mContext);
+            if (customApps != null && !customApps.isEmpty()) {
+                int slot = 0;
+                AppInfo[] allApps = null;
+                try {
+                    allApps = mContext.getActivityComponent().getAppsStore().getApps();
+                } catch (Exception ignored) {}
+                if (allApps != null) {
+                    for (String appKey : customApps) {
+                        if (slot >= taskbarSize) break;
+                        for (AppInfo app : allApps) {
+                            if (app != null && app.componentName != null
+                                    && (appKey.equals(app.componentName.flattenToString())
+                                        || appKey.equals(app.componentName.getPackageName()))) {
+                                ItemInfo item = app.makeWorkspaceItem(mContext);
+                                item.screenId = slot;
+                                item.container = Favorites.CONTAINER_HOTSEAT;
+                                hotseatItemInfos[slot++] = item;
+                                break;
+                            }
+                        }
+                    }
+                }
+            } else {
+                for (int i = 0; i < hotseatItemInfos.length; i++) {
+                    hotseatItemInfos[i] = mHotseatItems.get(i);
+                }
+            }
+        } else {
+            for (int i = 0; i < hotseatItemInfos.length; i++) {
+                hotseatItemInfos[i] = mHotseatItems.get(i);
+                if (hotseatItemInfos[i] == null && predictionNextIndex < predictionSize) {
+                    hotseatItemInfos[i] = mPredictedItems.get(predictionNextIndex);
+                    hotseatItemInfos[i].screenId = i;
+                    predictionNextIndex++;
+                }
             }
         }
 

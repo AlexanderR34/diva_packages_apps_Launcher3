@@ -241,6 +241,11 @@
             android:title="@string/icon_pack_title"
             android:summary="@string/icon_pack_summary" />
 
+        <PreferenceScreen
+            android:key="pref_taskbar_screen"
+            android:title="@string/taskbar_customization_title"
+            android:summary="@string/taskbar_customization_summary" />
+
         <ListPreference
             android:key="icon_shape_model"
             android:title="@string/icon_shape_title"

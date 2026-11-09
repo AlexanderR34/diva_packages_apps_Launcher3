@@ -99,7 +99,7 @@ class TaskContainer(
 
     fun setFullscreenProgress(progress: Float) {
         val pkg = task.key?.packageName ?: return
-        val launcher = taskView.container as? com.android.launcher3.Launcher
+        val launcher = taskView.context as? com.android.launcher3.Launcher
         val isAppLocked = Utilities.isAppLocked(taskView.context, pkg)
                 && launcher?.isAppTemporarilyUnlocked(pkg) != true
         if (isAppLocked) {
@@ -217,12 +217,13 @@ class TaskContainer(
             lastClickCloseListener = clickCloseListener
 
             val pkg = task.key?.packageName
-            val launcher = taskView.container as? com.android.launcher3.Launcher
+            val launcher = taskView.context as? com.android.launcher3.Launcher
             val isAppLocked = pkg != null && Utilities.isAppLocked(taskView.context, pkg)
                     && launcher?.isAppTemporarilyUnlocked(pkg) != true
 
+            val bgColor = if (state is TaskData.Data) state.backgroundColor else 0
             var thumbnailUiState = if (isAppLocked) {
-                TaskThumbnailUiState.AppLocked(state?.backgroundColor ?: 0)
+                TaskThumbnailUiState.AppLocked(bgColor)
             } else {
                 TaskUiStateMapper.toTaskThumbnailUiState(state)
             }

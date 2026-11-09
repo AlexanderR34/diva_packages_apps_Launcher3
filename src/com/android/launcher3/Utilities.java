@@ -1618,4 +1618,27 @@ public final class Utilities {
             return cn.getPackageName();
         }
     }
+
+    public static final String KEY_TASKBAR_APPS_MODE = "pref_taskbar_apps_mode"; // "dock", "predicted", "custom"
+    public static final String KEY_TASKBAR_CUSTOM_APPS = "pref_taskbar_custom_apps";
+
+    public static String getTaskbarAppsMode(Context context) {
+        if (context == null) return "dock";
+        return LauncherPrefs.getPrefs(context).getString(KEY_TASKBAR_APPS_MODE, "dock");
+    }
+
+    public static void setTaskbarAppsMode(Context context, String mode) {
+        if (context == null) return;
+        LauncherPrefs.getPrefs(context).edit().putString(KEY_TASKBAR_APPS_MODE, mode).apply();
+    }
+
+    public static java.util.Set<String> getTaskbarCustomApps(Context context) {
+        if (context == null) return new java.util.HashSet<>();
+        return new java.util.HashSet<>(LauncherPrefs.getPrefs(context).getStringSet(KEY_TASKBAR_CUSTOM_APPS, java.util.Collections.emptySet()));
+    }
+
+    public static void setTaskbarCustomApps(Context context, java.util.Set<String> apps) {
+        if (context == null) return;
+        LauncherPrefs.getPrefs(context).edit().putStringSet(KEY_TASKBAR_CUSTOM_APPS, apps).apply();
+    }
 }

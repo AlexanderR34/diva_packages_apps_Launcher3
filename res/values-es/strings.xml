@@ -397,4 +397,14 @@
     <string name="dock_blur_intensity_summary">Regula el nivel de desenfoque y opacidad de fondo del dock inferior</string>
     <string name="pref_enable_smartspace_title">De un vistazo (Smartspace)</string>
     <string name="pref_enable_smartspace_summary">Mostrar widget de fecha y clima en la pantalla principal</string>
+
+    <!-- Taskbar Customization -->
+    <string name="taskbar_customization_title">Barra de tareas</string>
+    <string name="taskbar_customization_summary">Personalizar el modo de apps y aplicaciones fijadas en la barra de tareas</string>
+    <string name="taskbar_mode_title">Modo de apps en barra de tareas</string>
+    <string name="taskbar_mode_dock">Apps del Dock (Predeterminado)</string>
+    <string name="taskbar_mode_predicted">Apps sugeridas por el sistema</string>
+    <string name="taskbar_mode_custom">Apps personalizadas fijadas</string>
+    <string name="taskbar_pinned_category">Apps fijadas en Barra de tareas</string>
+    <string name="taskbar_pinned_summary">Activa o desactiva las apps que desees ver en la barra de tareas</string>
 </resources>

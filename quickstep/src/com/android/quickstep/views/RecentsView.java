@@ -3609,10 +3609,15 @@ public abstract class RecentsView<
 
     /** Dismisses the entire [taskView]. */
     public void dismissTaskView(TaskView taskView, boolean removeTask) {
-        if (taskView != null && taskView.getTask() != null && taskView.getTask().key != null) {
-            String pkg = taskView.getTask().key.getPackageName();
-            if (pkg != null && mActivityContext instanceof Launcher) {
-                ((Launcher) mActivityContext).removeTemporarilyUnlockedApp(pkg);
+        if (taskView != null && taskView.getTaskContainers() != null
+                && mContainer instanceof com.android.launcher3.Launcher launcher) {
+            for (TaskContainer container : taskView.getTaskContainers()) {
+                if (container != null && container.getTask() != null && container.getTask().key != null) {
+                    String pkg = container.getTask().key.getPackageName();
+                    if (pkg != null) {
+                        launcher.removeTemporarilyUnlockedApp(pkg);
+                    }
+                }
             }
         }
         RecentsDismissUtils.SpringSet dismissSpringSet =

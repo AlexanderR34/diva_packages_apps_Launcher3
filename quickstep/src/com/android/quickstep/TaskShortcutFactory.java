@@ -368,7 +368,7 @@ public interface TaskShortcutFactory {
                     finalIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     UserHandle user = UserHandle.of(task.key.userId);
                     try {
-                        BubbleActivityStarter.INSTANCE.get(mTarget.asContext())
+                        com.android.launcher3.taskbar.bubbles.BubbleActivityStarter.INSTANCE.get(mTarget.asContext())
                                 .showAppBubble(finalIntent, user, EntryPoint.LAUNCHER_ICON_MENU);
                     } catch (Exception e) {
                         Log.e(TAG, "Failed to launch bubble", e);

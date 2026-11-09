@@ -223,7 +223,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         screenshotButton.setOnClickListener(this);
         mSelectButton = findViewById(R.id.action_select);
         if (mSelectButton != null) {
-            mSelectButton.setVisibility(GONE);
+            mSelectButton.setOnClickListener(this);
+            mSelectButton.setVisibility(VISIBLE);
         }
         mClearAllButton = findViewById(R.id.action_clear_all);
         if (mClearAllButton != null) {
@@ -260,6 +261,12 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         if (mClearAllButton == null) return;
         boolean enabled = com.android.launcher3.Utilities.isClearAllInOverviewActions(getContext());
         mClearAllButton.setVisibility(enabled ? VISIBLE : GONE);
+    }
+
+    public void setSelectButtonVisible(boolean visible) {
+        if (mSelectButton != null) {
+            mSelectButton.setVisibility(visible ? VISIBLE : GONE);
+        }
     }
 
     @Override
@@ -303,7 +310,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
             } catch (Exception ignored) {}
         } else if (id == R.id.action_select) {
             if (mCallbacks != null) {
-                mCallbacks.onScreenshot();
+                mCallbacks.onSelect();
             }
         }
     }
@@ -487,7 +494,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         float density = getResources().getDisplayMetrics().density;
         int modalTaskbarHeight = 0;
         try {
-            if (mDp.getTaskbarProfile() != null && mDp.getTaskbarProfile().isTaskbarPresent()) {
+            if (mDp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent()
+                    && mDp.getTaskbarProfile() != null) {
                 modalTaskbarHeight = mDp.getTaskbarProfile().getHeight();
             }
         } catch (Exception ignored) {}

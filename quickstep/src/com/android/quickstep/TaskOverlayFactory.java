@@ -33,6 +33,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import com.android.launcher3.R;
+import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.popup.SystemShortcut;
@@ -92,6 +93,13 @@ public class TaskOverlayFactory {
         }
         shortcuts.addAll(TaskViewShortFactory.Companion.getEnabledShortcuts(taskView));
         return shortcuts;
+    }
+
+    /**
+     * Retrieves the base task overlay factory instance for the given context.
+     */
+    public static TaskOverlayFactory getBaseFactory(Context context) {
+        return LauncherComponentProvider.get(context).getTaskOverlayFactory();
     }
 
     /** Creates a {@link TaskOverlay} associated with the provide {@link TaskContainer}. */
@@ -192,6 +200,38 @@ public class TaskOverlayFactory {
             if (thumbnail != null) {
                 mOverlayUICallbacks = new OverlayUICallbacksImpl(isRealSnapshot(), task);
                 getActionsView().setCallbacks(mOverlayUICallbacks);
+                sendContentSuggestionsRequest();
+            }
+        }
+
+        protected void enterSelectMode() {
+            RecentsView recentsView = mTaskContainer.getTaskView().getRecentsView();
+            if (recentsView == null) return;
+            if (mTaskContainer.getTask() != null && mTaskContainer.getTask().key != null) {
+                recentsView.setModalStateEnabled(mTaskContainer.getTask().key.id, true);
+            }
+            setFullscreenProgress(1.0f);
+            sendContentSuggestionsRequest();
+        }
+
+        protected void sendContentSuggestionsRequest() {
+            try {
+                android.app.contentsuggestions.ContentSuggestionsManager csm =
+                        mApplicationContext.getSystemService(
+                                android.app.contentsuggestions.ContentSuggestionsManager.class);
+                if (csm != null && mTaskContainer.getTask() != null && mTaskContainer.getTask().key != null) {
+                    android.os.Bundle bundle = new android.os.Bundle();
+                    bundle.putInt("taskId", mTaskContainer.getTask().key.id);
+                    Bitmap thumb = getThumbnail();
+                    if (thumb != null && !thumb.isRecycled()) {
+                        bundle.putParcelable(
+                                android.app.contentsuggestions.ContentSuggestionsManager.EXTRA_BITMAP,
+                                thumb.copy(android.graphics.Bitmap.Config.HARDWARE, false));
+                    }
+                    csm.provideContextImage(mTaskContainer.getTask().key.id, bundle);
+                }
+            } catch (Throwable t) {
+                android.util.Log.w("TaskOverlay", "Error calling ContentSuggestionsManager", t);
             }
         }
 
@@ -400,6 +440,11 @@ public class TaskOverlayFactory {
             public void onSaveAppPair() {
                 endLiveTileMode(TaskOverlay.this::saveAppPair);
             }
+
+            @Override
+            public void onSelect() {
+                endLiveTileMode(TaskOverlay.this::enterSelectMode);
+            }
         }
     }
 
@@ -416,5 +461,32 @@ public class TaskOverlayFactory {
 
         /** User wants to save an app pair with current group of apps. */
         void onSaveAppPair();
+
+        /** User wants to select text or image from current task. */
+        default void onSelect() {}
+    }
+
+    /**
+     * Pixel / Nexus task overlay variant supporting overview smart selection.
+     */
+    public static class NexusTaskOverlay extends TaskOverlay<OverviewActionsView> {
+        public NexusTaskOverlay(TaskContainer taskContainer) {
+            super(taskContainer);
+        }
+    }
+
+    /**
+     * Factory producing Nexus / Pixel style overlays.
+     */
+    public static class NexusTaskOverlayFactory extends TaskOverlayFactory {
+        @Inject
+        public NexusTaskOverlayFactory(List<TaskShortcutFactory> perTaskShortcutFactories) {
+            super(perTaskShortcutFactories);
+        }
+
+        @Override
+        public TaskOverlay<?> createOverlay(TaskContainer taskContainer) {
+            return new NexusTaskOverlay(taskContainer);
+        }
     }
 }

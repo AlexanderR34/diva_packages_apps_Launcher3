@@ -23,6 +23,7 @@ import android.graphics.Point
 import android.util.DisplayMetrics
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
+import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.calculateTextHeight
 import com.android.launcher3.Utilities.getIconVisibleSizePx
 import com.android.launcher3.Utilities.pxFromSp

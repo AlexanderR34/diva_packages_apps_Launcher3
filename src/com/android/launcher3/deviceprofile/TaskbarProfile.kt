@@ -81,7 +81,7 @@ data class TaskbarProfile(
                         stashedTaskbarHeight =
                             res.getDimensionPixelSize(R.dimen.transient_taskbar_stashed_height),
                         bottomMargin = transientTaskbarBottomMargin,
-                        isStartAlignTaskbar = !deviceProperties.isPhone && isThreeButtonNav,
+                        isStartAlignTaskbar = false,
                         transientTaskbarClaimedSpace = transientTaskbarClaimedSpace,
                         isTransientTaskbar = isTransientTaskbar,
                         isTaskbarPresentInApps = false,
