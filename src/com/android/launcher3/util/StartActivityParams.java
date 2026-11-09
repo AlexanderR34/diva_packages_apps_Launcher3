@@ -102,12 +102,25 @@ public class StartActivityParams implements Parcelable {
     /** Perform the operation on the pendingIntent. */
     public void deliverResult(Context context, int resultCode, Intent data) {
         ActivityOptions options = allowBGLaunch(ActivityOptions.makeBasic());
+        if (mPICallback == null) {
+            return;
+        }
         try {
-            if (mPICallback != null) {
-                mPICallback.send(context, resultCode, data, null, null, null, options.toBundle());
-            }
+            mPICallback.send(context, resultCode, data, null, null, null, options.toBundle());
         } catch (CanceledException e) {
             Log.e(TAG, "Unable to send back result", e);
+        } catch (Exception e) {
+            Log.w(TAG, "Error sending result intent with URI permissions, retrying with sanitized intent", e);
+            try {
+                Intent fallback = data != null ? new Intent(data) : null;
+                if (fallback != null) {
+                    fallback.setFlags(fallback.getFlags()
+                            & ~(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
+                }
+                mPICallback.send(context, resultCode, fallback, null, null, null, options.toBundle());
+            } catch (Exception e2) {
+                Log.e(TAG, "Failed fallback send result", e2);
+            }
         }
     }
 

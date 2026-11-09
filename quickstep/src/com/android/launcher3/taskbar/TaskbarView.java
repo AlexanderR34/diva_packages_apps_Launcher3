@@ -288,6 +288,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
      */
     private int calculateMaxNumIcons() {
         DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
+        if (deviceProfile.getDeviceProperties().isPhone()) {
+            return 4;
+        }
         int availableWidth = deviceProfile.getDeviceProperties().getWidthPx();
         int defaultEdgeMargin = getResources().getDimensionPixelSize(
                 deviceProfile.inv.inlineNavButtonsEndSpacing);
@@ -802,9 +805,6 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
      * Calculate how many icon we need to not show in Taskbar that are present in hotseat.
      */
     private int getIgnoreCountForTaskbarIcons(int recentsIcons, int hotseatIcons) {
-        if (mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()) {
-            return Math.max(0, hotseatIcons - 2);
-        }
         if (TaskbarPopupController.canPinAppsOverflow()
                 && !mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()) {
             return 0;
@@ -824,12 +824,13 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     private void updateHotseatItems(ItemInfo[] hotseatItemInfos, boolean forceUpdate) {
         traceBegin(TRACE_TAG_APP, "TaskbarView#updateHotseatItems");
         int numViewsAnimated = 0;
-        final boolean isPhone = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone();
-        final int numMaxIcons = isPhone ? 2 : Math.min(
-                mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons(),
-                Math.max(1, mMaxNumIcons - 2));
+        final int numMaxIcons = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
+                ? 2
+                : Math.min(
+                        mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons(),
+                        Math.max(1, mMaxNumIcons - 2));
         final int hotseatLength = hotseatItemInfos.length;
-        final boolean hasOverflow = !isPhone &&
+        final boolean hasOverflow =
                 mTaskbarPinnedOverflowView != null && hotseatLength > numMaxIcons;
 
         // The starting index of the pinned items on the taskbar.

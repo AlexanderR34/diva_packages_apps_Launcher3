@@ -2609,12 +2609,15 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
                 if (foundCell) {
                     int targetScreenIndex = getPageIndexForScreenId(screenId);
-                    int snapScreen = getLeftmostVisiblePageForIndex(targetScreenIndex);
-                    // On large screen devices two pages can be shown at the same time, and snap
-                    // isn't needed if the source and target screens appear at the same time
-                    if (snapScreen != mCurrentPage && !hasMovedIntoHotseat) {
-                        snapToPage(snapScreen);
-                        snappedToNewPage = true;
+                    if (targetScreenIndex >= 0 && targetScreenIndex < getPageCount()) {
+                        int snapScreen = getLeftmostVisiblePageForIndex(targetScreenIndex);
+                        // On large screen devices two pages can be shown at the same time, and snap
+                        // isn't needed if the source and target screens appear at the same time
+                        if (snapScreen >= 0 && snapScreen < getPageCount()
+                                && snapScreen != mCurrentPage && !hasMovedIntoHotseat) {
+                            snapToPage(snapScreen);
+                            snappedToNewPage = true;
+                        }
                     }
                     final ItemInfo info = (ItemInfo) cell.getTag();
                     if (hasMovedLayouts) {
@@ -3132,8 +3135,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         // Go through the pages and check if the dragged item is inside one of them. This block
         // is responsible for determining whether we need to snap to a different screen.
         int nextPage = getNextPage();
-        IntSet pageIndexesToVerify = IntSet.wrap(nextPage - 1,
-                nextPage + (isTwoPanelEnabled() ? 2 : 1));
+        IntSet pageIndexesToVerify = new IntSet();
+        if (nextPage > 0) {
+            pageIndexesToVerify.add(nextPage - 1);
+        }
+        int rightNeighbour = nextPage + (isTwoPanelEnabled() ? 2 : 1);
+        if (rightNeighbour < getPageCount()) {
+            pageIndexesToVerify.add(rightNeighbour);
+        }
 
         for (int pageIndex : pageIndexesToVerify) {
             // When deciding whether to perform a page switch, we need to consider the most
@@ -3349,7 +3358,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 && screenId != getScreenIdForPageIndex(mCurrentPage)
                 && !mLauncher.getStateManager().getState().hasFlag(
                         FLAG_WORKSPACE_ICONS_BEING_DRAGGED)) {
-            snapToPage(getPageIndexForScreenId(screenId));
+            int pageIndex = getPageIndexForScreenId(screenId);
+            if (pageIndex >= 0 && pageIndex < getPageCount()) {
+                snapToPage(pageIndex);
+            }
         }
 
         if (info instanceof PendingAddItemInfo) {

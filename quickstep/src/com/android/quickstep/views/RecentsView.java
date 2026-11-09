@@ -2414,10 +2414,9 @@ public abstract class RecentsView<
                     if (distanceFromCenter <= 0) {
                         zIndex = Math.max(0f, 100f + (distanceFromCenter * 15f));
                         float scale = Math.max(0.85f, 1.0f + (distanceFromCenter * 0.06f));
-                        float alpha = Math.max(0.70f, 1.0f + (distanceFromCenter * 0.15f));
                         child.setScaleX(scale);
                         child.setScaleY(scale);
-                        child.setAlpha(alpha);
+                        child.setAlpha(1.0f);
                         child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.35f);
                     } else {
                         zIndex = Math.max(0f, 100f - (distanceFromCenter * 15f));
@@ -2432,10 +2431,9 @@ public abstract class RecentsView<
                     // Centered Carousel (One UI): Modern card flow, focused card prominent in center, side cards peeking elegantly
                     float absDist = Math.abs(distanceFromCenter);
                     float scale = Math.max(0.86f, 1.0f - (absDist * 0.12f));
-                    float alpha = Math.max(0.80f, 1.0f - (absDist * 0.20f));
                     child.setScaleX(scale);
                     child.setScaleY(scale);
-                    child.setAlpha(alpha);
+                    child.setAlpha(1.0f);
                     child.setTranslationZ(Math.max(0f, 100f - (absDist * 15f)));
                     child.setCameraDistance(child.getWidth() * 20f);
                     child.setPivotY(child.getHeight() * 0.5f);

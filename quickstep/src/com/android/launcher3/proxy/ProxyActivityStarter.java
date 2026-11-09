@@ -70,7 +70,11 @@ public class ProxyActivityStarter extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == mParams.requestCode) {
-            mParams.deliverResult(this, resultCode, data);
+            try {
+                mParams.deliverResult(this, resultCode, data);
+            } catch (Exception e) {
+                Log.e(TAG, "Error delivering activity result in ProxyActivityStarter", e);
+            }
         }
         finishAndRemoveTask();
     }

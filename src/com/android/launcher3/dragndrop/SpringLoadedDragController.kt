@@ -49,7 +49,10 @@ class SpringLoadedDragController(private val launcher: Launcher) : OnAlarmListen
             // Snap to the screen that we are hovering over now
             with(launcher.workspace) {
                 if (!isVisible(screen) && launcher.dragController.mDistanceSinceScroll != 0) {
-                    snapToPage(indexOfChild(screen))
+                    val pageIndex = indexOfChild(screen)
+                    if (pageIndex >= 0 && pageIndex < pageCount) {
+                        snapToPage(pageIndex)
+                    }
                 }
             }
         } else {

@@ -298,6 +298,10 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     }
 
     private int validateNewPage(int newPage) {
+        if (getPageCount() <= 0) {
+            return 0;
+        }
+        newPage = Utilities.boundToRange(newPage, 0, getPageCount() - 1);
         newPage = ensureWithinScrollBounds(newPage);
         // Ensure that it is clamped by the actual set of children in all cases
         newPage = Utilities.boundToRange(newPage, 0, getPageCount() - 1);
@@ -306,7 +310,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
             // Always return left most panel as new page
             newPage = getLeftmostVisiblePageForIndex(newPage);
         }
-        return newPage;
+        return Math.max(0, newPage);
     }
 
     /**
@@ -1760,14 +1764,17 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     }
 
     public boolean snapToPage(int whichPage) {
+        if (whichPage < 0) whichPage = 0;
         return snapToPage(whichPage, getSnapAnimationDuration());
     }
 
     public boolean snapToPageImmediately(int whichPage) {
+        if (whichPage < 0) whichPage = 0;
         return snapToPage(whichPage, getSnapAnimationDuration(), true);
     }
 
     public boolean snapToPage(int whichPage, int duration) {
+        if (whichPage < 0) whichPage = 0;
         return snapToPage(whichPage, duration, false);
     }
 
