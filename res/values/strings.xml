@@ -783,6 +783,8 @@
     <string name="app_lock_select_bg_button">Choose image</string>
     <string name="app_lock_bg_saved">Lock screen background saved</string>
     <string name="app_lock_bg_reset">Default background restored</string>
+    <string name="app_lock_bg_blur_title">Blur background image</string>
+    <string name="app_lock_bg_blur_summary">Apply blur effect to custom background image</string>
 
     <string name="recent_task_option_popup">Open in pop-up view</string>
     <string name="recents_popup_mode_title">Pop-up view mode</string>

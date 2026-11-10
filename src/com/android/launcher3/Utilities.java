@@ -1546,6 +1546,22 @@ public final class Utilities {
         }
     }
 
+    public static boolean isAppLockBackgroundBlurEnabled(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.APP_LOCK_BG_BLUR);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static void setAppLockBackgroundBlurEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        try {
+            LauncherPrefs.get(context).put(LauncherPrefs.APP_LOCK_BG_BLUR, enabled);
+        } catch (Exception ignored) {}
+    }
+
     public static synchronized android.graphics.Bitmap getAppLockBackgroundBitmap(Context context) {
         String path = getAppLockBackgroundPath(context);
         if (path == null) {

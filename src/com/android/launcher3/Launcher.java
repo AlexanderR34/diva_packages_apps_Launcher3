@@ -2045,15 +2045,25 @@ public class Launcher extends StatefulActivity<LauncherState>
             return false;
         }
         long timeout = Utilities.getAppLockTimeout(this);
+        Long unlockTime = mTemporarilyUnlockedApps.get(packageName);
+        if (unlockTime == null) {
+            return false;
+        }
+        long elapsed = System.currentTimeMillis() - unlockTime;
         if (timeout == 0) {
+            // "Immediately": provide a 5-second grace window so the app launch
+            // animation / intent transition completes without triggering an infinite biometric loop
+            if (elapsed <= 5000L) {
+                return true;
+            }
+            mTemporarilyUnlockedApps.remove(packageName);
             return false;
         }
         if (timeout < 0) {
             // Keep unlocked until app process terminates or screen turns off
             return true;
         }
-        Long unlockTime = mTemporarilyUnlockedApps.get(packageName);
-        if (unlockTime != null && (System.currentTimeMillis() - unlockTime <= timeout)) {
+        if (elapsed <= timeout) {
             return true;
         }
         mTemporarilyUnlockedApps.remove(packageName);

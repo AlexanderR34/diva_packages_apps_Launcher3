@@ -22,6 +22,8 @@ import android.graphics.Matrix
 import android.graphics.Outline
 import android.graphics.Path
 import android.graphics.Rect
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.graphics.drawable.ShapeDrawable
 import android.util.AttributeSet
 import android.util.Log
@@ -195,6 +197,7 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
         appLockContainer.isInvisible = true
         appLockBackground.isInvisible = true
         appLockBackground.setImageBitmap(null)
+        appLockBackground.setRenderEffect(null)
         appLockBackgroundDim.isInvisible = true
         privacyOverlayContainer.isInvisible = true
         privacyOverlayContainer.alpha = 0f
@@ -233,6 +236,7 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
     }
 
     private fun drawAppLocked(@ColorInt background: Int) {
+        val isDark = Utilities.isDarkTheme(context)
         val customText = Utilities.getAppLockCustomText(context)
         if (!customText.isNullOrEmpty()) {
             appLockText.text = customText
@@ -243,17 +247,45 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
         val bmp = Utilities.getAppLockBackgroundBitmap(context)
         if (bmp != null) {
             appLockBackground.setImageBitmap(bmp)
+            val shouldBlur = Utilities.isAppLockBackgroundBlurEnabled(context)
+            if (shouldBlur) {
+                appLockBackground.setRenderEffect(
+                    RenderEffect.createBlurEffect(25f, 25f, Shader.TileMode.CLAMP)
+                )
+            } else {
+                appLockBackground.setRenderEffect(null)
+            }
             appLockBackground.isInvisible = false
             appLockBackgroundDim.isInvisible = false
             appLockContainer.setBackgroundColor(Color.TRANSPARENT)
             drawBackground(Color.TRANSPARENT)
+
+            // On custom image + dark dim overlay, text is always white with shadow for maximum contrast
+            appLockText.setTextColor(Color.WHITE)
+            appLockText.setShadowLayer(4f, 0f, 1f, 0x80000000.toInt())
         } else {
             appLockBackground.isInvisible = true
             appLockBackground.setImageBitmap(null)
+            appLockBackground.setRenderEffect(null)
             appLockBackgroundDim.isInvisible = true
-            val resolvedBg = context.getColor(R.color.overview_foreground_scrim_color)
+
+            // Adaptive card background: Dark in dark mode, light in light mode
+            val resolvedBg = if (isDark) {
+                context.getColor(R.color.overview_foreground_scrim_color)
+            } else {
+                Color.WHITE
+            }
             drawBackground(resolvedBg)
             appLockContainer.setBackgroundColor(resolvedBg)
+
+            // Adaptive text color: White in dark mode, dark gray/black in light mode
+            if (isDark) {
+                appLockText.setTextColor(Color.WHITE)
+                appLockText.setShadowLayer(4f, 0f, 1f, 0x80000000.toInt())
+            } else {
+                appLockText.setTextColor(Color.parseColor("#1C1B1F"))
+                appLockText.setShadowLayer(0f, 0f, 0f, 0)
+            }
         }
         appLockContainer.isInvisible = false
     }

@@ -703,6 +703,20 @@ public class SettingsActivity extends FragmentActivity
             });
             customCategory.addPreference(bgPref);
 
+            // Blur custom lock screen background switch preference
+            androidx.preference.SwitchPreferenceCompat blurPref =
+                    new androidx.preference.SwitchPreferenceCompat(context);
+            blurPref.setKey("pref_app_lock_bg_blur");
+            blurPref.setTitle(R.string.app_lock_bg_blur_title);
+            blurPref.setSummary(R.string.app_lock_bg_blur_summary);
+            blurPref.setChecked(com.android.launcher3.Utilities.isAppLockBackgroundBlurEnabled(context));
+            blurPref.setOnPreferenceChangeListener((pref, newValue) -> {
+                boolean val = (Boolean) newValue;
+                com.android.launcher3.Utilities.setAppLockBackgroundBlurEnabled(context, val);
+                return true;
+            });
+            customCategory.addPreference(blurPref);
+
             androidx.preference.PreferenceCategory category = new androidx.preference.PreferenceCategory(context);
             category.setTitle("Aplicaciones protegidas");
             screen.addPreference(category);
