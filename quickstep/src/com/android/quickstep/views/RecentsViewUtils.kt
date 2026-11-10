@@ -148,11 +148,19 @@ constructor(
     /** Takes a screenshot of all [taskView] and return map of taskId to the screenshot */
     fun screenshotTasks(taskView: TaskView): Map<Int, ThumbnailData> {
         val recentsAnimationController = recentsView.recentsAnimationController ?: return emptyMap()
-        return taskView.taskContainers
-            .associate {
-                it.task.key.id to recentsAnimationController.screenshotTask(it.task.key.id)
+        val result = mutableMapOf<Int, ThumbnailData>()
+        for (container in taskView.taskContainers) {
+            val taskId = container.task?.key?.id ?: continue
+            val thumbnailData = try {
+                recentsAnimationController.screenshotTask(taskId)
+            } catch (e: Exception) {
+                null
             }
-            .filter { it.value.thumbnail != null }
+            if (thumbnailData?.thumbnail != null) {
+                result[taskId] = thumbnailData
+            }
+        }
+        return result
     }
 
     /**

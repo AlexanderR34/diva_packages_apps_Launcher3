@@ -255,6 +255,7 @@ class TaskContainer(
             )
             thumbnailData = if (isAppLocked) null else (if (state is TaskData.Data) state.thumbnailData else null)
             overlay.setThumbnailState(thumbnailData)
+            lastBlurRadius = -1f
             applyRecentsBlurIfNeeded()
         }
 

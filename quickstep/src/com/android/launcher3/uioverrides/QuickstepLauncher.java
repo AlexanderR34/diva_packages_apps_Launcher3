@@ -1134,6 +1134,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     @Override
     public void startIntentSenderForResult(IntentSender intent, int requestCode,
             Intent fillInIntent, int flagsMask, int flagsValues, int extraFlags, Bundle options) {
+        if (requestCode == REQUEST_PICK_CUSTOM_ICON) {
+            super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask,
+                    flagsValues, extraFlags, options);
+            return;
+        }
         if (requestCode != -1) {
             mPendingActivityRequestCode = requestCode;
             StartActivityParams params = new StartActivityParams(this, requestCode);
@@ -1152,6 +1157,10 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        if (requestCode == REQUEST_PICK_CUSTOM_ICON) {
+            super.startActivityForResult(intent, requestCode, options);
+            return;
+        }
         if (requestCode != -1) {
             mPendingActivityRequestCode = requestCode;
             StartActivityParams params = new StartActivityParams(this, requestCode);

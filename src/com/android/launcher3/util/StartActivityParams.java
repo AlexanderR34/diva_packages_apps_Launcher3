@@ -114,6 +114,8 @@ public class StartActivityParams implements Parcelable {
             try {
                 Intent fallback = data != null ? new Intent(data) : null;
                 if (fallback != null) {
+                    fallback.setData(null);
+                    fallback.setClipData(null);
                     fallback.setFlags(fallback.getFlags()
                             & ~(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
                 }

@@ -630,13 +630,16 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                                 Utilities.setPendingCustomIconComponent(context, mComponentName);
                                 Intent intent = new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES);
                                 intent.setType("image/*");
+                                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                                 try {
                                     activity.startActivityForResult(intent, Launcher.REQUEST_PICK_CUSTOM_ICON);
-                                } catch (android.content.ActivityNotFoundException e) {
-                                    Intent fallback = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+                                } catch (Exception e) {
+                                    Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
                                     fallback.setType("image/*");
                                     fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                    activity.startActivityForResult(fallback, Launcher.REQUEST_PICK_CUSTOM_ICON);
+                                    try {
+                                        activity.startActivityForResult(fallback, Launcher.REQUEST_PICK_CUSTOM_ICON);
+                                    } catch (Exception ignored) {}
                                 }
                             }
                         } catch (Exception ignored) {}

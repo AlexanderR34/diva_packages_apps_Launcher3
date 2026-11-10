@@ -501,11 +501,11 @@ public class SettingsActivity extends FragmentActivity
         private void launchAppLockBgPicker() {
             Intent intent = new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES);
             intent.setType("image/*");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             try {
                 startActivityForResult(intent, REQUEST_CODE_APP_LOCK_BG);
-            } catch (android.content.ActivityNotFoundException e) {
-                Intent fallback = new Intent(Intent.ACTION_PICK,
-                        android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+            } catch (Exception e) {
+                Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
                 fallback.setType("image/*");
                 fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 try {
@@ -535,10 +535,7 @@ public class SettingsActivity extends FragmentActivity
                             if (is != null) {
                                 android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeStream(is);
                                 if (bitmap != null) {
-                                    java.io.File targetFile = new java.io.File("/data/system/app_lock_bg.jpg");
-                                    if (targetFile.getParentFile() == null || !targetFile.getParentFile().canWrite()) {
-                                        targetFile = new java.io.File(context.getFilesDir(), "app_lock_bg.jpg");
-                                    }
+                                    java.io.File targetFile = new java.io.File(context.getFilesDir(), "app_lock_bg.jpg");
                                     try (java.io.FileOutputStream fos = new java.io.FileOutputStream(targetFile)) {
                                         bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, fos);
                                         fos.flush();
