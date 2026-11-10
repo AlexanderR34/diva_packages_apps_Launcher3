@@ -90,7 +90,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
             HIDDEN_SPLIT_SCREEN,
             HIDDEN_SPLIT_SELECT_ACTIVE,
             HIDDEN_ACTIONS_IN_MENU,
-            HIDDEN_DESKTOP
+            HIDDEN_DESKTOP,
+            HIDDEN_APP_LOCK
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ActionsHiddenFlags { }
@@ -102,6 +103,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     public static final int HIDDEN_SPLIT_SELECT_ACTIVE = 1 << 4;
     public static final int HIDDEN_ACTIONS_IN_MENU = 1 << 5;
     public static final int HIDDEN_DESKTOP = 1 << 6;
+    public static final int HIDDEN_APP_LOCK = 1 << 7;
 
     @IntDef(flag = true, value = {
             DISABLED_SCROLLING,

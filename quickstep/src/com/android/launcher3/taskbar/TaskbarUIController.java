@@ -536,6 +536,15 @@ public class TaskbarUIController implements BubbleBarController.BubbleBarLocatio
     public void stashHotseat(boolean stash) {
     }
 
+    /**
+     * Stashes or unstashes taskbar for App Lock biometric prompt in Recents.
+     */
+    public void setAppLockActive(boolean active) {
+        if (mControllers != null && mControllers.taskbarStashController != null) {
+            mControllers.taskbarStashController.setAppLockActive(active);
+        }
+    }
+
     @Override
     public void onBubbleBarLocationAnimated(BubbleBarLocation location) {
     }

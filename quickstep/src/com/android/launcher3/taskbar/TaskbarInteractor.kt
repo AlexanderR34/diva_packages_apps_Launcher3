@@ -58,6 +58,11 @@ class TaskbarInteractor(private val taskbarUIController: TaskbarUIController) {
     }
 
     @AnyThread
+    fun setAppLockActive(active: Boolean) {
+        getTaskbarUiThread().execute { taskbarUIController.setAppLockActive(active) }
+    }
+
+    @AnyThread
     fun hideOverlayWindow() {
         getTaskbarUiThread().execute { taskbarUIController.hideOverlayWindow() }
     }

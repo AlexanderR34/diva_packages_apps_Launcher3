@@ -104,8 +104,10 @@ import com.android.quickstep.util.TaskRemovedDuringLaunchListener
 import com.android.quickstep.util.isExternalDisplay
 import com.android.quickstep.util.safeDisplayId
 import com.android.quickstep.views.IconAppChipView.AppChipStatus
+import com.android.quickstep.views.OverviewActionsView
 import com.android.quickstep.views.OverviewActionsView.DISABLED_NO_THUMBNAIL
 import com.android.quickstep.views.OverviewActionsView.DISABLED_ROTATED
+import com.android.quickstep.views.OverviewActionsView.HIDDEN_APP_LOCK
 import com.android.quickstep.views.RecentsView.UNBOUND_TASK_VIEW_ID
 import com.android.systemui.shared.recents.model.Task
 import com.android.systemui.shared.system.ActivityManagerWrapper
@@ -1320,15 +1322,37 @@ constructor(
                             android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
                                 or android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                         .build()
+                    val taskbarInteractor = container.taskbarInteractor
+                        ?: (l as? com.android.launcher3.uioverrides.QuickstepLauncher)?.taskbarInteractor
+                    val actionsView = container.actionsView
+
+                    val restoreAppLockUi = {
+                        actionsView?.updateHiddenFlags(HIDDEN_APP_LOCK, false)
+                        taskbarInteractor?.setAppLockActive(false)
+                    }
+
+                    // Stash taskbar and hide overview actions so AppLock biometric prompt / FOD is unobstructed
+                    actionsView?.updateHiddenFlags(HIDDEN_APP_LOCK, true)
+                    taskbarInteractor?.setAppLockActive(true)
+
                     prompt.authenticate(android.os.CancellationSignal(), context.mainExecutor,
                         object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
                             override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) {
+                                restoreAppLockUi()
                                 l.setAppTemporarilyUnlocked(pkg)
                                 launchWithAnimation()
                             }
+
+                            override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                                restoreAppLockUi()
+                            }
                         })
                     return RunnableList()
-                } catch (ignored: Exception) {}
+                } catch (ignored: Exception) {
+                    container.actionsView?.updateHiddenFlags(HIDDEN_APP_LOCK, false)
+                    (container.taskbarInteractor
+                        ?: (l as? com.android.launcher3.uioverrides.QuickstepLauncher)?.taskbarInteractor)?.setAppLockActive(false)
+                }
             }
         }
 

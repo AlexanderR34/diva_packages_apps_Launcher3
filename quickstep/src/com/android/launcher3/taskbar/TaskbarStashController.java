@@ -118,6 +118,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     // Used on CD to not stash when in launcher. FLAG_IN_APP is always set on CD.
     public static final int FLAG_IN_SECONDARY_LAUNCHER_ON_CD = 1 << 18;
     public static final int FLAG_STASHED_IN_OVERVIEW_FOR_TRANSLUCENT_APP = 1 << 19;
+    public static final int FLAG_STASHED_IN_APP_LOCK = 1 << 20;
 
     // If any of these flags are enabled, isInApp should return true.
     private static final int FLAGS_IN_APP = FLAG_IN_APP | FLAG_IN_SETUP;
@@ -141,7 +142,8 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
     // If any of these flags are enabled, the taskbar must be stashed.
     private static final int FLAGS_FORCE_STASHED = FLAG_STASHED_SYSUI | FLAG_STASHED_DEVICE_LOCKED
             | FLAG_STASHED_IN_TASKBAR_ALL_APPS | FLAG_STASHED_SMALL_SCREEN
-            | FLAG_STASHED_FOR_BUBBLES | FLAG_STASHED_BUBBLE_BAR_ON_PHONE;
+            | FLAG_STASHED_FOR_BUBBLES | FLAG_STASHED_BUBBLE_BAR_ON_PHONE
+            | FLAG_STASHED_IN_APP_LOCK;
 
     /**
      * How long to stash/unstash when manually invoked via long press.
@@ -506,6 +508,12 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
     public boolean isDeviceLocked() {
         return hasAnyFlag(FLAG_STASHED_DEVICE_LOCKED);
+    }
+
+    public void setAppLockActive(boolean active) {
+        if (updateStateForFlag(FLAG_STASHED_IN_APP_LOCK, active)) {
+            applyState();
+        }
     }
 
     /**
@@ -920,7 +928,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         // Target values of the properties this is going to set
         final float backgroundOffsetTarget = isStashed ? 1 : 0;
         final float iconAlphaTarget = isStashed ? 0 : 1;
-        final float stashedHandleAlphaTarget = isStashed ? 1 : 0;
+        final float stashedHandleAlphaTarget = isStashed
+                ? (hasAnyFlag(FLAG_STASHED_IN_APP_LOCK) ? 0 : 1)
+                : 0;
         final float backgroundAlphaTarget = isStashed ? 0 : 1;
 
 
@@ -1050,8 +1060,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
             );
 
             float newStashedTaskbarStashedHandleAlpha = 1;
-            if (!mActivity.isPrimaryDisplay() && hasAnyFlag(FLAG_STASHED_DEVICE_LOCKED)) {
-                // On connected display, the Taskbar stashed handle remains hidden on lock screen.
+            if ((!mActivity.isPrimaryDisplay() && hasAnyFlag(FLAG_STASHED_DEVICE_LOCKED))
+                    || hasAnyFlag(FLAG_STASHED_IN_APP_LOCK)) {
+                // On connected display or during AppLock prompt, the Taskbar stashed handle remains hidden.
                 newStashedTaskbarStashedHandleAlpha = 0;
             }
             secondHalfAnimatorSet.playTogether(
@@ -1111,7 +1122,9 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         // Target values of the properties this is going to set
         final float backgroundOffsetTarget = isStashed ? 1 : 0;
         final float iconAlphaTarget = isStashed ? 0 : 1;
-        final float stashedHandleAlphaTarget = isStashed ? 1 : 0;
+        final float stashedHandleAlphaTarget = isStashed
+                ? (hasAnyFlag(FLAG_STASHED_IN_APP_LOCK) ? 0 : 1)
+                : 0;
         final float backgroundAlphaTarget = isStashed ? 0 : 1;
 
         // Timing for the alpha values depend on the animation played
@@ -1684,6 +1697,7 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
         appendFlag(sj, flags, FLAG_STASHED_IN_APP_AUTO, "FLAG_STASHED_IN_APP_AUTO");
         appendFlag(sj, flags, FLAG_STASHED_IN_OVERVIEW_FOR_TRANSLUCENT_APP,
                 "FLAG_STASHED_IN_OVERVIEW_FOR_TRANSLUCENT_APP");
+        appendFlag(sj, flags, FLAG_STASHED_IN_APP_LOCK, "FLAG_STASHED_IN_APP_LOCK");
         appendFlag(sj, flags, FLAG_STASHED_SYSUI, "FLAG_STASHED_SYSUI");
         appendFlag(sj, flags, FLAG_STASHED_DEVICE_LOCKED, "FLAG_STASHED_DEVICE_LOCKED");
         appendFlag(sj, flags, FLAG_IN_OVERVIEW, "FLAG_IN_OVERVIEW");
