@@ -387,26 +387,7 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
         if (customBmp != null) {
             // Render custom app icons cleanly without any black box or shadowLayer behind them.
             // Preserves pure transparency for third-party icons, PNG cutouts, and custom assets.
-            final android.graphics.Bitmap finalCustomBmp = customBmp;
-            FastBitmapDrawable customDrawable = new FastBitmapDrawable(finalCustomBmp) {
-                @Override
-                protected void drawInternal(android.graphics.Canvas canvas, android.graphics.Rect bounds) {
-                    if (iconShape != null && iconShape.path != null && !finalCustomBmp.hasAlpha()) {
-                        int count = canvas.save();
-                        // Only clip solid rectangular images to avoid sharp 90-degree corners,
-                        // without drawing any black background box or shadowLayer behind.
-                        canvas.clipPath(iconShape.path);
-                        canvas.drawBitmap(finalCustomBmp, null, bounds, paint);
-                        canvas.restoreToCount(count);
-                    } else {
-                        // Render cleanly with full alpha transparency
-                        canvas.drawBitmap(finalCustomBmp, null, bounds, paint);
-                    }
-                    if (getBadge() != null) {
-                        getBadge().draw(canvas);
-                    }
-                }
-            };
+            FastBitmapDrawable customDrawable = new FastBitmapDrawable(customBmp);
             customDrawable.setDisabled(isDisabled());
             return customDrawable;
         }
