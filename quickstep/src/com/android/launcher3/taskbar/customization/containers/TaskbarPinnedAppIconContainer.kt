@@ -112,7 +112,14 @@ class TaskbarPinnedAppIconContainer(context: Context) :
             TaskbarOverflowView.OverflowType.PINNED,
         )
 
-    private val isOverflowEnabled = TaskbarPopupController.canPinAppsOverflow()
+    private val isPhone: Boolean
+        get() = activityContext.deviceProfile.deviceProperties.isPhone || activityContext.isPhoneMode
+
+    private val isLandscape: Boolean
+        get() = activityContext.deviceProfile.deviceProperties.isLandscape
+
+    private val isOverflowEnabled: Boolean
+        get() = !isPhone && TaskbarPopupController.canPinAppsOverflow()
 
     val overflowView: TaskbarOverflowView =
         taskbarIconsContainerOverflowHelper.taskbarContainerOverflowView
@@ -159,8 +166,16 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
         // TODO: Migrate this logic to overflow logic when recent app container is ready.
         //  We currently cannot refactor test until recents container is ready.
-        val numMaxIcons = activityContext.taskbarSpecsEvaluator.numShownHotseatIcons
-        var itemList = itemInfos
+        val numMaxIcons = if (isPhone) {
+            if (isLandscape) 8 else 2
+        } else {
+            activityContext.taskbarSpecsEvaluator.numShownHotseatIcons
+        }
+        var itemList = if (isPhone && itemInfos.size > numMaxIcons) {
+            itemInfos.take(numMaxIcons)
+        } else {
+            itemInfos
+        }
         if (isRtl) itemList = itemList.reversed()
 
         val taskbarContainerIconsBySection =
@@ -483,7 +498,11 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
     fun rearrangeItemsForDrag() {
         val visibleCount = getVisibleChildCount()
-        val maxIcons = activityContext.taskbarSpecsEvaluator.numShownHotseatIcons
+        val maxIcons = if (isPhone) {
+            if (isLandscape) 8 else 2
+        } else {
+            activityContext.taskbarSpecsEvaluator.numShownHotseatIcons
+        }
         if (visibleCount == maxIcons) return
 
         if (visibleCount > maxIcons) {

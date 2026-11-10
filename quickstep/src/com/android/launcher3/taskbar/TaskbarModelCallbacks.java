@@ -301,6 +301,9 @@ public class TaskbarModelCallbacks implements
         } else if ("dock".equals(taskbarMode)) {
             for (int i = 0; i < hotseatItemInfos.length; i++) {
                 hotseatItemInfos[i] = mHotseatItems.get(i);
+                if (hotseatItemInfos[i] == null && i < mHotseatItems.size()) {
+                    hotseatItemInfos[i] = mHotseatItems.valueAt(i);
+                }
             }
         } else if ("custom".equals(taskbarMode)) {
             java.util.Set<String> customApps = com.android.launcher3.Utilities.getTaskbarCustomApps(mContext);
@@ -329,6 +332,9 @@ public class TaskbarModelCallbacks implements
             } else {
                 for (int i = 0; i < hotseatItemInfos.length; i++) {
                     hotseatItemInfos[i] = mHotseatItems.get(i);
+                    if (hotseatItemInfos[i] == null && i < mHotseatItems.size()) {
+                        hotseatItemInfos[i] = mHotseatItems.valueAt(i);
+                    }
                 }
             }
         } else if ("hybrid".equals(taskbarMode)) {
@@ -397,6 +403,9 @@ public class TaskbarModelCallbacks implements
         } else {
             for (int i = 0; i < hotseatItemInfos.length; i++) {
                 hotseatItemInfos[i] = mHotseatItems.get(i);
+                if (hotseatItemInfos[i] == null && i < mHotseatItems.size()) {
+                    hotseatItemInfos[i] = mHotseatItems.valueAt(i);
+                }
                 if (hotseatItemInfos[i] == null && predictionNextIndex < predictionSize) {
                     hotseatItemInfos[i] = mPredictedItems.get(predictionNextIndex);
                     hotseatItemInfos[i].screenId = i;

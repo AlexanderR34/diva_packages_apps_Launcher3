@@ -26,9 +26,17 @@ class TaskbarSpecsEvaluator(
     numRows: Int = taskbarActivityContext.deviceProfile.inv.numRows,
     numColumns: Int = taskbarActivityContext.deviceProfile.inv.numColumns,
 ) {
+    val isPhone: Boolean
+        get() = taskbarActivityContext.deviceProfile.deviceProperties.isPhone || taskbarActivityContext.isPhoneMode
+
+    val isLandscape: Boolean
+        get() = taskbarActivityContext.deviceProfile.deviceProperties.isLandscape
+
     val taskbarIconSize: TaskbarIconSize
         get() =
-            if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar)
+            if (isPhone)
+                TaskbarIconSpecs.iconSize52dp
+            else if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar)
                 TaskbarIconSpecs.defaultTransientIconSize
             else TaskbarIconSpecs.defaultPersistentIconSize
 
@@ -46,13 +54,17 @@ class TaskbarSpecsEvaluator(
 
     val numShownHotseatIcons
         get() =
-            if (TaskbarPopupController.canPinAppsOverflow())
+            if (isPhone) {
+                if (isLandscape) 8 else 2
+            } else if (TaskbarPopupController.canPinAppsOverflow())
                 taskbarActivityContext.deviceProfile.inv.numShownHotseatIcons
             else taskbarActivityContext.deviceProfile.hotseatProfile.numShownIcons
 
     val maxPinnableCount
         get() =
-            if (TaskbarPopupController.canPinAppsOverflow()) {
+            if (isPhone) {
+                if (isLandscape) 8 else 2
+            } else if (TaskbarPopupController.canPinAppsOverflow()) {
                 taskbarActivityContext.deviceProfile.inv.numDatabaseHotseatIcons
             } else {
                 numShownHotseatIcons
@@ -78,6 +90,7 @@ class TaskbarSpecsEvaluator(
         }
 
     fun getIconSizeByGrid(columns: Int, rows: Int): TaskbarIconSize {
+        if (isPhone) return TaskbarIconSpecs.iconSize52dp
         return if (taskbarFeatureEvaluator.supportsTransitionToTransientTaskbar) {
             TaskbarIconSpecs.transientTaskbarIconSizeByGridSize.getOrDefault(
                 TransientTaskbarIconSizeKey(
@@ -93,6 +106,7 @@ class TaskbarSpecsEvaluator(
     }
 
     fun getIconSizeStepDown(iconSize: TaskbarIconSize): TaskbarIconSize {
+        if (isPhone) return TaskbarIconSpecs.iconSize52dp
         if (!taskbarFeatureEvaluator.isTransient) return TaskbarIconSpecs.defaultPersistentIconSize
 
         val currentIconSizeIndex = TaskbarIconSpecs.transientTaskbarIconSizes.indexOf(iconSize)
@@ -106,6 +120,7 @@ class TaskbarSpecsEvaluator(
     }
 
     fun getIconSizeStepUp(iconSize: TaskbarIconSize): TaskbarIconSize {
+        if (isPhone) return TaskbarIconSpecs.iconSize52dp
         if (!taskbarFeatureEvaluator.isTransient) return TaskbarIconSpecs.defaultPersistentIconSize
 
         val currentIconSizeIndex = TaskbarIconSpecs.transientTaskbarIconSizes.indexOf(iconSize)
@@ -123,6 +138,7 @@ class TaskbarSpecsEvaluator(
 
     // TODO(jagrutdesai) : Call this in init once the containers are ready.
     private fun calculateTaskbarIconSize(): TaskbarIconSize {
+        if (isPhone) return TaskbarIconSpecs.iconSize52dp
         var currentIconSize = taskbarIconSize
         while (
             currentIconSize != TaskbarIconSpecs.minimumIconSize &&

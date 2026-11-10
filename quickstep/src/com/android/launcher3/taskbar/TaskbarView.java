@@ -288,9 +288,10 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
      */
     private int calculateMaxNumIcons() {
         DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
-        if (deviceProfile.getDeviceProperties().isPhone()
-                && !deviceProfile.getDeviceProperties().isLandscape()) {
-            return Math.max(4, deviceProfile.inv.numShownHotseatIcons + 2);
+        boolean isPhone = deviceProfile.getDeviceProperties().isPhone()
+                || mActivityContext.isPhoneMode();
+        if (isPhone) {
+            return deviceProfile.getDeviceProperties().isLandscape() ? 8 : 2;
         }
         int availableWidth = deviceProfile.getDeviceProperties().getWidthPx();
         int defaultEdgeMargin = getResources().getDimensionPixelSize(
@@ -735,6 +736,15 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     }
 
     private List<ItemInfo> getItemInfoListForPinnedIconsContainer(List<ItemInfo> itemInfos) {
+        DeviceProfile dp = mActivityContext.getDeviceProfile();
+        boolean isPhone = dp.getDeviceProperties().isPhone() || mActivityContext.isPhoneMode();
+        if (isPhone) {
+            int maxAllowed = dp.getDeviceProperties().isLandscape() ? 8 : 2;
+            if (itemInfos.size() > maxAllowed) {
+                return itemInfos.subList(0, maxAllowed);
+            }
+            return itemInfos;
+        }
         // Mainly done for testing
         if (TaskbarPopupController.canPinAppsOverflow()) {
             return itemInfos;
@@ -826,9 +836,10 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
     private void updateHotseatItems(ItemInfo[] hotseatItemInfos, boolean forceUpdate) {
         traceBegin(TRACE_TAG_APP, "TaskbarView#updateHotseatItems");
         int numViewsAnimated = 0;
-        final boolean isPhone = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone();
+        final boolean isPhone = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
+                || mActivityContext.isPhoneMode();
         final int numMaxIcons = isPhone
-                ? mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons()
+                ? (mActivityContext.getDeviceProfile().getDeviceProperties().isLandscape() ? 8 : 2)
                 : Math.min(
                         mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons(),
                         Math.max(1, mMaxNumIcons - 2));
@@ -1446,13 +1457,46 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        int spaceNeeded = getIconLayoutWidth();
-        boolean layoutRtl = isLayoutRtl();
         DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
+        final boolean isPhone = deviceProfile.getDeviceProperties().isPhone()
+                || mActivityContext.isPhoneMode();
+        int spaceNeeded;
+        if (isPhone) {
+            int totalChildWidth = 0;
+            int visibleCount = 0;
+            int count = getChildCount();
+            for (int i = 0; i < count; i++) {
+                View child = getChildAt(i);
+                if (child == null || child.getVisibility() == View.GONE || child == mQsb) {
+                    continue;
+                }
+                int childWidth = 0;
+                if (child == mAllAppsButtonContainer) {
+                    childWidth = mAllAppsButtonContainer.getSpaceNeeded();
+                } else if (child == mTaskbarDividerContainer) {
+                    childWidth = mTaskbarDividerContainer.getSpaceNeeded();
+                } else if (child instanceof TaskbarPinnedAppIconContainer tic) {
+                    childWidth = tic.getSpaceNeeded();
+                } else {
+                    childWidth = mIconTouchSize;
+                }
+                if (childWidth > 0) {
+                    totalChildWidth += childWidth;
+                    visibleCount++;
+                }
+            }
+            if (visibleCount > 1) {
+                totalChildWidth += (visibleCount - 1) * (2 * mItemMarginLeftRight);
+            }
+            spaceNeeded = totalChildWidth;
+        } else {
+            spaceNeeded = getIconLayoutWidth();
+        }
+        boolean layoutRtl = isLayoutRtl();
         int navSpaceNeeded = deviceProfile.getHotseatProfile().getBarEndOffset();
         int centerAlignIconEnd = (right + left + spaceNeeded) / 2;
         int iconEnd = centerAlignIconEnd;
-        if (mShouldTryStartAlign) {
+        if (mShouldTryStartAlign && !isPhone) {
             int startSpacingPx =
                     deviceProfile.getHotseatProfile().getInlineNavButtonsEndSpacingPx();
             if (mControllerCallbacks.isBubbleBarEnabled()
@@ -1482,7 +1526,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         // Currently, we support only one device with display cutout and we only are concern about
         // it when the bottom rect is present and non empty
         DisplayCutout displayCutout = getDisplay().getCutout();
-        if (displayCutout != null && !displayCutout.getBoundingRectBottom().isEmpty()) {
+        if (!isPhone && displayCutout != null && !displayCutout.getBoundingRectBottom().isEmpty()) {
             Rect cutoutBottomRect = displayCutout.getBoundingRectBottom();
             // when cutout present at the bottom of screen align taskbar icons to cutout offset
             // if taskbar icon overlaps with cutout
@@ -1598,8 +1642,17 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         }
 
         if (hasVisibleChildren && minLeft < maxRight) {
-            mIconLayoutBounds.left = minLeft - mItemMarginLeftRight;
-            mIconLayoutBounds.right = maxRight + mItemMarginLeftRight;
+            if (isPhone) {
+                int screenCenter = (left + right) / 2;
+                int pillSidePadding = Math.max(mItemMarginLeftRight * 2,
+                        (int) (18 * getResources().getDisplayMetrics().density));
+                int halfPillWidth = ((maxRight - minLeft) / 2) + pillSidePadding;
+                mIconLayoutBounds.left = screenCenter - halfPillWidth;
+                mIconLayoutBounds.right = screenCenter + halfPillWidth;
+            } else {
+                mIconLayoutBounds.left = minLeft - mItemMarginLeftRight;
+                mIconLayoutBounds.right = maxRight + mItemMarginLeftRight;
+            }
         }
 
         int minWidth = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()

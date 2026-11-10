@@ -234,17 +234,31 @@ class TaskbarBackgroundRenderer(private val context: TaskbarActivityContext) {
                 0
             }
 
-        // Aligns the bottom with the bottom of the stashed handle.
+        val isPhone = context.deviceProfile.deviceProperties.isPhone || context.isPhoneMode
+        // Aligns the bottom with the bottom of the stashed handle, or centers on icons for phone
         val bottom =
-            canvas.height - bottomMargin - phoneNavOffset +
-                bottomMarginProgress +
-                translationYForSwipe +
-                translationYForStash +
-                -mapRange(
-                    1f - progress,
-                    0f,
-                    if (isAnimatingPinning) 0f else stashedHandleHeight / 2f,
-                )
+            if (isPhone && !transientBackgroundBounds.isEmpty) {
+                val taskbarViewHeight =
+                    if (context.isPhoneMode) {
+                        res.getDimensionPixelSize(R.dimen.taskbar_phone_size)
+                    } else {
+                        context.deviceProfile.taskbarProfile.height
+                    }
+                val taskbarViewTop = canvas.height - taskbarViewHeight
+                val iconCenterYInCanvas =
+                    taskbarViewTop + (transientBackgroundBounds.top + transientBackgroundBounds.bottom) / 2f
+                iconCenterYInCanvas + (newBackgroundHeight / 2f) + translationYForSwipe + translationYForStash
+            } else {
+                canvas.height - bottomMargin - phoneNavOffset +
+                    bottomMarginProgress +
+                    translationYForSwipe +
+                    translationYForStash +
+                    -mapRange(
+                        1f - progress,
+                        0f,
+                        if (isAnimatingPinning) 0f else stashedHandleHeight / 2f,
+                    )
+            }
 
         // Draw shadow.
         val newShadowAlpha =
