@@ -848,6 +848,7 @@
     <string name="change_app_icon_shortcut_label">Change icon</string>
     <string name="select_new_image">Select new image</string>
     <string name="restore_default_icon">Restore default</string>
+    <string name="custom_icon_saved">App icon updated</string>
     <string name="notification_dot_count_title">Notification dot counter</string>
     <string name="notification_dot_count_summary">Show unread notification count inside notification dots</string>
     <string name="title_two_line_toggle">Allow two-line labels</string>

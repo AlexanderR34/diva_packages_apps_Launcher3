@@ -598,9 +598,14 @@ constructor(
                     entry.contentDescription,
                 )
             else entry.contentDescription
-        val customBmp = if (cn != null) Utilities.getCustomAppIcon(context, cn) else null
+        val customBmp =
+            if (cn != null) {
+                Utilities.getCustomAppIcon(context, cn)
+            } else {
+                info.targetPackage?.let { Utilities.getCustomAppIcon(context, it) }
+            }
         if (customBmp != null) {
-            info.bitmap = BitmapInfo.fromBitmap(customBmp)
+            info.bitmap = BitmapInfo.fromBitmap(customBmp).withFlags(BitmapInfo.FLAG_FULL_BLEED)
         } else {
             info.bitmap = entry.bitmap
         }

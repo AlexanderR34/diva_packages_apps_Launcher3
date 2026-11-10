@@ -614,16 +614,26 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                     .setPositiveButton(R.string.select_new_image, (dialog, which) -> {
                         try {
                             android.app.Activity activity = null;
-                            Context c = context;
-                            while (c instanceof android.content.ContextWrapper) {
-                                if (c instanceof android.app.Activity) {
-                                    activity = (android.app.Activity) c;
-                                    break;
-                                }
-                                c = ((android.content.ContextWrapper) c).getBaseContext();
-                            }
-                            if (activity == null && mTarget instanceof android.app.Activity) {
+                            if (mTarget instanceof android.app.Activity) {
                                 activity = (android.app.Activity) mTarget;
+                            }
+                            if (activity == null && context instanceof android.app.Activity) {
+                                activity = (android.app.Activity) context;
+                            }
+                            if (activity == null) {
+                                Context c = context;
+                                while (c instanceof android.content.ContextWrapper) {
+                                    if (c instanceof android.app.Activity) {
+                                        activity = (android.app.Activity) c;
+                                        break;
+                                    }
+                                    c = ((android.content.ContextWrapper) c).getBaseContext();
+                                }
+                            }
+                            if (activity == null) {
+                                try {
+                                    activity = Launcher.getLauncher(context);
+                                } catch (Throwable ignored) {}
                             }
                             if (activity != null) {
                                 Launcher.sPendingCustomIconComponent = mComponentName;
@@ -648,8 +658,12 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                         Utilities.setCustomAppIcon(context, mComponentName, null);
                         try {
                             com.android.launcher3.LauncherAppState.getInstance(context).getIconCache()
+                                    .removeIconsForPkg(mComponentName.getPackageName(), android.os.Process.myUserHandle());
+                        } catch (Throwable ignored) {}
+                        try {
+                            com.android.launcher3.LauncherAppState.getInstance(context).getIconCache()
                                     .remove(mComponentName, android.os.Process.myUserHandle());
-                        } catch (Exception ignored) {}
+                        } catch (Throwable ignored) {}
                         com.android.launcher3.LauncherAppState.getInstance(context).getModel().forceReload("custom_icon_restored");
                     })
                     .setNegativeButton(android.R.string.cancel, null)

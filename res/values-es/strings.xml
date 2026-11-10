@@ -415,6 +415,7 @@
     <string name="change_app_icon_shortcut_label">Cambiar icono</string>
     <string name="select_new_image">Seleccionar nueva imagen</string>
     <string name="restore_default_icon">Restablecer icono predeterminado</string>
+    <string name="custom_icon_saved">Icono de aplicación actualizado</string>
     <string name="notification_dot_count_title">Números en puntos de notificación</string>
     <string name="notification_dot_count_summary">Muestra el número de notificaciones no leídas en cada app</string>
     <string name="title_two_line_toggle">Etiquetas en dos líneas</string>

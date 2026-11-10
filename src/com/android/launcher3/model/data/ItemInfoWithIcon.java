@@ -359,15 +359,6 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
     }
 
     public FastBitmapDrawable newIcon(Context context, @DrawableCreationFlags int creationFlags) {
-        android.content.ComponentName cn = getTargetComponent();
-        if (cn != null) {
-            android.graphics.Bitmap customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, cn);
-            if (customBmp != null) {
-                FastBitmapDrawable customDrawable = new FastBitmapDrawable(customBmp);
-                customDrawable.setDisabled(isDisabled());
-                return customDrawable;
-            }
-        }
         ThemeManager themeManager = ThemeManager.INSTANCE.get(context);
         IconShape iconShape = null;
         if (HomeScreenFilesUtilsKt.isFileSystemFileItem(this)) {
@@ -378,6 +369,31 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
         if (!themeManager.isIconThemeEnabled()) {
             creationFlags &= ~FLAG_THEMED;
         }
+
+        android.content.ComponentName cn = getTargetComponent();
+        if (cn == null && this instanceof com.android.launcher3.model.data.AppInfo) {
+            cn = ((com.android.launcher3.model.data.AppInfo) this).componentName;
+        }
+        if (cn == null && this instanceof com.android.launcher3.model.data.WorkspaceItemInfo) {
+            cn = ((com.android.launcher3.model.data.WorkspaceItemInfo) this).getTargetComponent();
+        }
+        if (cn != null) {
+            android.graphics.Bitmap customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, cn);
+            if (customBmp != null) {
+                BitmapInfo customInfo = BitmapInfo.of(customBmp, 0, iconShape != null ? iconShape : IconShape.EMPTY)
+                        .withFlags(BitmapInfo.FLAG_FULL_BLEED);
+                FastBitmapDrawable customDrawable = new FastBitmapDrawable(
+                        customInfo,
+                        iconShape != null ? iconShape : IconShape.EMPTY,
+                        com.android.launcher3.icons.FastBitmapDrawableDelegate.SimpleDelegateFactory.INSTANCE,
+                        creationFlags,
+                        1f,
+                        null);
+                customDrawable.setDisabled(isDisabled());
+                return customDrawable;
+            }
+        }
+
         FastBitmapDrawable drawable = bitmap.newIcon(context, creationFlags, iconShape);
         drawable.setDisabled(isDisabled());
         return drawable;

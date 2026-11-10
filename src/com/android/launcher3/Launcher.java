@@ -798,7 +798,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
 
         if (requestCode == REQUEST_PICK_CUSTOM_ICON) {
-            ComponentName pendingCn = sPendingCustomIconComponent != null
+            final ComponentName pendingCn = sPendingCustomIconComponent != null
                     ? sPendingCustomIconComponent
                     : Utilities.getPendingCustomIconComponent(this);
             if (resultCode == RESULT_OK && data != null && pendingCn != null) {
@@ -810,21 +810,126 @@ public class Launcher extends StatefulActivity<LauncherState>
                     try {
                         getContentResolver().takePersistableUriPermission(
                                 uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    } catch (Exception ignored) {}
+                    } catch (Throwable ignored) {}
+
+                    byte[] bytes = null;
                     try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
-                        android.graphics.Bitmap raw = android.graphics.BitmapFactory.decodeStream(is);
-                        if (raw != null) {
-                            int iconSize = getDeviceProfile().getWorkspaceProfile().getIconSizePx();
-                            android.graphics.Bitmap scaled = android.graphics.Bitmap.createScaledBitmap(raw, iconSize, iconSize, true);
-                            Utilities.setCustomAppIcon(this, pendingCn, scaled);
-                            try {
-                                LauncherAppState.getInstance(this).getIconCache()
-                                        .remove(pendingCn, android.os.Process.myUserHandle());
-                            } catch (Exception ignored) {}
-                            getModel().forceReload("custom_icon_updated");
+                        if (is != null) {
+                            java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+                            byte[] dataBuffer = new byte[16384];
+                            int nRead;
+                            while ((nRead = is.read(dataBuffer, 0, dataBuffer.length)) != -1) {
+                                buffer.write(dataBuffer, 0, nRead);
+                            }
+                            buffer.flush();
+                            bytes = buffer.toByteArray();
                         }
-                    } catch (Exception e) {
-                        android.util.Log.e("Launcher", "Error decoding custom icon", e);
+                    } catch (Throwable e) {
+                        android.util.Log.e("Launcher", "Error reading custom icon stream", e);
+                    }
+
+                    if (bytes != null && bytes.length > 0) {
+                        try {
+                            android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+                            opts.inJustDecodeBounds = true;
+                            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
+                            if (opts.outWidth > 0 && opts.outHeight > 0) {
+                                int maxDim = Math.max(opts.outWidth, opts.outHeight);
+                                int sampleSize = 1;
+                                while (maxDim / (sampleSize * 2) >= 512) {
+                                    sampleSize *= 2;
+                                }
+                                opts.inJustDecodeBounds = false;
+                                opts.inSampleSize = sampleSize;
+                                opts.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888;
+                                android.graphics.Bitmap raw = android.graphics.BitmapFactory.decodeByteArray(
+                                        bytes, 0, bytes.length, opts);
+                                if (raw != null) {
+                                    int rotation = 0;
+                                    try {
+                                        android.media.ExifInterface exif = new android.media.ExifInterface(
+                                                new java.io.ByteArrayInputStream(bytes));
+                                        int orientation = exif.getAttributeInt(
+                                                android.media.ExifInterface.TAG_ORIENTATION,
+                                                android.media.ExifInterface.ORIENTATION_NORMAL);
+                                        if (orientation == android.media.ExifInterface.ORIENTATION_ROTATE_90) {
+                                            rotation = 90;
+                                        } else if (orientation == android.media.ExifInterface.ORIENTATION_ROTATE_180) {
+                                            rotation = 180;
+                                        } else if (orientation == android.media.ExifInterface.ORIENTATION_ROTATE_270) {
+                                            rotation = 270;
+                                        }
+                                    } catch (Throwable ignored) {}
+                                    if (rotation != 0) {
+                                        android.graphics.Matrix matrix = new android.graphics.Matrix();
+                                        matrix.postRotate(rotation);
+                                        android.graphics.Bitmap rotated = android.graphics.Bitmap.createBitmap(
+                                                raw, 0, 0, raw.getWidth(), raw.getHeight(), matrix, true);
+                                        if (rotated != raw) {
+                                            raw.recycle();
+                                            raw = rotated;
+                                        }
+                                    }
+
+                                    // Automatic 1:1 Center-Crop: squarely crop around the center of the image
+                                    int w = raw.getWidth();
+                                    int h = raw.getHeight();
+                                    int squareSize = Math.min(w, h);
+                                    int cropX = (w - squareSize) / 2;
+                                    int cropY = (h - squareSize) / 2;
+                                    android.graphics.Bitmap squareBmp = android.graphics.Bitmap.createBitmap(
+                                            raw, cropX, cropY, squareSize, squareSize);
+                                    if (squareBmp != raw) {
+                                        raw.recycle();
+                                    }
+
+                                    // Scale to system icon size
+                                    int iconSize = 192;
+                                    try {
+                                        iconSize = Math.max(192, getDeviceProfile().getWorkspaceProfile().getIconSizePx());
+                                    } catch (Throwable ignored) {}
+                                    android.graphics.Bitmap finalIcon = android.graphics.Bitmap.createScaledBitmap(
+                                            squareBmp, iconSize, iconSize, true);
+                                    if (finalIcon != squareBmp) {
+                                        squareBmp.recycle();
+                                    }
+
+                                    Utilities.setCustomAppIcon(this, pendingCn, finalIcon);
+
+                                    try {
+                                        LauncherAppState.getInstance(this).getIconCache()
+                                                .removeIconsForPkg(pendingCn.getPackageName(), android.os.Process.myUserHandle());
+                                    } catch (Throwable ignored) {}
+                                    try {
+                                        LauncherAppState.getInstance(this).getIconCache()
+                                                .remove(pendingCn, android.os.Process.myUserHandle());
+                                    } catch (Throwable ignored) {}
+
+                                    getModel().forceReload("custom_icon_updated");
+
+                                    // Re-bind workspace/hotseat icons immediately for instant visual feedback
+                                    try {
+                                        getWorkspace().mapOverItems((info, view) -> {
+                                            if (info instanceof com.android.launcher3.model.data.ItemInfoWithIcon
+                                                    && view instanceof BubbleTextView) {
+                                                ComponentName targetCn = info.getTargetComponent();
+                                                if (pendingCn.equals(targetCn) || (targetCn != null
+                                                        && pendingCn.getPackageName().equals(targetCn.getPackageName()))) {
+                                                    ((BubbleTextView) view).applyIconAndLabel(
+                                                            (com.android.launcher3.model.data.ItemInfoWithIcon) info);
+                                                    view.invalidate();
+                                                }
+                                            }
+                                            return false;
+                                        });
+                                    } catch (Throwable ignored) {}
+
+                                    Toast.makeText(this, R.string.custom_icon_saved, Toast.LENGTH_SHORT).show();
+                                }
+                            }
+                        } catch (Throwable e) {
+                            android.util.Log.e("Launcher", "Error decoding custom icon", e);
+                        }
                     }
                 }
             }

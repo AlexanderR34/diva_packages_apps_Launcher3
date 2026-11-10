@@ -1789,24 +1789,77 @@ public final class Utilities {
 
     public static void setCustomAppIcon(Context context, android.content.ComponentName cn, android.graphics.Bitmap icon) {
         if (context == null || cn == null) return;
-        String key = cn.flattenToShortString().replace('/', '_');
+        String shortKey = cn.flattenToShortString().replace('/', '_');
+        String fullKey = cn.flattenToString().replace('/', '_');
+        String pkgKey = cn.getPackageName();
         java.io.File dir = new java.io.File(context.getFilesDir(), "custom_icons");
         if (!dir.exists()) dir.mkdirs();
-        java.io.File file = new java.io.File(dir, key + ".png");
+        java.io.File file = new java.io.File(dir, shortKey + ".png");
+        java.io.File pkgFile = new java.io.File(dir, pkgKey + ".png");
         if (icon == null) {
-            sCustomAppIconCache.remove(key);
+            sCustomAppIconCache.remove(shortKey);
+            sCustomAppIconCache.remove(fullKey);
+            sCustomAppIconCache.remove(pkgKey);
             file.delete();
+            pkgFile.delete();
             return;
         }
-        sCustomAppIconCache.put(key, icon);
+        sCustomAppIconCache.put(shortKey, icon);
+        sCustomAppIconCache.put(fullKey, icon);
+        sCustomAppIconCache.put(pkgKey, icon);
         try (java.io.FileOutputStream fos = new java.io.FileOutputStream(file)) {
             icon.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos);
+            fos.flush();
+        } catch (Exception ignored) {}
+        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(pkgFile)) {
+            icon.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos);
+            fos.flush();
         } catch (Exception ignored) {}
     }
 
     public static android.graphics.Bitmap getCustomAppIcon(Context context, android.content.ComponentName cn) {
         if (context == null || cn == null) return null;
-        String key = cn.flattenToShortString().replace('/', '_');
+        String shortKey = cn.flattenToShortString().replace('/', '_');
+        android.graphics.Bitmap cached = sCustomAppIconCache.get(shortKey);
+        if (cached != null && !cached.isRecycled()) {
+            return cached;
+        }
+        String fullKey = cn.flattenToString().replace('/', '_');
+        cached = sCustomAppIconCache.get(fullKey);
+        if (cached != null && !cached.isRecycled()) {
+            return cached;
+        }
+        String pkgKey = cn.getPackageName();
+        cached = sCustomAppIconCache.get(pkgKey);
+        if (cached != null && !cached.isRecycled()) {
+            return cached;
+        }
+
+        java.io.File dir = new java.io.File(context.getFilesDir(), "custom_icons");
+        java.io.File file = new java.io.File(dir, shortKey + ".png");
+        if (!file.exists()) {
+            file = new java.io.File(dir, fullKey + ".png");
+        }
+        if (!file.exists()) {
+            file = new java.io.File(dir, pkgKey + ".png");
+        }
+        if (file.exists()) {
+            try {
+                android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath());
+                if (bmp != null) {
+                    sCustomAppIconCache.put(shortKey, bmp);
+                    sCustomAppIconCache.put(fullKey, bmp);
+                    sCustomAppIconCache.put(pkgKey, bmp);
+                    return bmp;
+                }
+            } catch (Exception ignored) {}
+        }
+        return null;
+    }
+
+    public static android.graphics.Bitmap getCustomAppIcon(Context context, String packageName) {
+        if (context == null || packageName == null || packageName.trim().isEmpty()) return null;
+        String key = packageName.trim();
         android.graphics.Bitmap cached = sCustomAppIconCache.get(key);
         if (cached != null && !cached.isRecycled()) {
             return cached;
@@ -1814,11 +1867,13 @@ public final class Utilities {
         java.io.File file = new java.io.File(new java.io.File(context.getFilesDir(), "custom_icons"),
                 key + ".png");
         if (file.exists()) {
-            android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath());
-            if (bmp != null) {
-                sCustomAppIconCache.put(key, bmp);
-                return bmp;
-            }
+            try {
+                android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath());
+                if (bmp != null) {
+                    sCustomAppIconCache.put(key, bmp);
+                    return bmp;
+                }
+            } catch (Exception ignored) {}
         }
         return null;
     }
