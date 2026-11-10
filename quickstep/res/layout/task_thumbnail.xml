@@ -110,6 +110,22 @@
             android:importantForAccessibility="no" />
     </LinearLayout>
 
+    <ImageView
+        android:id="@+id/privacy_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:visibility="invisible"
+        android:importantForAccessibility="no" />
+
+    <View
+        android:id="@+id/privacy_background_dim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#66000000"
+        android:visibility="invisible"
+        android:importantForAccessibility="no" />
+
     <LinearLayout
         android:id="@+id/privacy_overlay_container"
         android:layout_width="match_parent"
@@ -136,7 +152,11 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="@string/privacy_active_default_text"
-            android:textColor="?android:attr/textColorPrimary"
+            android:textColor="#FFFFFF"
+            android:shadowColor="#80000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="4"
             android:textSize="15sp"
             android:fontFamily="sans-serif-medium"
             android:importantForAccessibility="no" />

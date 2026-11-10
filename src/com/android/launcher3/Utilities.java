@@ -1589,6 +1589,61 @@ public final class Utilities {
         return null;
     }
 
+    private static String sCachedPrivacyBgPath = null;
+    private static android.graphics.Bitmap sCachedPrivacyBgBitmap = null;
+    private static long sCachedPrivacyBgLastModified = 0;
+
+    public static String getPrivacyBackgroundPath(Context context) {
+        if (context == null) return null;
+        try {
+            String path = LauncherPrefs.get(context).get(LauncherPrefs.PRIVACY_BACKGROUND_PATH);
+            if (path != null && !path.trim().isEmpty() && new java.io.File(path.trim()).exists()) {
+                return path.trim();
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    public static void setPrivacyBackgroundPath(Context context, String path) {
+        if (context == null) return;
+        String val = path != null ? path.trim() : "";
+        try {
+            LauncherPrefs.get(context).put(LauncherPrefs.PRIVACY_BACKGROUND_PATH, val);
+        } catch (Exception ignored) {}
+        synchronized (Utilities.class) {
+            sCachedPrivacyBgPath = null;
+            sCachedPrivacyBgBitmap = null;
+            sCachedPrivacyBgLastModified = 0;
+        }
+    }
+
+    public static synchronized android.graphics.Bitmap getPrivacyBackgroundBitmap(Context context) {
+        String path = getPrivacyBackgroundPath(context);
+        if (path == null) {
+            sCachedPrivacyBgBitmap = null;
+            sCachedPrivacyBgPath = null;
+            sCachedPrivacyBgLastModified = 0;
+            return null;
+        }
+        java.io.File file = new java.io.File(path);
+        if (!file.exists()) return null;
+        long lastMod = file.lastModified();
+        if (path.equals(sCachedPrivacyBgPath) && sCachedPrivacyBgBitmap != null
+                && !sCachedPrivacyBgBitmap.isRecycled() && lastMod == sCachedPrivacyBgLastModified) {
+            return sCachedPrivacyBgBitmap;
+        }
+        try {
+            android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeFile(path);
+            if (bmp != null) {
+                sCachedPrivacyBgPath = path;
+                sCachedPrivacyBgLastModified = lastMod;
+                sCachedPrivacyBgBitmap = bmp;
+                return bmp;
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
     /**
      * Returns the configured Recents pop-up view mode (default native "bubble").
      */

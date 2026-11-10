@@ -57,6 +57,10 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
     private val appLockText: android.widget.TextView by lazy { findViewById(R.id.app_lock_text) }
     private val appLockBackground: ImageView by lazy { findViewById(R.id.app_lock_background) }
     private val appLockBackgroundDim: View by lazy { findViewById(R.id.app_lock_background_dim) }
+    private val privacyBackground: ImageView by lazy { findViewById(R.id.privacy_background) }
+    private val privacyBackgroundDim: View by lazy { findViewById(R.id.privacy_background_dim) }
+    private var currentPrivacyBitmap: android.graphics.Bitmap? = null
+    private var lastPrivacyBlurRadius = -1f
     private val privacyOverlayContainer: View by lazy { findViewById(R.id.privacy_overlay_container) }
     private val privacyOverlayText: android.widget.TextView by lazy { findViewById(R.id.privacy_overlay_text) }
     private val dimAlpha: MultiPropertyFactory<View> by lazy {
@@ -199,6 +203,14 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
         appLockBackground.setImageBitmap(null)
         appLockBackground.setRenderEffect(null)
         appLockBackgroundDim.isInvisible = true
+        privacyBackground.isInvisible = true
+        privacyBackground.setImageBitmap(null)
+        privacyBackground.setRenderEffect(null)
+        privacyBackgroundDim.isInvisible = true
+        privacyBackground.alpha = 0f
+        privacyBackgroundDim.alpha = 0f
+        currentPrivacyBitmap = null
+        lastPrivacyBlurRadius = -1f
         privacyOverlayContainer.isInvisible = true
         privacyOverlayContainer.alpha = 0f
         scrimView.alpha = 0f
@@ -209,6 +221,48 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
     fun setBlurRenderEffect(effect: android.graphics.RenderEffect?) {
         thumbnailView.setRenderEffect(effect)
         liveTileView.setRenderEffect(effect)
+    }
+
+    fun showPrivacyBackground(bmp: android.graphics.Bitmap?, blurRadius: Float) {
+        if (bmp != null) {
+            if (currentPrivacyBitmap != bmp) {
+                currentPrivacyBitmap = bmp
+                privacyBackground.setImageBitmap(bmp)
+            }
+            if (blurRadius >= 1f) {
+                if (Math.abs(blurRadius - lastPrivacyBlurRadius) >= 0.5f) {
+                    lastPrivacyBlurRadius = blurRadius
+                    privacyBackground.setRenderEffect(
+                        RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP)
+                    )
+                }
+            } else {
+                if (lastPrivacyBlurRadius != 0f) {
+                    lastPrivacyBlurRadius = 0f
+                    privacyBackground.setRenderEffect(null)
+                }
+            }
+            privacyBackground.isInvisible = false
+            privacyBackgroundDim.isInvisible = false
+        } else {
+            hidePrivacyBackground()
+        }
+    }
+
+    fun setPrivacyBackgroundAlpha(alpha: Float) {
+        privacyBackground.alpha = alpha
+        privacyBackgroundDim.alpha = alpha
+    }
+
+    fun hidePrivacyBackground() {
+        privacyBackground.isInvisible = true
+        privacyBackground.setImageBitmap(null)
+        privacyBackground.setRenderEffect(null)
+        privacyBackgroundDim.isInvisible = true
+        privacyBackground.alpha = 0f
+        privacyBackgroundDim.alpha = 0f
+        currentPrivacyBitmap = null
+        lastPrivacyBlurRadius = -1f
     }
 
     fun showPrivacyOverlay(text: String?) {

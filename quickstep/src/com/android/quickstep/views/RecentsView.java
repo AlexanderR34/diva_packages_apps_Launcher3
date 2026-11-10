@@ -5618,7 +5618,9 @@ public abstract class RecentsView<
 
         TaskView taskView = getRunningTaskView();
         if (taskView == null) {
-            onFinishRunnable.run();
+            if (onFinishRunnable != null) {
+                onFinishRunnable.run();
+            }
             return;
         }
 
@@ -5638,7 +5640,7 @@ public abstract class RecentsView<
         final TaskView taskView = getRunningTaskView();
         if (taskView != null) {
             mHelper.switchToScreenshot(taskView, thumbnailDatas, onFinishRunnable);
-        } else {
+        } else if (onFinishRunnable != null) {
             onFinishRunnable.run();
         }
     }

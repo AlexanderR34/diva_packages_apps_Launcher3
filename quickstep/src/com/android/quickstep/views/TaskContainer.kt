@@ -106,6 +106,7 @@ class TaskContainer(
             snapshotView.clipToOutline = true
             snapshotView.setRenderEffect(null)
             snapshotView.setBlurRenderEffect(null)
+            snapshotView.hidePrivacyBackground()
             snapshotView.hidePrivacyOverlay()
             lastBlurRadius = -1f
             taskContentView.setRenderEffect(null)
@@ -119,16 +120,29 @@ class TaskContainer(
             snapshotView.clipToOutline = true
             snapshotView.setRenderEffect(null)
 
-            if (currentRadius >= 1f) {
-                if (Math.abs(currentRadius - lastBlurRadius) >= 0.5f) {
-                    lastBlurRadius = currentRadius
-                    val blur = RenderEffect.createBlurEffect(currentRadius, currentRadius, Shader.TileMode.CLAMP)
-                    snapshotView.setBlurRenderEffect(blur)
+            val privacyBmp = Utilities.getPrivacyBackgroundBitmap(taskView.context)
+            if (privacyBmp != null) {
+                snapshotView.setBlurRenderEffect(null)
+                lastBlurRadius = -1f
+                if (overviewFactor > 0.05f) {
+                    snapshotView.showPrivacyBackground(privacyBmp, currentRadius)
+                    snapshotView.setPrivacyBackgroundAlpha(overviewFactor)
+                } else {
+                    snapshotView.hidePrivacyBackground()
                 }
             } else {
-                if (lastBlurRadius != -1f) {
-                    lastBlurRadius = -1f
-                    snapshotView.setBlurRenderEffect(null)
+                snapshotView.hidePrivacyBackground()
+                if (currentRadius >= 1f) {
+                    if (Math.abs(currentRadius - lastBlurRadius) >= 0.5f) {
+                        lastBlurRadius = currentRadius
+                        val blur = RenderEffect.createBlurEffect(currentRadius, currentRadius, Shader.TileMode.CLAMP)
+                        snapshotView.setBlurRenderEffect(blur)
+                    }
+                } else {
+                    if (lastBlurRadius != -1f) {
+                        lastBlurRadius = -1f
+                        snapshotView.setBlurRenderEffect(null)
+                    }
                 }
             }
 
@@ -146,6 +160,7 @@ class TaskContainer(
         } else {
             snapshotView.setRenderEffect(null)
             snapshotView.setBlurRenderEffect(null)
+            snapshotView.hidePrivacyBackground()
             snapshotView.hidePrivacyOverlay()
             lastBlurRadius = -1f
         }

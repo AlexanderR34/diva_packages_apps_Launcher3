@@ -354,6 +354,13 @@
     <string name="app_lock_bg_blur_title">Nivel de difuminación del fondo</string>
     <string name="app_lock_bg_blur_summary">Ajusta la intensidad del desenfoque en la imagen personalizada</string>
 
+    <string name="privacy_custom_bg_title">Fondo de pantalla de privacidad</string>
+    <string name="privacy_custom_bg_default_summary">Difuminador de captura predeterminado</string>
+    <string name="privacy_custom_bg_custom_summary">Imagen de fondo personalizada activa</string>
+    <string name="privacy_select_bg_button">Elegir imagen</string>
+    <string name="privacy_bg_saved">Fondo de privacidad guardado</string>
+    <string name="privacy_bg_reset">Difuminador predeterminado restaurado</string>
+
     <string name="recent_task_option_popup">Abrir en vista emergente</string>
     <string name="recents_popup_mode_title">Modo de vista emergente</string>
     <string name="recents_popup_mode_summary">Elige cómo abrir las apps en vista emergente desde recientes</string>

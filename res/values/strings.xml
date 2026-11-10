@@ -786,6 +786,13 @@
     <string name="app_lock_bg_blur_title">Background blur intensity</string>
     <string name="app_lock_bg_blur_summary">Adjust the blur intensity for the custom background image</string>
 
+    <string name="privacy_custom_bg_title">Privacy screen background</string>
+    <string name="privacy_custom_bg_default_summary">Default snapshot blur</string>
+    <string name="privacy_custom_bg_custom_summary">Custom wallpaper image active</string>
+    <string name="privacy_select_bg_button">Choose image</string>
+    <string name="privacy_bg_saved">Privacy screen background saved</string>
+    <string name="privacy_bg_reset">Default blur restored</string>
+
     <string name="recent_task_option_popup">Open in pop-up view</string>
     <string name="recents_popup_mode_title">Pop-up view mode</string>
     <string name="recents_popup_mode_summary">Choose how apps open in pop-up view from recents</string>

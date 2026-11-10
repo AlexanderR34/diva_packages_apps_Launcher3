@@ -1131,10 +1131,18 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         }
     }
 
+    private static boolean isImagePickerIntent(Intent intent) {
+        if (intent == null) return false;
+        String action = intent.getAction();
+        return android.provider.MediaStore.ACTION_PICK_IMAGES.equals(action)
+                || Intent.ACTION_GET_CONTENT.equals(action)
+                || Intent.ACTION_PICK.equals(action);
+    }
+
     @Override
     public void startIntentSenderForResult(IntentSender intent, int requestCode,
             Intent fillInIntent, int flagsMask, int flagsValues, int extraFlags, Bundle options) {
-        if (requestCode == REQUEST_PICK_CUSTOM_ICON) {
+        if (requestCode == REQUEST_PICK_CUSTOM_ICON || isImagePickerIntent(fillInIntent)) {
             super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask,
                     flagsValues, extraFlags, options);
             return;
@@ -1157,7 +1165,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
-        if (requestCode == REQUEST_PICK_CUSTOM_ICON) {
+        if (requestCode == REQUEST_PICK_CUSTOM_ICON || isImagePickerIntent(intent)) {
             super.startActivityForResult(intent, requestCode, options);
             return;
         }
