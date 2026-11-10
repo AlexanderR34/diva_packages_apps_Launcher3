@@ -132,20 +132,34 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        // Update the width to match the grid padding
         DeviceProfile dp = mLauncher.getDeviceProfile();
-        int myRequestedWidth = getSize(widthMeasureSpec);
-        int rowWidth = myRequestedWidth - mAppsView.getActiveRecyclerView().getPaddingLeft()
-                - mAppsView.getActiveRecyclerView().getPaddingRight();
+        int parentWidth = getSize(widthMeasureSpec);
+        View parent = (View) getParent();
+        if (parent != null && parent.getWidth() > 0) {
+            parentWidth = parent.getWidth();
+        }
 
-        int cellWidth = DeviceProfile.calculateCellWidth(rowWidth,
-                dp.getWorkspaceProfile().getCellLayoutBorderSpacePx().x,
-                dp.getHotseatProfile().getNumShownIcons());
-        int iconVisibleSize =
-                Math.round(ICON_VISIBLE_AREA_FACTOR * dp.getWorkspaceProfile().getIconSizePx());
-        int iconPadding = cellWidth - iconVisibleSize;
+        // Align exactly with the icons grid in All Apps
+        int sideMargin = dp.getAllAppsProfile().getLeftRightMargin()
+                + dp.getAllAppsIconStartMargin(getContext());
 
-        int myWidth = rowWidth - iconPadding + getPaddingLeft() + getPaddingRight();
+        int myWidth;
+        if (sideMargin > 0 && (sideMargin * 2) < parentWidth) {
+            myWidth = parentWidth - (sideMargin * 2);
+        } else {
+            int rvPadding = 0;
+            if (mAppsView != null && mAppsView.getActiveRecyclerView() != null) {
+                rvPadding = mAppsView.getActiveRecyclerView().getPaddingLeft()
+                        + mAppsView.getActiveRecyclerView().getPaddingRight();
+            }
+            if (rvPadding > 0 && rvPadding < parentWidth) {
+                myWidth = parentWidth - rvPadding;
+            } else {
+                float density = getResources().getDisplayMetrics().density;
+                myWidth = parentWidth - Math.round(32f * density);
+            }
+        }
+
         super.onMeasure(makeMeasureSpec(myWidth, EXACTLY), heightMeasureSpec);
     }
 
