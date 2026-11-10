@@ -167,10 +167,16 @@ public class LauncherRecentsView extends RecentsView<QuickstepLauncher, Launcher
     @Override
     public void onStateTransitionComplete(LauncherState finalState) {
         mUtils.onStateTransitionComplete(finalState);
-        if (finalState == LauncherState.OVERVIEW && isRunningTaskBlurred()) {
-            setEnableDrawingLiveTile(false);
-            mBlurUtils.setDrawLiveTileBelowRecents(false);
-            switchToScreenshot(() -> finishRecentsAnimation(/* toHome= */ true, /* shouldPip= */ false, null));
+        if (finalState == LauncherState.OVERVIEW) {
+            if (isRunningTaskBlurred()) {
+                setEnableDrawingLiveTile(false);
+                setRunningTaskViewShowScreenshot(true);
+                mBlurUtils.setDrawLiveTileBelowRecents(false);
+                switchToScreenshot(() -> finishRecentsAnimation(/* toHome= */ true, /* shouldPip= */ false, null));
+            } else if (getEnableDrawingLiveTile()) {
+                setRunningTaskViewShowScreenshot(false);
+                redrawLiveTile();
+            }
         }
         DesktopVisibilityController.INSTANCE.get(mContainer).onLauncherStateChanged(
                 mContainer.getDisplayId(), finalState);
