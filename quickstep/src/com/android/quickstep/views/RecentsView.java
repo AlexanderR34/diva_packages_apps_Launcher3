@@ -2843,9 +2843,7 @@ public abstract class RecentsView<
         }
 
         setEnableFreeScroll(true);
-        boolean isRunningTaskBlurred = isRunningTaskBlurred();
-        boolean enableLiveTile = (mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS)
-                && !isRunningTaskBlurred;
+        boolean enableLiveTile = (mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS);
         setEnableDrawingLiveTile(enableLiveTile);
         Log.d(TAG, "onGestureAnimationEnd - mEnableDrawingLiveTile: " + mEnableDrawingLiveTile);
         if (mEnableDrawingLiveTile) {
@@ -2853,7 +2851,7 @@ public abstract class RecentsView<
             redrawLiveTile();
         } else {
             mBlurUtils.setDrawLiveTileBelowRecents(false);
-            switchToScreenshot(() -> finishRecentsAnimation(/* toHome= */ true, /* shouldPip= */ false, null));
+            switchToScreenshot(null);
         }
         setRunningTaskHidden(false);
         startIconFadeInOnGestureComplete();

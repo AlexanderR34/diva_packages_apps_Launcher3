@@ -1680,7 +1680,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     private void applyPageTransitionEffect(CellLayout page, float progress) {
         int effect = Utilities.getWorkspacePageTransition(getContext());
-        if (effect == 0) {
+        if (effect == 0 || Math.abs(progress) < 0.001f) {
             if (page.getTranslationX() != 0) page.setTranslationX(0);
             if (page.getTranslationY() != 0) page.setTranslationY(0);
             if (page.getScaleX() != 1f) page.setScaleX(1f);
@@ -1689,6 +1689,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             if (page.getRotationX() != 0) page.setRotationX(0);
             if (page.getRotationY() != 0) page.setRotationY(0);
             if (page.getAlpha() != 1f) page.setAlpha(1f);
+            int width = page.getMeasuredWidth();
+            int height = page.getMeasuredHeight();
+            if (width > 0 && height > 0) {
+                page.setPivotX(width * 0.5f);
+                page.setPivotY(height * 0.5f);
+            }
             return;
         }
 

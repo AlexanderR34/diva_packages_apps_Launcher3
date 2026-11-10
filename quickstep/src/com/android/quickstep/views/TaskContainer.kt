@@ -229,15 +229,21 @@ class TaskContainer(
             }
             if (!isAppLocked && Utilities.isPackageBlurredInRecents(taskView.context, pkg)
                     && thumbnailUiState is TaskThumbnailUiState.LiveTile) {
-                if (state is TaskData.Data && state.thumbnailData?.thumbnail != null) {
+                var thumb = (state as? TaskData.Data)?.thumbnailData
+                if (thumb?.thumbnail == null) {
+                    val snapshots = taskView.recentsView?.mUtils?.screenshotTasks(taskView)
+                    thumb = snapshots?.get(task.key?.id)
+                }
+                if (thumb?.thumbnail != null) {
                     thumbnailUiState = SnapshotSplash(
                         Snapshot(
-                            state.thumbnailData.thumbnail!!,
-                            state.thumbnailData.rotation,
-                            state.backgroundColor,
+                            thumb.thumbnail!!,
+                            thumb.rotation,
+                            (state as? TaskData.Data)?.backgroundColor ?: 0,
                         ),
-                        state.icon,
+                        (state as? TaskData.Data)?.icon,
                     )
+                    thumbnailData = thumb
                 } else {
                     val resolvedBg = if (bgColor != 0 && bgColor != android.graphics.Color.TRANSPARENT) {
                         bgColor

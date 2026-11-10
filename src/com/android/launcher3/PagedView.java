@@ -1679,7 +1679,11 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     }
 
     protected int getDestinationPage(int primaryScroll) {
-        return getPageNearestToCenterOfScreen(primaryScroll);
+        int page = getPageNearestToCenterOfScreen(primaryScroll);
+        if (page < 0) {
+            return Math.max(0, Math.min(mCurrentPage, getPageCount() - 1));
+        }
+        return page;
     }
 
     public int getPageNearestToCenterOfScreen() {
@@ -1689,7 +1693,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     private int getPageNearestToCenterOfScreen(int primaryScroll) {
         int screenCenter = getScreenCenter(primaryScroll);
         int minDistanceFromScreenCenter = Integer.MAX_VALUE;
-        int minDistanceFromScreenCenterIndex = -1;
+        int minDistanceFromScreenCenterIndex = getChildCount() > 0 ? Math.max(0, Math.min(mCurrentPage, getChildCount() - 1)) : 0;
         final int childCount = getChildCount();
         for (int i = 0; i < childCount; ++i) {
             int distanceFromScreenCenter = Math.abs(
@@ -1699,7 +1703,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
                 minDistanceFromScreenCenterIndex = i;
             }
         }
-        return minDistanceFromScreenCenterIndex;
+        return Math.max(0, minDistanceFromScreenCenterIndex);
     }
 
     private int getDisplacementFromScreenCenter(int childIndex, int screenCenter) {
