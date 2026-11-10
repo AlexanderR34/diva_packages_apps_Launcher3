@@ -92,11 +92,11 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
     private final DeviceProfile mDeviceProfile;
     private final Paint mIconRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path mRingPath = new Path();
-    private final int mNormalizedIconSize;
+    private int mNormalizedIconSize;
     private Path mShapePath;
     private final Matrix mTmpMatrix = new Matrix();
 
-    private final BlurMaskFilter mShadowFilter;
+    private BlurMaskFilter mShadowFilter;
 
     private boolean mIsPinned = false;
     private final AnimColorHolder mPlateColor = new AnimColorHolder();
@@ -139,11 +139,26 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
     public PredictedAppIcon(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
         mDeviceProfile = ActivityContext.lookupContext(context).getDeviceProfile();
-        mNormalizedIconSize = Math.round(getIconSize() * ICON_VISIBLE_AREA_FACTOR);
-        int shadowSize = context.getResources().getDimensionPixelSize(
+        updateIconDimensions();
+    }
+
+    private void updateIconDimensions() {
+        int iconSize = getIconSize();
+        mNormalizedIconSize = Math.round(iconSize * ICON_VISIBLE_AREA_FACTOR);
+        mSlotIconBound.set(0, 0, iconSize, iconSize);
+        float iconScale = iconSize / (float) Math.max(1, mDeviceProfile.getWorkspaceProfile().getIconSizePx());
+        int baseShadow = getContext().getResources().getDimensionPixelSize(
                 R.dimen.blur_size_thin_outline);
+        int shadowSize = Math.max(1, Math.round(baseShadow * Math.min(1f, iconScale)));
         mShadowFilter = new BlurMaskFilter(shadowSize, BlurMaskFilter.Blur.OUTER);
         updateShapePath();
+        updateRingPath();
+    }
+
+    @Override
+    public void setIconSize(int iconSize) {
+        super.setIconSize(iconSize);
+        updateIconDimensions();
     }
 
     @Override
@@ -157,8 +172,10 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
                 // Clip to to outside of the ring during the slot machine animation.
                 canvas.clipPath(mRingPath);
             }
+            float pivotX = getIconCenterX();
+            float pivotY = getIconCenterY();
             canvas.scale(1 - 2f * ringInsetRatio, 1 - 2f * ringInsetRatio,
-                    getWidth() * .5f, getHeight() * .5f);
+                    pivotX, pivotY);
             if (isSlotMachineAnimRunning) {
                 canvas.translate(0, mSlotMachineIconTranslationY);
                 mSlotMachineIcon.setBounds(mSlotIconBound);
@@ -314,21 +331,33 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
         return mIsPinned;
     }
 
-    private int getOutlineOffsetX() {
-        int measuredWidth = getMeasuredWidth();
-        if (mDisplay != DISPLAY_TASKBAR) {
-            Log.d("b/387844520", "getOutlineOffsetX: measured width = " + measuredWidth
-                    + ", mNormalizedIconSize = " + mNormalizedIconSize
-                    + ", last updated width = " + mWidth);
-        }
-        return (mWidth - mNormalizedIconSize) / 2;
+    private float getIconCenterX() {
+        int w = getWidth() > 0 ? getWidth() : (mWidth > 0 ? mWidth : getMeasuredWidth());
+        return w / 2f;
     }
 
-    private int getOutlineOffsetY() {
-        if (mDisplay != DISPLAY_TASKBAR) {
-            return getPaddingTop() + mDeviceProfile.getFolderProfile().getFolderIconOffsetYPx();
+    private float getIconCenterY() {
+        if (mDisplay == DISPLAY_TASKBAR) {
+            int h = getHeight() > 0 ? getHeight() : getMeasuredHeight();
+            return h / 2f;
         }
-        return (getMeasuredHeight() - mNormalizedIconSize) / 2;
+        return getPaddingTop() + getIconSize() / 2f;
+    }
+
+    public int getOutlineOffsetX() {
+        return Math.round(getIconCenterX() - mNormalizedIconSize / 2f);
+    }
+
+    public int getOutlineOffsetY() {
+        return Math.round(getIconCenterY() - mNormalizedIconSize / 2f);
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        if (changed) {
+            updateRingPath();
+        }
     }
 
     @Override
@@ -423,16 +452,18 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
         mIconRingPaint.setColor(RING_SHADOW_COLOR);
         mIconRingPaint.setMaskFilter(mShadowFilter);
         int count = canvas.save();
+        float pivotX = getIconCenterX();
+        float pivotY = getIconCenterY();
         if (Flags.enableLauncherIconShapes()) {
             // Scale canvas properly to for ring to be inner stroke and not exceed bounds.
             // Since STROKE draws half on either side of Path, scale canvas down by 1x stroke ratio.
             canvas.scale(
                     mRingScale * (1f - ringInsetRatio),
                     mRingScale * (1f - ringInsetRatio),
-                    getWidth() / 2f,
-                    getHeight() / 2f);
+                    pivotX,
+                    pivotY);
         } else if (Float.compare(1, mRingScale) != 0) {
-            canvas.scale(mRingScale, mRingScale, getWidth() / 2f, getHeight() / 2f);
+            canvas.scale(mRingScale, mRingScale, pivotX, pivotY);
         }
         // Draw ring shadow around canvas.
         canvas.drawPath(mRingPath, mIconRingPaint);
@@ -441,7 +472,10 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
             ringColor = Themes.getColorAccent(getContext());
         }
         mIconRingPaint.setColor(ringColor);
-        mIconRingPaint.setStrokeWidth(Math.max(6f, Utilities.dpToPx(3.5f, getContext())));
+        float baseStroke = Utilities.dpToPx(3.5f, getContext());
+        float iconScale = getIconSize() / (float) Math.max(1, mDeviceProfile.getWorkspaceProfile().getIconSizePx());
+        float strokeWidth = Math.max(3f, baseStroke * Math.min(1f, iconScale));
+        mIconRingPaint.setStrokeWidth(strokeWidth);
         mIconRingPaint.setStyle(Paint.Style.STROKE);
         mIconRingPaint.setMaskFilter(null);
         // Draw ring around canvas.
@@ -460,6 +494,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
     protected void setItemInfo(ItemInfoWithIcon itemInfo) {
         super.setItemInfo(itemInfo);
         setIconDisabled(itemInfo.isDisabled());
+        updateIconDimensions();
     }
 
     @Override
