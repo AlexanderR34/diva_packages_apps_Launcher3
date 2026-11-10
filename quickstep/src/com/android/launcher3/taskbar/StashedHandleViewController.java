@@ -129,6 +129,8 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
         mActivityRef = new WeakReference<>(activity);
         mPrefs = LauncherPrefs.get(activity);
         mStashedHandleView = stashedHandleView;
+        mStashedHandleView.setClickable(false);
+        mStashedHandleView.setFocusable(false);
         mTaskbarStashedHandleAlpha = new MultiValueAlpha(mStashedHandleView, NUM_ALPHA_CHANNELS);
         mTaskbarStashedHandleAlpha.setUpdateVisibility(true);
         mStashedHandleView.updateHandleColor(
@@ -166,13 +168,18 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
         DeviceProfile deviceProfile = activity.getDeviceProfile();
         Resources resources = activity.getResources();
         boolean isPhone = deviceProfile.getDeviceProperties().isPhone() || activity.isPhoneMode();
+        boolean isPhoneGestureNav = activity.isPhoneGestureNavMode()
+                || (deviceProfile.getDeviceProperties().isPhone() && !activity.isThreeButtonNav());
         int taskbarProfileHeight = deviceProfile.getTaskbarProfile().getHeight();
-        if (isPhone || activity.isPhoneGestureNavMode() || activity.isTinyTaskbar()
+        int fallbackSize = (int) (24 * resources.getDisplayMetrics().density);
+        int stashedSize = resources.getDimensionPixelSize(R.dimen.taskbar_stashed_size);
+        int effectiveStashedSize = stashedSize > 0 ? stashedSize : fallbackSize;
+        if (isPhone || isPhoneGestureNav || activity.isTinyTaskbar()
                 || activity.isBubbleBarOnPhone()) {
             mTaskbarSize = (isPhone && taskbarProfileHeight > 0)
                     ? taskbarProfileHeight
                     : (activity.isPhoneMode()
-                            ? resources.getDimensionPixelSize(R.dimen.taskbar_stashed_size)
+                            ? effectiveStashedSize
                             : resources.getDimensionPixelSize(R.dimen.taskbar_phone_size));
             mBaseStashedHandleWidth =
                     resources.getDimensionPixelSize(R.dimen.taskbar_stashed_small_screen);
@@ -185,13 +192,13 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
         }
         updateCustomHandleDimensions(activity);
         int taskbarBottomMargin = deviceProfile.getTaskbarProfile().getBottomMargin();
-        int minHeight = activity.isPhoneGestureNavMode()
-                ? resources.getDimensionPixelSize(R.dimen.taskbar_stashed_size)
+        int minHeight = isPhoneGestureNav
+                ? effectiveStashedSize
                 : resources.getDimensionPixelSize(R.dimen.taskbar_phone_size);
         mStashedHandleView.getLayoutParams().height = Math.max(minHeight, mTaskbarSize + taskbarBottomMargin);
 
         mTaskbarStashedHandleAlpha.get(ALPHA_INDEX_STASHED).setValue(
-                activity.isPhoneGestureNavMode() ? 1 : 0);
+                isPhoneGestureNav ? 1 : 0);
         mTaskbarStashedHandleHintScale.updateValue(1f);
 
         final int stashedTaskbarHeight = mControllers.taskbarStashController.getStashedHeight();
@@ -204,7 +211,7 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
                 }
                 updateCustomHandleDimensions(activity);
                 final int effectiveStashedHeight = stashedTaskbarHeight > 0
-                        ? stashedTaskbarHeight : view.getHeight();
+                        ? stashedTaskbarHeight : (view.getHeight() > 0 ? view.getHeight() : effectiveStashedSize);
                 final int stashedCenterX = view.getWidth() / 2;
                 final int stashedCenterY = Math.max(mStashedHandleHeight / 2,
                         view.getHeight() - effectiveStashedHeight / 2);
@@ -251,7 +258,7 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
 
         mStashedHandleView.addOnLayoutChangeListener((view, i, i1, i2, i3, i4, i5, i6, i7) -> {
             final int effectiveStashedHeight = stashedTaskbarHeight > 0
-                    ? stashedTaskbarHeight : view.getHeight();
+                    ? stashedTaskbarHeight : (view.getHeight() > 0 ? view.getHeight() : effectiveStashedSize);
             final int stashedCenterX = view.getWidth() / 2;
             final int stashedCenterY = Math.max(mStashedHandleHeight / 2,
                     view.getHeight() - effectiveStashedHeight / 2);
@@ -262,7 +269,7 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
         if (activity.isPrimaryDisplay()) {
             initRegionSampler();
         }
-        if (activity.isPhoneGestureNavMode()) {
+        if (isPhoneGestureNav) {
             onIsStashedChanged(true);
         }
         if (!activity.isPrimaryDisplay()) {

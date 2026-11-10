@@ -881,8 +881,11 @@ public class TaskbarLauncherStateController {
         animatorSet.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
-                float stashHandleAlpha =
-                        showTaskbar && mControllers.taskbarStashController.isStashed() ? 1 : 0;
+                boolean isPhoneGestureNav = mControllers.taskbarActivityContext.isPhoneGestureNavMode()
+                        || (mControllers.taskbarActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
+                                && !mControllers.taskbarActivityContext.isThreeButtonNav());
+                float stashHandleAlpha = (isPhoneGestureNav
+                        || (showTaskbar && mControllers.taskbarStashController.isStashed())) ? 1 : 0;
 
                 mControllers.stashedHandleViewController.getStashedHandleAlpha().get(
                         StashedHandleViewController.ALPHA_INDEX_STASHED).animateToValue(

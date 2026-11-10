@@ -608,9 +608,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             }
         }
 
-        for (int i = 0; i < getChildCount(); i++) {
-            resetPageTransitionEffect((CellLayout) getChildAt(i));
-        }
         if (mAccessibilityDragListener != null) {
             mAccessibilityDragListener.onDragStart(dragObject, options);
         }
@@ -658,9 +655,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             }
         });
 
-        for (int i = 0; i < getChildCount(); i++) {
-            resetPageTransitionEffect((CellLayout) getChildAt(i));
-        }
         if (mAccessibilityDragListener != null) {
             mAccessibilityDragListener.onDragEnd();
         }
@@ -1673,13 +1667,18 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     }
 
     private void updatePageScrollValues() {
+        int effect = Utilities.getWorkspacePageTransition(getContext());
+        if (effect == 0 || workspaceInModalState() || mIsSwitchingState
+                || (mDragController != null && mDragController.isDragging())) {
+            return;
+        }
         int screenCenter = getScrollX() + getMeasuredWidth() / 2;
         for (int i = 0; i < getChildCount(); i++) {
             CellLayout child = (CellLayout) getChildAt(i);
             if (child != null) {
                 float scrollProgress = getScrollProgress(screenCenter, child, i);
                 child.setScrollProgress(scrollProgress);
-                applyPageTransitionEffect(child, scrollProgress);
+                applyPageTransitionEffect(child, scrollProgress, effect);
             }
         }
     }
@@ -1688,12 +1687,16 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (page == null) return;
         if (page.getTranslationX() != 0) page.setTranslationX(0);
         if (page.getTranslationY() != 0) page.setTranslationY(0);
-        if (page.getScaleX() != 1f) page.setScaleX(1f);
-        if (page.getScaleY() != 1f) page.setScaleY(1f);
         if (page.getRotation() != 0) page.setRotation(0);
         if (page.getRotationX() != 0) page.setRotationX(0);
         if (page.getRotationY() != 0) page.setRotationY(0);
-        if (page.getAlpha() != 1f) page.setAlpha(1f);
+        // Only reset scale and alpha if NOT in modal state or dragging
+        if (!workspaceInModalState() && !mIsSwitchingState
+                && (mDragController == null || !mDragController.isDragging())) {
+            if (page.getScaleX() != 1f) page.setScaleX(1f);
+            if (page.getScaleY() != 1f) page.setScaleY(1f);
+            if (page.getAlpha() != 1f) page.setAlpha(1f);
+        }
         int width = page.getMeasuredWidth();
         int height = page.getMeasuredHeight();
         if (width > 0 && height > 0) {
@@ -1702,13 +1705,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
     }
 
-    private void applyPageTransitionEffect(CellLayout page, float progress) {
-        boolean isDragging = (mDragController != null && mDragController.isDragging())
-                || mLauncher.getStateManager().getState().hasFlag(FLAG_WORKSPACE_ICONS_BEING_DRAGGED)
-                || workspaceInModalState()
-                || mIsSwitchingState;
-        int effect = Utilities.getWorkspacePageTransition(getContext());
-        if (effect == 0 || Math.abs(progress) < 0.001f || isDragging) {
+    private void applyPageTransitionEffect(CellLayout page, float progress, int effect) {
+        if (Math.abs(progress) < 0.001f) {
             resetPageTransitionEffect(page);
             return;
         }
@@ -3189,35 +3187,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (shouldUseHotseatAsDropLayout(d)) {
             layout = mLauncher.getHotseat();
         } else {
-            int screenWidth = getMeasuredWidth();
-            int edgeMargin = ResourceUtils.pxFromDp(40, mLauncher.getResources().getDisplayMetrics());
-            int nextPage = getNextPage();
-
-            // When dragging near left or right screen border, target adjacent page to trigger spring-loaded scroll
-            if (!mIsRtl) {
-                if (d.x > screenWidth - edgeMargin && nextPage < getPageCount() - 1) {
-                    layout = (CellLayout) getPageAt(nextPage + 1);
-                } else if (d.x < edgeMargin && nextPage > 0) {
-                    layout = (CellLayout) getPageAt(nextPage - 1);
-                }
-            } else {
-                if (d.x < edgeMargin && nextPage < getPageCount() - 1) {
-                    layout = (CellLayout) getPageAt(nextPage + 1);
-                } else if (d.x > screenWidth - edgeMargin && nextPage > 0) {
-                    layout = (CellLayout) getPageAt(nextPage - 1);
-                }
+            // Check visible pages first
+            IntSet visiblePageIndices = getVisiblePageIndices();
+            for (int visiblePageIndex : visiblePageIndices) {
+                layout = verifyInsidePage(visiblePageIndex, d.x, d.y);
+                if (layout != null) break;
             }
 
-            // Check visible pages if not hovering near border
-            if (layout == null) {
-                IntSet visiblePageIndices = getVisiblePageIndices();
-                for (int visiblePageIndex : visiblePageIndices) {
-                    layout = verifyInsidePage(visiblePageIndex, d.x, d.y);
-                    if (layout != null) break;
-                }
-            }
-
-            // Fallback to neighbour pages check
+            // Only check neighbour pages if not over any currently visible page
             if (layout == null) {
                 layout = checkDragObjectIsOverNeighbourPages(d, centerX);
             }

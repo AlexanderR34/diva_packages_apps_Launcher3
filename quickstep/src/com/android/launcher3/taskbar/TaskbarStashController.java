@@ -332,17 +332,21 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
 
         mTaskbarBackgroundDuration = activity.getResources().getInteger(
                 R.integer.taskbar_background_duration);
+        int fallbackSize = (int) (24 * activity.getResources().getDisplayMetrics().density);
+        int stashedSize = activity.getResources().getDimensionPixelSize(
+                R.dimen.taskbar_stashed_size);
+        int effectiveStashedSize = stashedSize > 0 ? stashedSize : fallbackSize;
         if (mActivity.isPhoneMode() && !mActivity.isTransientTaskbar()) {
             mUnstashedHeight = mActivity.getResources().getDimensionPixelSize(
                     R.dimen.taskbar_phone_size);
-            mStashedHeight = mActivity.getResources().getDimensionPixelSize(
-                    R.dimen.taskbar_stashed_size);
+            mStashedHeight = effectiveStashedSize;
         } else {
             mUnstashedHeight = mActivity.getDeviceProfile().getTaskbarProfile().getHeight();
-            mStashedHeight = mActivity
+            int profileStashedHeight = mActivity
                     .getDeviceProfile()
                     .getTaskbarProfile()
                     .getStashedTaskbarHeight();
+            mStashedHeight = profileStashedHeight > 0 ? profileStashedHeight : effectiveStashedSize;
         }
 
         updateIsTaskbarStashed(mIsStashed);
@@ -603,8 +607,11 @@ public class TaskbarStashController implements TaskbarControllers.LoggableTaskba
      * @see android.view.WindowInsets.Type#systemBars()
      */
     public int getContentHeightToReportToApps() {
+        boolean isPhoneGestureNav = mActivity.isPhoneGestureNavMode()
+                || (mActivity.getDeviceProfile().getDeviceProperties().isPhone()
+                        && !mActivity.isThreeButtonNav());
         boolean isTransient = mActivity.isTransientTaskbar();
-        if (mActivity.isUserSetupComplete() && (mActivity.isPhoneGestureNavMode() || isTransient)) {
+        if (mActivity.isUserSetupComplete() && (isPhoneGestureNav || isTransient)) {
             return getStashedHeight();
         }
 
