@@ -17,6 +17,7 @@
 package com.android.launcher3.util;
 
 import android.content.ComponentName;
+import android.content.Context;
 import android.os.UserHandle;
 
 import androidx.annotation.NonNull;
@@ -24,6 +25,7 @@ import androidx.annotation.NonNull;
 import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.shortcuts.ShortcutKey;
 
 import java.util.Collection;
@@ -43,6 +45,21 @@ public abstract class ItemInfoMatcher {
 
     public static Predicate<ItemInfo> ofUser(UserHandle user) {
         return info -> info != null && info.user.equals(user);
+    }
+
+    /**
+     * Returns a matcher for the specified user and any associated cloned (dual) app profiles.
+     */
+    public static Predicate<ItemInfo> ofUserOrClone(Context context, UserHandle user) {
+        return info -> {
+            if (info == null) return false;
+            if (info.user.equals(user)) return true;
+            if (context != null) {
+                UserIconInfo userInfo = UserCache.INSTANCE.get(context).getUserInfo(info.user);
+                return userInfo != null && userInfo.isCloned();
+            }
+            return false;
+        };
     }
 
     public static Predicate<ItemInfo> ofComponents(
