@@ -293,7 +293,16 @@ public class AllAppsList {
         }
 
         // Add any new activities to the list
-        activityMap.values().forEach(lai -> add(new AppInfo(context, lai, user), lai));
+        activityMap.values().forEach(lai -> {
+            com.android.launcher3.util.UserIconInfo uii = userCache.getUserInfo(user);
+            if (uii != null && uii.isCloned()) {
+                android.content.pm.ApplicationInfo ai = lai.getApplicationInfo();
+                if (ai != null && (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0) {
+                    return;
+                }
+            }
+            add(new AppInfo(context, lai, user), lai);
+        });
         return matches;
     }
 
