@@ -380,15 +380,9 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
         if (cn != null) {
             android.graphics.Bitmap customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, cn);
             if (customBmp != null) {
-                BitmapInfo customInfo = BitmapInfo.of(customBmp, 0, iconShape != null ? iconShape : IconShape.EMPTY)
-                        .withFlags(BitmapInfo.FLAG_FULL_BLEED);
-                FastBitmapDrawable customDrawable = new FastBitmapDrawable(
-                        customInfo,
-                        iconShape != null ? iconShape : IconShape.EMPTY,
-                        com.android.launcher3.icons.FastBitmapDrawableDelegate.SimpleDelegateFactory.INSTANCE,
-                        creationFlags,
-                        1f,
-                        null);
+                // Preserve pure alpha transparency for liquid glass / translucent icons:
+                // Do not force FLAG_FULL_BLEED or iconShape so no background box or shadow layer is drawn behind.
+                FastBitmapDrawable customDrawable = new FastBitmapDrawable(customBmp);
                 customDrawable.setDisabled(isDisabled());
                 return customDrawable;
             }

@@ -605,7 +605,7 @@ constructor(
                 info.targetPackage?.let { Utilities.getCustomAppIcon(context, it) }
             }
         if (customBmp != null) {
-            info.bitmap = BitmapInfo.fromBitmap(customBmp).withFlags(BitmapInfo.FLAG_FULL_BLEED)
+            info.bitmap = BitmapInfo.fromBitmap(customBmp)
         } else {
             info.bitmap = entry.bitmap
         }
