@@ -1460,6 +1460,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
         final boolean isPhone = deviceProfile.getDeviceProperties().isPhone()
                 || mActivityContext.isPhoneMode();
+        final boolean isPhone3Button = isPhone && mActivityContext.isThreeButtonNav();
         int spaceNeeded;
         if (isPhone) {
             int totalChildWidth = 0;
@@ -1496,18 +1497,19 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         int navSpaceNeeded = deviceProfile.getHotseatProfile().getBarEndOffset();
         int centerAlignIconEnd = (right + left + spaceNeeded) / 2;
         int iconEnd;
-        if (isPhone) {
+        if (isPhone3Button) {
             int phoneSideMargin = Math.max(mItemMarginLeftRight * 2,
                     (int) (16 * getResources().getDisplayMetrics().density));
             boolean isInverted = com.android.launcher3.Utilities.isTaskbarInverted(getContext());
-            if (isInverted) {
-                // Inverted: Nav buttons on left, apps on right
+            if (!isInverted) {
+                // Default: Nav buttons on left, apps on right
                 iconEnd = right - phoneSideMargin;
             } else {
-                // Default: Apps on left, nav buttons on right
+                // Inverted: Apps on left, nav buttons on right
                 iconEnd = left + phoneSideMargin + spaceNeeded;
             }
         } else {
+            // Gesture navigation mode on phones and tablets: perfectly centered
             iconEnd = centerAlignIconEnd;
         }
         if (mShouldTryStartAlign && !isPhone) {
@@ -1658,7 +1660,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         }
 
         if (hasVisibleChildren && minLeft < maxRight) {
-            if (isPhone) {
+            if (isPhone3Button) {
                 int pillSidePadding = Math.max(mItemMarginLeftRight * 2,
                         (int) (16 * getResources().getDisplayMetrics().density));
                 mIconLayoutBounds.left = minLeft - pillSidePadding;
