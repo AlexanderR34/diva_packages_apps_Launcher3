@@ -1681,9 +1681,9 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     protected int getDestinationPage(int primaryScroll) {
         int page = getPageNearestToCenterOfScreen(primaryScroll);
         if (page < 0) {
-            return Math.max(0, Math.min(mCurrentPage, getPageCount() - 1));
+            page = Math.max(0, Math.min(mCurrentPage, getPageCount() - 1));
         }
-        return page;
+        return Utilities.boundToRange(page, 0, Math.max(0, getPageCount() - 1));
     }
 
     public int getPageNearestToCenterOfScreen() {
@@ -1779,17 +1779,17 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     }
 
     public boolean snapToPage(int whichPage) {
-        if (whichPage < 0) whichPage = 0;
+        whichPage = Utilities.boundToRange(whichPage, 0, Math.max(0, getPageCount() - 1));
         return snapToPage(whichPage, getSnapAnimationDuration());
     }
 
     public boolean snapToPageImmediately(int whichPage) {
-        if (whichPage < 0) whichPage = 0;
+        whichPage = Utilities.boundToRange(whichPage, 0, Math.max(0, getPageCount() - 1));
         return snapToPage(whichPage, getSnapAnimationDuration(), true);
     }
 
     public boolean snapToPage(int whichPage, int duration) {
-        if (whichPage < 0) whichPage = 0;
+        whichPage = Utilities.boundToRange(whichPage, 0, Math.max(0, getPageCount() - 1));
         return snapToPage(whichPage, duration, false);
     }
 
