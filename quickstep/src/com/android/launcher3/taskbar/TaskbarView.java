@@ -1563,7 +1563,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         sTmpRect.set(mIconLayoutBounds);
 
         // Layout the children
-        int phoneNavOffset = mActivityContext.isPhoneButtonNavMode()
+        int phoneNavOffset = (mActivityContext.isThreeButtonNav()
+                && (mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
+                        || mActivityContext.isPhoneMode()))
                 ? getResources().getDimensionPixelSize(R.dimen.taskbar_phone_size)
                 : 0;
         mIconLayoutBounds.right = iconEnd;

@@ -234,10 +234,10 @@ class TaskbarBackgroundRenderer(private val context: TaskbarActivityContext) {
                 0
             }
 
-        val isPhone = context.deviceProfile.deviceProperties.isPhone || context.isPhoneMode
-        // Aligns the bottom with the bottom of the stashed handle, or centers on icons for phone
+        val isPhone3Button = (context.deviceProfile.deviceProperties.isPhone || context.isPhoneMode) && context.isThreeButtonNav
+        // Aligns the bottom with the bottom of the stashed handle, or centers on icons for phone 3-button nav
         val bottom =
-            if (isPhone && !transientBackgroundBounds.isEmpty) {
+            if (isPhone3Button && !transientBackgroundBounds.isEmpty) {
                 val taskbarViewHeight =
                     if (context.isPhoneMode) {
                         res.getDimensionPixelSize(R.dimen.taskbar_phone_size)
