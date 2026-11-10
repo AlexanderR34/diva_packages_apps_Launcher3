@@ -36,6 +36,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.util.Property;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -174,6 +175,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     public FolderIcon(Context context, AttributeSet attrs) {
         super(context, attrs);
+        setClipToPadding(false);
+        setClipChildren(false);
 
         mLongPressHelper = new CheckLongPressHelper(this);
         mCustomEventsTouchHandler = new CustomEventsTouchHandler(this, (event) -> {
@@ -225,7 +228,10 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         FolderIcon icon = (FolderIcon) inflater.inflate(resId, group, false);
 
         icon.setClipToPadding(false);
+        icon.setClipChildren(false);
         icon.mFolderName = icon.findViewById(R.id.folder_icon_name);
+        icon.mFolderName.setCenterVertically(false);
+        icon.mFolderName.setPadding(0, 0, 0, 0);
         icon.mFolderName.applyLabel(folderInfo.title);
         icon.mFolderName.setCompoundDrawablePadding(0);
         int initialIconSize = (folderInfo != null && (folderInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
@@ -658,17 +664,51 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        boolean shouldCenterIcon = mActivity.getDeviceProfile().getWorkspaceProfile()
-                .getIconCenterVertically();
-        if (shouldCenterIcon) {
-            int iconSize = getIconSize();
-            Paint.FontMetrics fm = mFolderName.getPaint().getFontMetrics();
-            int cellHeightPx = iconSize + mFolderName.getCompoundDrawablePadding()
-                    + (int) Math.ceil(fm.bottom - fm.top);
-            setPadding(getPaddingLeft(), (MeasureSpec.getSize(heightMeasureSpec)
-                    - cellHeightPx) / 2, getPaddingRight(), getPaddingBottom());
+        DeviceProfile dp = mActivity.getDeviceProfile();
+        boolean isInHotseat = isInHotseat();
+        int iconSize = getIconSize();
+        int iconDrawablePadding = isInHotseat ? 0 : dp.getWorkspaceProfile().getIconDrawablePaddingPx();
+
+        float targetTextSize = dp.getWorkspaceProfile().getIconTextSizePx();
+        if (!isInHotseat && targetTextSize > 0 && Math.abs(mFolderName.getTextSize() - targetTextSize) > 0.5f) {
+            mFolderName.setTextSize(TypedValue.COMPLEX_UNIT_PX, targetTextSize);
         }
+
+        Paint.FontMetrics fm = mFolderName.getPaint().getFontMetrics();
+        int textHeight = (int) Math.ceil(fm.bottom - fm.top)
+                + mFolderName.getCompoundPaddingTop() + mFolderName.getCompoundPaddingBottom()
+                + (int) Math.ceil(2 * getContext().getResources().getDisplayMetrics().density);
+
+        int totalHeight = MeasureSpec.getSize(heightMeasureSpec);
+        boolean shouldCenterIcon = dp.getWorkspaceProfile().getIconCenterVertically();
+        if (shouldCenterIcon && totalHeight > 0) {
+            int cellHeightPx = iconSize + iconDrawablePadding + textHeight;
+            int padTop = Math.max(0, (totalHeight - cellHeightPx) / 2);
+            setPadding(getPaddingLeft(), padTop, getPaddingRight(), getPaddingBottom());
+        }
+
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mFolderName.getLayoutParams();
+        if (lp != null) {
+            int availableHeight = totalHeight - getPaddingTop() - getPaddingBottom();
+            if (availableHeight > 0 && iconSize + iconDrawablePadding + textHeight > availableHeight) {
+                int adjustedPadding = Math.max(0, availableHeight - iconSize - textHeight);
+                lp.topMargin = iconSize + adjustedPadding;
+            } else {
+                lp.topMargin = iconSize + iconDrawablePadding;
+            }
+        }
+
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+
+        if (mFolderName.getVisibility() != GONE) {
+            int childWidthSpec = getChildMeasureSpec(widthMeasureSpec,
+                    getPaddingLeft() + getPaddingRight() + (lp != null ? lp.leftMargin + lp.rightMargin : 0),
+                    lp != null ? lp.width : LayoutParams.MATCH_PARENT);
+            int measuredChildHeight = mFolderName.getMeasuredHeight();
+            if (measuredChildHeight < textHeight) {
+                mFolderName.measure(childWidthSpec, MeasureSpec.makeMeasureSpec(textHeight, MeasureSpec.EXACTLY));
+            }
+        }
     }
 
     /** Sets the visibility of the icon's title text */
