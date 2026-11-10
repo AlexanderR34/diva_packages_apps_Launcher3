@@ -25,6 +25,7 @@ import android.view.View.OnClickListener
 import androidx.core.view.isVisible
 import com.android.app.tracing.traceSection
 import com.android.launcher3.Flags.enableRefactorDigitalWellbeingToast
+import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.model.data.TaskViewItemInfo
 import com.android.launcher3.util.SplitConfigurationOptions
@@ -236,6 +237,7 @@ class TaskContainer(
             val isAppLocked = pkg != null && Utilities.isAppLocked(taskView.context, pkg)
                     && launcher?.isAppTemporarilyUnlocked(pkg) != true
 
+            val bgColor = if (state is TaskData.Data) state.backgroundColor else 0
             val defaultScrim = taskView.context.getColor(R.color.overview_foreground_scrim_color)
             var thumbnailUiState = if (isAppLocked) {
                 TaskThumbnailUiState.AppLocked(defaultScrim)
