@@ -351,8 +351,8 @@
     <string name="app_lock_select_bg_button">Elegir imagen</string>
     <string name="app_lock_bg_saved">Fondo de bloqueo guardado</string>
     <string name="app_lock_bg_reset">Fondo predeterminado restaurado</string>
-    <string name="app_lock_bg_blur_title">Difuminar imagen de fondo</string>
-    <string name="app_lock_bg_blur_summary">Aplica desenfoque a la imagen de fondo personalizada</string>
+    <string name="app_lock_bg_blur_title">Nivel de difuminación del fondo</string>
+    <string name="app_lock_bg_blur_summary">Ajusta la intensidad del desenfoque en la imagen personalizada</string>
 
     <string name="recent_task_option_popup">Abrir en vista emergente</string>
     <string name="recents_popup_mode_title">Modo de vista emergente</string>

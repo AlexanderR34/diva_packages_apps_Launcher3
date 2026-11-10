@@ -415,10 +415,10 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val APP_LOCK_BACKGROUND_PATH = backedUpItem(KEY_APP_LOCK_BACKGROUND_PATH, "")
 
-        const val KEY_APP_LOCK_BG_BLUR: String = "pref_app_lock_bg_blur"
+        const val KEY_APP_LOCK_BG_BLUR_INTENSITY: String = "pref_app_lock_bg_blur_intensity"
 
         @JvmField
-        val APP_LOCK_BG_BLUR = backedUpItem(KEY_APP_LOCK_BG_BLUR, false)
+        val APP_LOCK_BG_BLUR_INTENSITY = backedUpItem(KEY_APP_LOCK_BG_BLUR_INTENSITY, 0)
 
         const val KEY_RECENTS_POPUP_MODE: String = "pref_recents_popup_mode"
 

@@ -1546,19 +1546,19 @@ public final class Utilities {
         }
     }
 
-    public static boolean isAppLockBackgroundBlurEnabled(Context context) {
-        if (context == null) return false;
+    public static int getAppLockBackgroundBlurRadius(Context context) {
+        if (context == null) return 0;
         try {
-            return LauncherPrefs.get(context).get(LauncherPrefs.APP_LOCK_BG_BLUR);
+            return LauncherPrefs.get(context).get(LauncherPrefs.APP_LOCK_BG_BLUR_INTENSITY);
         } catch (Exception e) {
-            return false;
+            return 0;
         }
     }
 
-    public static void setAppLockBackgroundBlurEnabled(Context context, boolean enabled) {
+    public static void setAppLockBackgroundBlurRadius(Context context, int radius) {
         if (context == null) return;
         try {
-            LauncherPrefs.get(context).put(LauncherPrefs.APP_LOCK_BG_BLUR, enabled);
+            LauncherPrefs.get(context).put(LauncherPrefs.APP_LOCK_BG_BLUR_INTENSITY, radius);
         } catch (Exception ignored) {}
     }
 

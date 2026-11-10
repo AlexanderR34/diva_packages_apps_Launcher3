@@ -703,19 +703,24 @@ public class SettingsActivity extends FragmentActivity
             });
             customCategory.addPreference(bgPref);
 
-            // Blur custom lock screen background switch preference
-            androidx.preference.SwitchPreferenceCompat blurPref =
-                    new androidx.preference.SwitchPreferenceCompat(context);
-            blurPref.setKey("pref_app_lock_bg_blur");
-            blurPref.setTitle(R.string.app_lock_bg_blur_title);
-            blurPref.setSummary(R.string.app_lock_bg_blur_summary);
-            blurPref.setChecked(com.android.launcher3.Utilities.isAppLockBackgroundBlurEnabled(context));
-            blurPref.setOnPreferenceChangeListener((pref, newValue) -> {
-                boolean val = (Boolean) newValue;
-                com.android.launcher3.Utilities.setAppLockBackgroundBlurEnabled(context, val);
+            // Blur custom lock screen background seekbar preference
+            androidx.preference.SeekBarPreference blurSeekBar =
+                    new androidx.preference.SeekBarPreference(context);
+            blurSeekBar.setKey("pref_app_lock_bg_blur_intensity");
+            blurSeekBar.setTitle(R.string.app_lock_bg_blur_title);
+            blurSeekBar.setSummary(R.string.app_lock_bg_blur_summary);
+            blurSeekBar.setMin(0);
+            blurSeekBar.setMax(100);
+            blurSeekBar.setSeekBarIncrement(5);
+            blurSeekBar.setValue(com.android.launcher3.Utilities.getAppLockBackgroundBlurRadius(context));
+            blurSeekBar.setShowSeekBarValue(true);
+            blurSeekBar.setPersistent(false);
+            blurSeekBar.setOnPreferenceChangeListener((preference, newValue) -> {
+                int val = (Integer) newValue;
+                com.android.launcher3.Utilities.setAppLockBackgroundBlurRadius(context, val);
                 return true;
             });
-            customCategory.addPreference(blurPref);
+            customCategory.addPreference(blurSeekBar);
 
             androidx.preference.PreferenceCategory category = new androidx.preference.PreferenceCategory(context);
             category.setTitle("Aplicaciones protegidas");

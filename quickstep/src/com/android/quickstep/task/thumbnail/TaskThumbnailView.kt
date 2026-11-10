@@ -247,10 +247,10 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
         val bmp = Utilities.getAppLockBackgroundBitmap(context)
         if (bmp != null) {
             appLockBackground.setImageBitmap(bmp)
-            val shouldBlur = Utilities.isAppLockBackgroundBlurEnabled(context)
-            if (shouldBlur) {
+            val blurRadius = Utilities.getAppLockBackgroundBlurRadius(context)
+            if (blurRadius > 0) {
                 appLockBackground.setRenderEffect(
-                    RenderEffect.createBlurEffect(25f, 25f, Shader.TileMode.CLAMP)
+                    RenderEffect.createBlurEffect(blurRadius.toFloat(), blurRadius.toFloat(), Shader.TileMode.CLAMP)
                 )
             } else {
                 appLockBackground.setRenderEffect(null)
