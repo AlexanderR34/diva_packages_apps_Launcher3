@@ -2844,12 +2844,8 @@ public abstract class RecentsView<
 
         setEnableFreeScroll(true);
         boolean isRunningTaskBlurred = isRunningTaskBlurred();
-        boolean isLandscape = !getPagedOrientationHandler().isLayoutNaturalToLauncher()
-                || mContainer.getDeviceProfile().getDeviceProperties().isLandscape();
-        boolean isStyleSupported = isLandscape || Utilities.getRecentsStyle(getContext()) == 0;
         boolean enableLiveTile = (mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS)
-                && !isRunningTaskBlurred
-                && isStyleSupported;
+                && !isRunningTaskBlurred;
         setEnableDrawingLiveTile(enableLiveTile);
         Log.d(TAG, "onGestureAnimationEnd - mEnableDrawingLiveTile: " + mEnableDrawingLiveTile);
         if (mEnableDrawingLiveTile) {
@@ -2857,7 +2853,7 @@ public abstract class RecentsView<
             redrawLiveTile();
         } else {
             mBlurUtils.setDrawLiveTileBelowRecents(false);
-            switchToScreenshot(null);
+            switchToScreenshot(() -> finishRecentsAnimation(/* toHome= */ true, /* shouldPip= */ false, null));
         }
         setRunningTaskHidden(false);
         startIconFadeInOnGestureComplete();
@@ -2958,12 +2954,9 @@ public abstract class RecentsView<
         setCurrentTask(runningTaskViewId);
 
         runOnPageScrollsInitialized(() -> setCurrentPage(getRunningTaskIndex()));
-        boolean isLandscape = !getPagedOrientationHandler().isLayoutNaturalToLauncher()
-                || mContainer.getDeviceProfile().getDeviceProperties().isLandscape();
         boolean canDrawLiveTile = mEnableDrawingLiveTile
                 && mRemoteTargetHandles != null
-                && !isRunningTaskBlurred()
-                && (isLandscape || Utilities.getRecentsStyle(getContext()) == 0);
+                && !isRunningTaskBlurred();
         setRunningTaskViewShowScreenshot(!canDrawLiveTile);
         setRunningTaskHidden(runningTaskTileHidden);
         // Update task size after setting current task.
