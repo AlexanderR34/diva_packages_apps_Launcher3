@@ -221,9 +221,9 @@ class TaskContainer(
             val isAppLocked = pkg != null && Utilities.isAppLocked(taskView.context, pkg)
                     && launcher?.isAppTemporarilyUnlocked(pkg) != true
 
-            val bgColor = if (state is TaskData.Data) state.backgroundColor else 0
+            val defaultScrim = taskView.context.getColor(R.color.overview_foreground_scrim_color)
             var thumbnailUiState = if (isAppLocked) {
-                TaskThumbnailUiState.AppLocked(bgColor)
+                TaskThumbnailUiState.AppLocked(defaultScrim)
             } else {
                 TaskUiStateMapper.toTaskThumbnailUiState(state)
             }

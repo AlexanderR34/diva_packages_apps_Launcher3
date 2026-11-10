@@ -529,11 +529,27 @@ public class SettingsActivity extends FragmentActivity
                         context.getContentResolver().takePersistableUriPermission(
                                 uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     } catch (Exception ignored) {}
-                    final Uri targetUri = uri;
-                    new Thread(() -> {
-                        try (java.io.InputStream is = context.getContentResolver().openInputStream(targetUri)) {
-                            if (is != null) {
-                                android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeStream(is);
+                    byte[] bytes = null;
+                    try (java.io.InputStream is = context.getContentResolver().openInputStream(uri)) {
+                        if (is != null) {
+                            java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+                            byte[] dataBuffer = new byte[16384];
+                            int nRead;
+                            while ((nRead = is.read(dataBuffer, 0, dataBuffer.length)) != -1) {
+                                buffer.write(dataBuffer, 0, nRead);
+                            }
+                            buffer.flush();
+                            bytes = buffer.toByteArray();
+                        }
+                    } catch (Exception e) {
+                        android.util.Log.e("LauncherSettings", "Error reading app lock bg URI", e);
+                    }
+                    if (bytes != null && bytes.length > 0) {
+                        final byte[] imgBytes = bytes;
+                        new Thread(() -> {
+                            try {
+                                android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeByteArray(
+                                        imgBytes, 0, imgBytes.length);
                                 if (bitmap != null) {
                                     java.io.File targetFile = new java.io.File(context.getFilesDir(), "app_lock_bg.jpg");
                                     try (java.io.FileOutputStream fos = new java.io.FileOutputStream(targetFile)) {
@@ -555,11 +571,11 @@ public class SettingsActivity extends FragmentActivity
                                         });
                                     }
                                 }
+                            } catch (Exception e) {
+                                android.util.Log.e("LauncherSettings", "Error saving app lock bg", e);
                             }
-                        } catch (Exception e) {
-                            android.util.Log.e("LauncherSettings", "Error saving app lock bg", e);
-                        }
-                    }).start();
+                        }).start();
+                    }
                 }
             }
         }

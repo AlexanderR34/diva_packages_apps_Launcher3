@@ -251,11 +251,7 @@ class TaskThumbnailView : FrameLayout, ViewPool.Reusable {
             appLockBackground.isInvisible = true
             appLockBackground.setImageBitmap(null)
             appLockBackgroundDim.isInvisible = true
-            val resolvedBg = if (background != 0 && background != Color.TRANSPARENT) {
-                background
-            } else {
-                context.getColor(R.color.overview_foreground_scrim_color)
-            }
+            val resolvedBg = context.getColor(R.color.overview_foreground_scrim_color)
             drawBackground(resolvedBg)
             appLockContainer.setBackgroundColor(resolvedBg)
         }
