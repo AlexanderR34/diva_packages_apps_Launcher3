@@ -1565,13 +1565,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         sTmpRect.set(mIconLayoutBounds);
 
         // Layout the children
-        int phoneNavOffset = (mActivityContext.isThreeButtonNav()
-                && (mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
-                        || mActivityContext.isPhoneMode()))
-                ? getResources().getDimensionPixelSize(R.dimen.taskbar_phone_size)
-                : 0;
         mIconLayoutBounds.right = iconEnd;
-        mIconLayoutBounds.top = (bottom - top - phoneNavOffset - mIconTouchSize) / 2;
+        mIconLayoutBounds.top = (bottom - top - mIconTouchSize) / 2;
         mIconLayoutBounds.bottom = mIconLayoutBounds.top + mIconTouchSize;
 
         // With rtl layout, the all apps button will be translated by `allAppsButtonOffset` after
