@@ -377,15 +377,31 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
         if (cn == null && this instanceof com.android.launcher3.model.data.WorkspaceItemInfo) {
             cn = ((com.android.launcher3.model.data.WorkspaceItemInfo) this).getTargetComponent();
         }
+        android.graphics.Bitmap customBmp = null;
         if (cn != null) {
-            android.graphics.Bitmap customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, cn);
-            if (customBmp != null) {
-                // Preserve pure alpha transparency for liquid glass / translucent icons:
-                // Do not force FLAG_FULL_BLEED or iconShape so no background box or shadow layer is drawn behind.
-                FastBitmapDrawable customDrawable = new FastBitmapDrawable(customBmp);
-                customDrawable.setDisabled(isDisabled());
-                return customDrawable;
+            customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, cn);
+        }
+        if (customBmp == null && getTargetPackage() != null) {
+            customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, getTargetPackage());
+        }
+        if (customBmp != null) {
+            android.graphics.Bitmap scaledBmp = customBmp;
+            if (iconShape != null && iconShape.pathSize > 0
+                    && (customBmp.getWidth() != iconShape.pathSize || customBmp.getHeight() != iconShape.pathSize)) {
+                scaledBmp = android.graphics.Bitmap.createScaledBitmap(customBmp, iconShape.pathSize, iconShape.pathSize, true);
             }
+            BitmapInfo customInfo = new BitmapInfo(
+                    scaledBmp,
+                    bitmap.color,
+                    bitmap.flags | BitmapInfo.FLAG_FULL_BLEED,
+                    iconShape != null ? iconShape : bitmap.getDefaultIconShape(),
+                    null,
+                    bitmap.getBadgeInfo(),
+                    com.android.launcher3.icons.FastBitmapDrawableDelegate.SimpleDelegateFactory.INSTANCE,
+                    bitmap.getBadgeProvider());
+            FastBitmapDrawable customDrawable = customInfo.newIcon(context, creationFlags, iconShape);
+            customDrawable.setDisabled(isDisabled());
+            return customDrawable;
         }
 
         FastBitmapDrawable drawable = bitmap.newIcon(context, creationFlags, iconShape);

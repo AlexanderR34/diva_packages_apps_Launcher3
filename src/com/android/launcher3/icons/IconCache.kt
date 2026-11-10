@@ -605,7 +605,16 @@ constructor(
                 info.targetPackage?.let { Utilities.getCustomAppIcon(context, it) }
             }
         if (customBmp != null) {
-            info.bitmap = BitmapInfo.fromBitmap(customBmp)
+            info.bitmap = BitmapInfo(
+                icon = customBmp,
+                color = entry.bitmap.color,
+                flags = entry.bitmap.flags or BitmapInfo.FLAG_FULL_BLEED,
+                defaultIconShape = entry.bitmap.defaultIconShape,
+                themedBitmap = null,
+                badgeInfo = entry.bitmap.badgeInfo,
+                delegateFactory = entry.bitmap.delegateFactory,
+                badgeProvider = entry.bitmap.badgeProvider
+            )
         } else {
             info.bitmap = entry.bitmap
         }
