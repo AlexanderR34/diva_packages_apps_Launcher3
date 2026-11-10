@@ -1268,7 +1268,7 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
      * Adds the correct spacing to 3 button nav container depending on if device is in kids mode,
      * setup wizard, or normal 3 button nav.
      */
-    private void updateButtonLayoutSpacing() {
+    public void updateButtonLayoutSpacing() {
         NavButtonLayoutter navButtonLayoutter = getLayoutterForCurrentState();
 
         navButtonLayoutter.layoutButtons(mContext, isA11yButtonPersistent(),

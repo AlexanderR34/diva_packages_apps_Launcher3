@@ -1495,7 +1495,21 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         boolean layoutRtl = isLayoutRtl();
         int navSpaceNeeded = deviceProfile.getHotseatProfile().getBarEndOffset();
         int centerAlignIconEnd = (right + left + spaceNeeded) / 2;
-        int iconEnd = centerAlignIconEnd;
+        int iconEnd;
+        if (isPhone) {
+            int phoneSideMargin = Math.max(mItemMarginLeftRight * 2,
+                    (int) (16 * getResources().getDisplayMetrics().density));
+            boolean isInverted = com.android.launcher3.Utilities.isTaskbarInverted(getContext());
+            if (isInverted) {
+                // Inverted: Nav buttons on left, apps on right
+                iconEnd = right - phoneSideMargin;
+            } else {
+                // Default: Apps on left, nav buttons on right
+                iconEnd = left + phoneSideMargin + spaceNeeded;
+            }
+        } else {
+            iconEnd = centerAlignIconEnd;
+        }
         if (mShouldTryStartAlign && !isPhone) {
             int startSpacingPx =
                     deviceProfile.getHotseatProfile().getInlineNavButtonsEndSpacingPx();
@@ -1643,12 +1657,10 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         if (hasVisibleChildren && minLeft < maxRight) {
             if (isPhone) {
-                int screenCenter = (left + right) / 2;
                 int pillSidePadding = Math.max(mItemMarginLeftRight * 2,
-                        (int) (18 * getResources().getDisplayMetrics().density));
-                int halfPillWidth = ((maxRight - minLeft) / 2) + pillSidePadding;
-                mIconLayoutBounds.left = screenCenter - halfPillWidth;
-                mIconLayoutBounds.right = screenCenter + halfPillWidth;
+                        (int) (16 * getResources().getDisplayMetrics().density));
+                mIconLayoutBounds.left = minLeft - pillSidePadding;
+                mIconLayoutBounds.right = maxRight + pillSidePadding;
             } else {
                 mIconLayoutBounds.left = minLeft - mItemMarginLeftRight;
                 mIconLayoutBounds.right = maxRight + mItemMarginLeftRight;

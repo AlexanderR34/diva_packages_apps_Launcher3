@@ -92,7 +92,15 @@ class TaskbarNavLayoutter(
         context: TaskbarActivityContext,
         isA11yButtonPersistent: Boolean,
     ) {
-        val navMarginEnd = calculateNavMarginEnd(context, isA11yButtonPersistent)
+        val isPhone = context.deviceProfile.deviceProperties.isPhone || context.isPhoneMode
+        val isInverted = Utilities.isTaskbarInverted(context)
+        val navGravity = if (isPhone && isInverted) {
+            Gravity.START or Gravity.CENTER_VERTICAL
+        } else {
+            Gravity.END or Gravity.CENTER_VERTICAL
+        }
+
+        val navMargin = calculateNavMarginEnd(context, isA11yButtonPersistent)
 
         val navButtonParams =
             FrameLayout.LayoutParams(
@@ -100,8 +108,14 @@ class TaskbarNavLayoutter(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                 )
                 .apply {
-                    gravity = Gravity.END or Gravity.CENTER_VERTICAL
-                    marginEnd = navMarginEnd
+                    gravity = navGravity
+                    if ((navGravity and Gravity.START) == Gravity.START) {
+                        marginStart = navMargin
+                        marginEnd = 0
+                    } else {
+                        marginEnd = navMargin
+                        marginStart = 0
+                    }
                 }
 
         navButtonContainer.orientation = LinearLayout.HORIZONTAL
@@ -168,11 +182,15 @@ class TaskbarNavLayoutter(
     private fun setupStartContextualButtons(context: TaskbarActivityContext) {
         if (context.deviceProfile.deviceProperties.deviceConfiguration.isGestureMode) return
 
-        repositionStartContainer()
+        repositionStartContainer(context)
         addImeSwitcherIfPresent()
     }
 
-    private fun repositionStartContainer() {
+    private fun repositionStartContainer(context: TaskbarActivityContext) {
+        val isPhone = context.deviceProfile.deviceProperties.isPhone || context.isPhoneMode
+        val isInverted = Utilities.isTaskbarInverted(context)
+        val targetGravity = if (isPhone && isInverted) Gravity.END else Gravity.START
+
         val buttonWidth = resources.getDimensionPixelSize(R.dimen.taskbar_contextual_button_width)
         val margin = resources.getDimensionPixelSize(R.dimen.taskbar_contextual_button_padding)
 
@@ -181,7 +199,7 @@ class TaskbarNavLayoutter(
             buttonWidth,
             margin,
             margin,
-            Gravity.START,
+            targetGravity,
         )
     }
 

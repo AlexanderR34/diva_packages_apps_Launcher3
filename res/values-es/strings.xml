@@ -433,6 +433,9 @@
     <string name="taskbar_mode_dock">Apps del Dock</string>
     <string name="taskbar_mode_custom">Apps fijas elegidas por el usuario</string>
     <string name="taskbar_mode_hybrid">Combinación híbrida (Apps fijas + Predicciones)</string>
+    <string name="taskbar_position_title">Disposición en teléfono</string>
+    <string name="taskbar_position_default">Apps a la izquierda, botones a la derecha (Por defecto)</string>
+    <string name="taskbar_position_inverted">Botones a la izquierda, apps a la derecha</string>
     <string name="taskbar_pinned_category">Apps fijadas en Barra de tareas</string>
     <string name="taskbar_pinned_summary">Activa o desactiva las apps que desees ver en la barra de tareas</string>
     <!-- Settings Categories -->

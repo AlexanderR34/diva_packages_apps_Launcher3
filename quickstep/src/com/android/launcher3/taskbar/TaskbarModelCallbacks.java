@@ -89,8 +89,17 @@ public class TaskbarModelCallbacks implements
         com.android.launcher3.LauncherPrefs.getPrefs(mContext).registerOnSharedPreferenceChangeListener(
                 (prefs, key) -> {
                     if (com.android.launcher3.Utilities.KEY_TASKBAR_APPS_MODE.equals(key)
-                            || com.android.launcher3.Utilities.KEY_TASKBAR_CUSTOM_APPS.equals(key)) {
-                        getTaskbarUiThread().execute(() -> commitItemsToUI(true));
+                            || com.android.launcher3.Utilities.KEY_TASKBAR_CUSTOM_APPS.equals(key)
+                            || com.android.launcher3.Utilities.KEY_TASKBAR_BUTTONS_POSITION.equals(key)) {
+                        getTaskbarUiThread().execute(() -> {
+                            commitItemsToUI(true);
+                            if (mControllers != null && mControllers.navbarButtonsViewController != null) {
+                                mControllers.navbarButtonsViewController.updateButtonLayoutSpacing();
+                            }
+                            if (mContainer != null) {
+                                mContainer.requestLayout();
+                            }
+                        });
                     }
                 });
     }

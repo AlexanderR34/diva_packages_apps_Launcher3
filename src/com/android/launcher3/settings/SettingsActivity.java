@@ -966,6 +966,28 @@ public class SettingsActivity extends FragmentActivity
             });
             screen.addPreference(modePref);
 
+            // 2. Phone taskbar buttons & apps position selector
+            androidx.preference.ListPreference posPref = new androidx.preference.ListPreference(context);
+            posPref.setKey(com.android.launcher3.Utilities.KEY_TASKBAR_BUTTONS_POSITION);
+            posPref.setTitle(R.string.taskbar_position_title);
+            posPref.setDialogTitle(R.string.taskbar_position_title);
+            posPref.setEntries(new CharSequence[] {
+                    getString(R.string.taskbar_position_default),
+                    getString(R.string.taskbar_position_inverted)
+            });
+            posPref.setEntryValues(new CharSequence[] {
+                    com.android.launcher3.Utilities.TASKBAR_POSITION_DEFAULT,
+                    com.android.launcher3.Utilities.TASKBAR_POSITION_INVERTED
+            });
+            posPref.setValue(com.android.launcher3.Utilities.getTaskbarButtonsPosition(context));
+            posPref.setSummary("%s");
+            posPref.setOnPreferenceChangeListener((p, newVal) -> {
+                com.android.launcher3.Utilities.setTaskbarButtonsPosition(context, (String) newVal);
+                populateTaskbarScreen(screen);
+                return true;
+            });
+            screen.addPreference(posPref);
+
             // 2. Custom pinned apps category (only for custom and hybrid modes)
             if ("custom".equals(currentMode) || "hybrid".equals(currentMode)) {
                 androidx.preference.PreferenceCategory cat = new androidx.preference.PreferenceCategory(context);
