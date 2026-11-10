@@ -385,21 +385,28 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
             customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, getTargetPackage());
         }
         if (customBmp != null) {
-            android.graphics.Bitmap scaledBmp = customBmp;
-            if (iconShape != null && iconShape.pathSize > 0
-                    && (customBmp.getWidth() != iconShape.pathSize || customBmp.getHeight() != iconShape.pathSize)) {
-                scaledBmp = android.graphics.Bitmap.createScaledBitmap(customBmp, iconShape.pathSize, iconShape.pathSize, true);
-            }
-            BitmapInfo customInfo = new BitmapInfo(
-                    scaledBmp,
-                    bitmap.color,
-                    bitmap.flags | BitmapInfo.FLAG_FULL_BLEED,
-                    iconShape != null ? iconShape : bitmap.getDefaultIconShape(),
-                    null,
-                    bitmap.getBadgeInfo(),
-                    com.android.launcher3.icons.FastBitmapDrawableDelegate.SimpleDelegateFactory.INSTANCE,
-                    bitmap.getBadgeProvider());
-            FastBitmapDrawable customDrawable = customInfo.newIcon(context, creationFlags, iconShape);
+            // Render custom app icons cleanly without any black box or shadowLayer behind them.
+            // Preserves pure transparency for third-party icons, PNG cutouts, and custom assets.
+            final android.graphics.Bitmap finalCustomBmp = customBmp;
+            FastBitmapDrawable customDrawable = new FastBitmapDrawable(finalCustomBmp) {
+                @Override
+                protected void drawInternal(android.graphics.Canvas canvas, android.graphics.Rect bounds) {
+                    if (iconShape != null && iconShape.path != null && !finalCustomBmp.hasAlpha()) {
+                        int count = canvas.save();
+                        // Only clip solid rectangular images to avoid sharp 90-degree corners,
+                        // without drawing any black background box or shadowLayer behind.
+                        canvas.clipPath(iconShape.path);
+                        canvas.drawBitmap(finalCustomBmp, null, bounds, paint);
+                        canvas.restoreToCount(count);
+                    } else {
+                        // Render cleanly with full alpha transparency
+                        canvas.drawBitmap(finalCustomBmp, null, bounds, paint);
+                    }
+                    if (getBadge() != null) {
+                        getBadge().draw(canvas);
+                    }
+                }
+            };
             customDrawable.setDisabled(isDisabled());
             return customDrawable;
         }
