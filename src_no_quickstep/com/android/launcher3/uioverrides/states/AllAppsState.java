@@ -58,7 +58,7 @@ public class AllAppsState extends LauncherState {
 
     @Override
     public int getVisibleElements(LauncherUiState launcherUiState) {
-        return ALL_APPS_CONTENT;
+        return ALL_APPS_CONTENT | HOTSEAT_ICONS;
     }
 
     @Override
@@ -87,15 +87,7 @@ public class AllAppsState extends LauncherState {
 
     @Override
     public PageAlphaProvider getWorkspacePageAlphaProvider(Launcher launcher) {
-        PageAlphaProvider superPageAlphaProvider = super.getWorkspacePageAlphaProvider(launcher);
-        return new PageAlphaProvider(DECELERATE) {
-            @Override
-            public float getPageAlpha(int pageIndex) {
-                return launcher.getDeviceProfile().getDeviceProperties().isLargeScreen()
-                        ? superPageAlphaProvider.getPageAlpha(pageIndex)
-                        : 0;
-            }
-        };
+        return super.getWorkspacePageAlphaProvider(launcher);
     }
 
     @Override
@@ -105,11 +97,6 @@ public class AllAppsState extends LauncherState {
 
     @Override
     public ScrimColors getWorkspaceScrimColor(Launcher launcher) {
-        return new ScrimColors(
-                /* backgroundColor */
-                launcher.getDeviceProfile().getDeviceProperties().isLargeScreen()
-                        ? launcher.getResources().getColor(R.color.widgets_picker_scrim)
-                        : Themes.getAttrColor(launcher, R.attr.allAppsScrimColor),
-                /* foregroundColor */ Color.TRANSPARENT);
+        return new ScrimColors(Color.TRANSPARENT, /* foregroundColor */ Color.TRANSPARENT);
     }
 }

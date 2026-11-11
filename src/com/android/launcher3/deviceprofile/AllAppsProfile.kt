@@ -91,7 +91,7 @@ data class AllAppsProfile(
             var allAppsCellHeightPx =
                 (pxFromDp(inv.allAppsCellSize[typeIndex].y, metric) + allAppsBorderSpacePx.y)
             var allAppsIconSizePx =
-                max(1, Math.round(pxFromDp(inv.allAppsIconSize[typeIndex], metric) * Utilities.getIconScale(context)).toInt())
+                max(1, Math.round(pxFromDp(inv.allAppsIconSize[typeIndex], metric) * Utilities.getIconScale(context, inv.numAllAppsColumns)).toInt())
             val allAppsIconTextSizePx =
                 pxFromSp(inv.allAppsIconTextSize[typeIndex], metric).toFloat()
             val allAppsIconDrawablePaddingPx =
@@ -220,7 +220,7 @@ data class AllAppsProfile(
         ): AllAppsProfile {
             val allAppsBorderSpacePx = calculateAllAppsBorderSpacePx(inv, metric, typeIndex, scale)
             val allAppsIconSizePx =
-                max(1, Math.round(pxFromDp(inv.allAppsIconSize[typeIndex], metric, scale) * Utilities.getIconScale(context)).toInt())
+                max(1, Math.round(pxFromDp(inv.allAppsIconSize[typeIndex], metric, scale) * Utilities.getIconScale(context, inv.numAllAppsColumns)).toInt())
             val allAppsIconDrawablePaddingPx =
                 res.getDimensionPixelSize(R.dimen.all_apps_icon_drawable_padding)
             val cellWidthPx = allAppsIconSizePx + (2 * allAppsIconDrawablePaddingPx)
@@ -304,7 +304,7 @@ data class AllAppsProfile(
             allAppsTopPadding: Int,
             context: Context? = null,
         ): AllAppsProfile {
-            val userScale = if (context != null) Utilities.getIconScale(context) else 1.0f
+            val userScale = if (context != null) Utilities.getIconScale(context, displayOptionSpec.numAllAppsColumns) else 1.0f
             var allAppsIconSizePx =
                 max(1, Math.round(responsiveAllAppsCellSpec.iconSize * userScale).toInt())
             var allAppsIconTextSizePx: Float = responsiveAllAppsCellSpec.iconTextSize.toFloat()
@@ -321,7 +321,11 @@ data class AllAppsProfile(
 
             // Reduce the size of the app icon if it doesn't fit, unless user scaled up
             if (userScale > 1.0f && allAppsCellWidthPx < allAppsIconSizePx) {
-                allAppsCellWidthPx = allAppsIconSizePx
+                if (displayOptionSpec.numAllAppsColumns >= 6) {
+                    allAppsIconSizePx = iconSizeSteps.getIconSmallerThan(allAppsCellWidthPx)
+                } else {
+                    allAppsCellWidthPx = allAppsIconSizePx
+                }
             } else if (allAppsCellWidthPx < allAppsIconSizePx) {
                 // get a smaller icon size
                 allAppsIconSizePx = iconSizeSteps.getIconSmallerThan(allAppsCellWidthPx)

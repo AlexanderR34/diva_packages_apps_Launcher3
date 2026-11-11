@@ -377,7 +377,7 @@ public class DeviceProfile {
                 /*typeIndex*/ mTypeIndex,
                 /*metrics*/ mMetrics,
                 /*panelCount*/ getPanelCount(),
-                /*iconSizePx*/ max(1, Math.round(pxFromDp(inv.iconSize[mTypeIndex], mMetrics) * Utilities.getIconScale(context))),
+                /*iconSizePx*/ max(1, Math.round(pxFromDp(inv.iconSize[mTypeIndex], mMetrics) * Utilities.getIconScale(context, inv.numColumns))),
                 /*isFirstPass*/ true,
                 /*isSeascape*/ isSeascape(),
                 /*hotseatProfile*/ hotseatProfileInitialValues

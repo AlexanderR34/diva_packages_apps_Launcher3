@@ -383,6 +383,7 @@ data class WorkspaceProfile(
             panelCount: Int,
             isItemLabelHidden: Boolean,
             metrics: DisplayMetrics,
+            context: Context? = null,
         ): WorkspaceProfile {
 
             val cellLayoutBorderSpacePx =
@@ -400,12 +401,17 @@ data class WorkspaceProfile(
 
             val iconDrawablePaddingOriginalPx = responsiveWorkspaceCellSpec.iconDrawablePadding
             var iconTextSizePx = responsiveWorkspaceCellSpec.iconTextSize
-            var iconSizePx = responsiveWorkspaceCellSpec.iconSize
+            val userScale = if (context != null) Utilities.getIconScale(context, inv.numColumns) else 1.0f
+            var iconSizePx = max(1, Math.round(responsiveWorkspaceCellSpec.iconSize * userScale).toInt())
             val cellWidthPx = responsiveWorkspaceWidthSpec.cellSizePx
             var cellHeightPx = responsiveWorkspaceHeightSpec.cellSizePx
             var maxIconTextLineCount = responsiveWorkspaceCellSpec.iconTextMaxLineCount
 
-            if (cellWidthPx < iconSizePx) {
+            if (userScale > 1.0f && cellWidthPx < iconSizePx) {
+                if (inv.numColumns >= 6) {
+                    iconSizePx = responsiveWorkspaceCellSpec.iconSize
+                }
+            } else if (cellWidthPx < iconSizePx) {
                 // get a smaller icon size
                 iconSizePx = iconSizeSteps.getIconSmallerThan(cellWidthPx)
             }
@@ -619,6 +625,7 @@ data class WorkspaceProfile(
                         isItemLabelHidden =
                             deviceProperties.deviceConfiguration.isWorkspaceItemsLabelHidden,
                         metrics = metrics,
+                        context = context,
                     )
 
                 else ->

@@ -1714,24 +1714,24 @@ public final class Utilities {
     }
 
     /**
-     * Returns icon size scale for dock/hotseat icons.
-     * When dock grid has 6 or 7 (or more) columns, scale is adjusted/clamped so icons
-     * never touch or crowd each other, even when the user configures icon size up to 130%.
+     * Returns icon size scale, clamped to 100% (1.0f) if columns >= 6.
+     * Allows scale up to 130% only for 5 columns or fewer.
      */
-    public static float getHotseatIconScale(Context context, int numHotseatIcons) {
+    public static float getIconScale(Context context, int numColumns) {
         float userScale = getIconScale(context);
-        if (numHotseatIcons >= 7) {
-            // For 7 (or more) columns, clamp scale so icons never crowd or collide
-            if (userScale > 1.0f) {
-                return 1.0f;
-            }
-        } else if (numHotseatIcons == 6) {
-            // For 6 columns, clamp to 100% maximum
-            if (userScale > 1.0f) {
-                return 1.0f;
-            }
+        if (numColumns >= 6 && userScale > 1.0f) {
+            return 1.0f;
         }
         return userScale;
+    }
+
+    /**
+     * Returns icon size scale for dock/hotseat icons.
+     * When dock grid has 6 or 7 (or more) columns, scale is clamped to 100% maximum,
+     * so icons never touch or crowd each other, even when the user configures icon size up to 130%.
+     */
+    public static float getHotseatIconScale(Context context, int numHotseatIcons) {
+        return getIconScale(context, numHotseatIcons);
     }
 
     /**

@@ -74,7 +74,7 @@ data class FolderProfile(
         ): FolderProfile {
             val folderLabelTextScale = res.getFloat(R.dimen.folder_label_text_scale)
             val minLabelTextSize: Int = pxFromSp(MIN_FOLDER_TEXT_SIZE_SP, metrics, scale)
-            val userScale = if (context != null) Utilities.getIconScale(context) else 1.0f
+            val userScale = if (context != null) Utilities.getIconScale(context, inv.numFolderColumns) else 1.0f
             var folderChildIconSizePx =
                 max(1, Math.round(responsiveWorkspaceCellSpec.iconSize * userScale).toInt())
             var folderChildTextSizePx = responsiveWorkspaceCellSpec.iconTextSize
@@ -195,7 +195,7 @@ data class FolderProfile(
             val invIconSizeDp = inv.iconSize[typeIndex]
             val invIconTextSizeDp = inv.iconTextSize[typeIndex]
             var folderChildIconSizePx =
-                max(1, Math.round(pxFromDp(invIconSizeDp, metrics, scale) * Utilities.getIconScale(context)).toInt())
+                max(1, Math.round(pxFromDp(invIconSizeDp, metrics, scale) * Utilities.getIconScale(context, inv.numFolderColumns)).toInt())
             var folderChildTextSizePx = pxFromSp(invIconTextSizeDp, metrics, scale)
             val folderLabelTextSizePx =
                 max(minLabelTextSize, (folderChildTextSizePx * folderLabelTextScale).toInt())
@@ -272,7 +272,7 @@ data class FolderProfile(
             val minLabelTextSize: Int = pxFromSp(MIN_FOLDER_TEXT_SIZE_SP, metrics, scale)
             val invIconSizeDp = inv.iconSize[typeIndex]
             val invIconTextSizeDp = inv.iconTextSize[typeIndex]
-            val userScale = if (context != null) Utilities.getIconScale(context) else 1.0f
+            val userScale = if (context != null) Utilities.getIconScale(context, inv.numFolderColumns) else 1.0f
             val folderChildIconSizePx =
                 max(1, Math.round(pxFromDp(invIconSizeDp, metrics, scale) * userScale).toInt())
             val folderChildTextSizePx = pxFromSp(invIconTextSizeDp, metrics, scale)
