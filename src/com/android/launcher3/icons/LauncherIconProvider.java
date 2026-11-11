@@ -21,7 +21,11 @@ import android.content.pm.ComponentInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -85,6 +89,8 @@ public class LauncherIconProvider extends IconProvider {
         return getThemedIconMap().get(packageName);
     }
 
+    private static final float PACK_ICON_SCALE = 1.55f;
+
     @Override
     public void updateSystemState() {
         super.updateSystemState();
@@ -96,7 +102,7 @@ public class LauncherIconProvider extends IconProvider {
         boolean isCircle = (mThemeManager != null && mThemeManager.getIconState() != null)
                 && mThemeManager.getIconState().isCircle();
         mSystemState = mSystemState.withTheme(
-                themeCode + "," + com.android.launcher3.Utilities.getCustomIconPack(mContext),
+                themeCode + ",scaled_v1.55," + com.android.launcher3.Utilities.getCustomIconPack(mContext),
                 isCircle);
     }
 
@@ -129,7 +135,108 @@ public class LauncherIconProvider extends IconProvider {
         if (packIcon instanceof AdaptiveIconDrawable) {
             return packIcon;
         }
-        return new AdaptiveIconDrawable(new ColorDrawable(Color.TRANSPARENT), packIcon);
+        Drawable scaledForeground = new ScaledPackIconDrawable(packIcon, PACK_ICON_SCALE);
+        return new AdaptiveIconDrawable(new ColorDrawable(Color.TRANSPARENT), scaledForeground);
+    }
+
+    private static class ScaledPackIconDrawable extends Drawable implements Drawable.Callback {
+        private final Drawable mDrawable;
+        private final float mScale;
+
+        public ScaledPackIconDrawable(Drawable drawable, float scale) {
+            mDrawable = drawable;
+            mScale = scale;
+            if (mDrawable != null) {
+                mDrawable.setCallback(this);
+            }
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (mDrawable == null) return;
+            Rect bounds = getBounds();
+            int count = canvas.save();
+            canvas.scale(mScale, mScale, bounds.exactCenterX(), bounds.exactCenterY());
+            mDrawable.draw(canvas);
+            canvas.restoreToCount(count);
+        }
+
+        @Override
+        protected void onBoundsChange(Rect bounds) {
+            super.onBoundsChange(bounds);
+            if (mDrawable != null) {
+                mDrawable.setBounds(bounds);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            if (mDrawable != null) {
+                mDrawable.setAlpha(alpha);
+            }
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            if (mDrawable != null) {
+                mDrawable.setColorFilter(colorFilter);
+            }
+        }
+
+        @Override
+        public int getOpacity() {
+            return mDrawable != null ? mDrawable.getOpacity() : PixelFormat.TRANSLUCENT;
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return mDrawable != null ? Math.round(mDrawable.getIntrinsicWidth() * mScale) : -1;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return mDrawable != null ? Math.round(mDrawable.getIntrinsicHeight() * mScale) : -1;
+        }
+
+        @Override
+        public Drawable mutate() {
+            if (mDrawable != null) {
+                mDrawable.mutate();
+            }
+            return this;
+        }
+
+        @Override
+        public boolean isStateful() {
+            return mDrawable != null && mDrawable.isStateful();
+        }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            if (mDrawable != null && mDrawable.isStateful()) {
+                boolean changed = mDrawable.setState(state);
+                if (changed) {
+                    invalidateSelf();
+                }
+                return changed;
+            }
+            return false;
+        }
+
+        @Override
+        public void invalidateDrawable(Drawable who) {
+            invalidateSelf();
+        }
+
+        @Override
+        public void scheduleDrawable(Drawable who, Runnable what, long when) {
+            scheduleSelf(what, when);
+        }
+
+        @Override
+        public void unscheduleDrawable(Drawable who, Runnable what) {
+            unscheduleSelf(what);
+        }
     }
 
     private synchronized void loadIconPackIfNeeded(String iconPack) {
