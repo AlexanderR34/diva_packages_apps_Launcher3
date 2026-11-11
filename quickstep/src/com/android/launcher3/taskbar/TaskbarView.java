@@ -247,6 +247,10 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         // We layout the icons to be of mIconTouchSize in width and height
         mItemMarginLeftRight = actualMargin - (mIconTouchSize - visualIconSize) / 2;
 
+        if (mActivityContext.isThreeButtonNav()) {
+            mItemMarginLeftRight = (int) (5 * resources.getDisplayMetrics().density);
+        }
+
         if (Flags.enableTaskbarIconContainer()) {
             mHotseatIconsContainer =
                     TaskbarPinnedAppIconContainer.create(context, mItemMarginLeftRight);
@@ -1579,56 +1583,143 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         mControllerCallbacks.onPreLayoutChildren();
 
         int count = getChildCount();
-        for (int i = count; i > 0; i--) {
-            View child = getChildAt(i - 1);
-            if (child.getVisibility() == View.GONE) {
-                continue;
-            }
-            if (child == mQsb) {
-                int qsbStart;
-                int qsbEnd;
-                if (layoutRtl) {
-                    qsbStart = iconEnd + mItemMarginLeftRight;
-                    qsbEnd = qsbStart + deviceProfile.getHotseatProfile().getQsbWidth();
-                } else {
-                    qsbEnd = iconEnd - mItemMarginLeftRight;
-                    qsbStart = qsbEnd - deviceProfile.getHotseatProfile().getQsbWidth();
+        if (isThreeButton) {
+            float density = getResources().getDisplayMetrics().density;
+            boolean isInverted = com.android.launcher3.Utilities.isTaskbarInverted(getContext());
+            int edgeMargin = (int) (15 * density);
+            int allAppsDividerGap = (int) (8 * density);
+            int dividerAppGap = (int) (10 * density);
+            int interAppSpacing = (int) (10 * density);
+
+            if (!isInverted) {
+                int curX = edgeMargin;
+
+                // 1. All Apps Button (15 dp from left edge)
+                if (mAllAppsButtonContainer != null && mAllAppsButtonContainer.getVisibility() != View.GONE) {
+                    int w = mAllAppsButtonContainer.getSpaceNeeded();
+                    mAllAppsButtonContainer.layout(curX, mIconLayoutBounds.top, curX + w, mIconLayoutBounds.bottom);
+                    curX += w;
                 }
-                int qsbTop = (bottom - top - deviceProfile.getHotseatProfile().getQsbHeight()) / 2;
-                int qsbBottom = qsbTop + deviceProfile.getHotseatProfile().getQsbHeight();
-                child.layout(qsbStart, qsbTop, qsbEnd, qsbBottom);
-            } else if (child == mAllAppsButtonContainer) {
-                iconEnd -= mItemMarginLeftRight;
-                int iconStart = iconEnd - mAllAppsButtonContainer.getSpaceNeeded();
-                child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
-                iconEnd = iconStart - mItemMarginLeftRight;
-            } else if (child == mTaskbarDividerContainer) {
-                iconEnd += mItemMarginLeftRight;
-                int iconStart = iconEnd - mTaskbarDividerContainer.getSpaceNeeded();
-                child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
-                iconEnd = iconStart + mItemMarginLeftRight;
-            } else if (child instanceof TaskbarPinnedAppIconContainer tic) {
-                iconEnd -= mItemMarginLeftRight;
-                int iconStart = iconEnd - tic.getSpaceNeeded();
-                child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
-                iconEnd = iconStart - mItemMarginLeftRight;
+
+                // 2. Divider line
+                if (mTaskbarDividerContainer != null && mTaskbarDividerContainer.getVisibility() != View.GONE) {
+                    curX += allAppsDividerGap;
+                    int w = mTaskbarDividerContainer.getSpaceNeeded();
+                    mTaskbarDividerContainer.layout(curX, mIconLayoutBounds.top, curX + w, mIconLayoutBounds.bottom);
+                    curX += w;
+                }
+
+                // 3. Separation of 10 dp from divider to apps
+                curX += dividerAppGap;
+
+                // 4. App icons
+                if (mHotseatIconsContainer != null && mHotseatIconsContainer.getVisibility() != View.GONE) {
+                    mHotseatIconsContainer.setItemMarginLeftRight(interAppSpacing / 2);
+                    int w = mHotseatIconsContainer.getSpaceNeeded();
+                    mHotseatIconsContainer.layout(curX, mIconLayoutBounds.top, curX + w, mIconLayoutBounds.bottom);
+                    curX += w;
+                } else {
+                    for (int i = 0; i < count; i++) {
+                        View child = getChildAt(i);
+                        if (child == null || child.getVisibility() == View.GONE || child == mQsb
+                                || child == mAllAppsButtonContainer || child == mTaskbarDividerContainer) {
+                            continue;
+                        }
+                        child.layout(curX, mIconLayoutBounds.top, curX + mIconTouchSize, mIconLayoutBounds.bottom);
+                        curX += mIconTouchSize + interAppSpacing;
+                    }
+                }
             } else {
-                iconEnd -= mItemMarginLeftRight;
-                int iconStart = iconEnd - mIconTouchSize;
-                child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
-                iconEnd = iconStart - mItemMarginLeftRight;
+                int curX = (right - left) - edgeMargin;
+
+                // 1. All Apps Button (15 dp from right edge when inverted)
+                if (mAllAppsButtonContainer != null && mAllAppsButtonContainer.getVisibility() != View.GONE) {
+                    int w = mAllAppsButtonContainer.getSpaceNeeded();
+                    mAllAppsButtonContainer.layout(curX - w, mIconLayoutBounds.top, curX, mIconLayoutBounds.bottom);
+                    curX -= w;
+                }
+
+                // 2. Divider line
+                if (mTaskbarDividerContainer != null && mTaskbarDividerContainer.getVisibility() != View.GONE) {
+                    curX -= allAppsDividerGap;
+                    int w = mTaskbarDividerContainer.getSpaceNeeded();
+                    mTaskbarDividerContainer.layout(curX - w, mIconLayoutBounds.top, curX, mIconLayoutBounds.bottom);
+                    curX -= w;
+                }
+
+                // 3. Separation of 10 dp from divider to apps
+                curX -= dividerAppGap;
+
+                // 4. App icons
+                if (mHotseatIconsContainer != null && mHotseatIconsContainer.getVisibility() != View.GONE) {
+                    mHotseatIconsContainer.setItemMarginLeftRight(interAppSpacing / 2);
+                    int w = mHotseatIconsContainer.getSpaceNeeded();
+                    mHotseatIconsContainer.layout(curX - w, mIconLayoutBounds.top, curX, mIconLayoutBounds.bottom);
+                    curX -= w;
+                } else {
+                    for (int i = 0; i < count; i++) {
+                        View child = getChildAt(i);
+                        if (child == null || child.getVisibility() == View.GONE || child == mQsb
+                                || child == mAllAppsButtonContainer || child == mTaskbarDividerContainer) {
+                            continue;
+                        }
+                        child.layout(curX - mIconTouchSize, mIconLayoutBounds.top, curX, mIconLayoutBounds.bottom);
+                        curX -= (mIconTouchSize + interAppSpacing);
+                    }
+                }
             }
-        }
+        } else {
+            for (int i = count; i > 0; i--) {
+                View child = getChildAt(i - 1);
+                if (child.getVisibility() == View.GONE) {
+                    continue;
+                }
+                if (child == mQsb) {
+                    int qsbStart;
+                    int qsbEnd;
+                    if (layoutRtl) {
+                        qsbStart = iconEnd + mItemMarginLeftRight;
+                        qsbEnd = qsbStart + deviceProfile.getHotseatProfile().getQsbWidth();
+                    } else {
+                        qsbEnd = iconEnd - mItemMarginLeftRight;
+                        qsbStart = qsbEnd - deviceProfile.getHotseatProfile().getQsbWidth();
+                    }
+                    int qsbTop = (bottom - top - deviceProfile.getHotseatProfile().getQsbHeight()) / 2;
+                    int qsbBottom = qsbTop + deviceProfile.getHotseatProfile().getQsbHeight();
+                    child.layout(qsbStart, qsbTop, qsbEnd, qsbBottom);
+                } else if (child == mAllAppsButtonContainer) {
+                    iconEnd -= mItemMarginLeftRight;
+                    int iconStart = iconEnd - mAllAppsButtonContainer.getSpaceNeeded();
+                    child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
+                    iconEnd = iconStart - mItemMarginLeftRight;
+                } else if (child == mTaskbarDividerContainer) {
+                    iconEnd += mItemMarginLeftRight;
+                    int iconStart = iconEnd - mTaskbarDividerContainer.getSpaceNeeded();
+                    child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
+                    iconEnd = iconStart + mItemMarginLeftRight;
+                } else if (child instanceof TaskbarPinnedAppIconContainer tic) {
+                    iconEnd -= mItemMarginLeftRight;
+                    int iconStart = iconEnd - tic.getSpaceNeeded();
+                    child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
+                    iconEnd = iconStart - mItemMarginLeftRight;
+                } else {
+                    iconEnd -= mItemMarginLeftRight;
+                    int iconStart = iconEnd - mIconTouchSize;
+                    child.layout(iconStart, mIconLayoutBounds.top, iconEnd, mIconLayoutBounds.bottom);
+                    iconEnd = iconStart - mItemMarginLeftRight;
+                }
+            }
 
-        mIconLayoutBounds.left = iconEnd;
+            mIconLayoutBounds.left = iconEnd;
 
-        // Adjust the icon layout bounds by the amount by which all apps button will be translated
-        // post layout to maintain margin between all apps button and the edge of the transient
-        // taskbar background. Done for ltr layout only - for rtl layout, the offset needs to be
-        // adjusted on the right, which is done by offsetting `iconEnd` after setting
-        // `mIconLayoutBounds.right`.
-        if (!layoutRtl) {
-            mIconLayoutBounds.left += mAllAppsButtonTranslationOffset;
+            // Adjust the icon layout bounds by the amount by which all apps button will be translated
+            // post layout to maintain margin between all apps button and the edge of the transient
+            // taskbar background. Done for ltr layout only - for rtl layout, the offset needs to be
+            // adjusted on the right, which is done by offsetting `iconEnd` after setting
+            // `mIconLayoutBounds.right`.
+            if (!layoutRtl) {
+                mIconLayoutBounds.left += mAllAppsButtonTranslationOffset;
+            }
         }
 
         int minLeft = Integer.MAX_VALUE;

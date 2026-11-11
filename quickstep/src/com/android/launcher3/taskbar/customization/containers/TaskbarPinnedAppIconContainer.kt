@@ -545,6 +545,18 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         addView(newView, index, lp)
     }
 
+    fun setItemMarginLeftRight(margin: Int) {
+        if (itemMarginLeftRight != margin) {
+            itemMarginLeftRight = margin
+            val count = childCount
+            for (i in 0 until count) {
+                val child = getChildAt(i)
+                child.layoutParams = getLayoutParams(i, count)
+            }
+            requestLayout()
+        }
+    }
+
     companion object {
         /** Returns a new instance of [TaskbarPinnedAppIconContainer]. */
         @JvmStatic
