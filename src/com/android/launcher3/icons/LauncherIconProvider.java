@@ -129,10 +129,7 @@ public class LauncherIconProvider extends IconProvider {
         if (packIcon instanceof AdaptiveIconDrawable) {
             return packIcon;
         }
-        float extraInset = (float) AdaptiveIconDrawable.getExtraInsetFraction();
-        float insetFraction = extraInset / (1.0f + 2.0f * extraInset);
-        Drawable foreground = new InsetDrawable(packIcon, insetFraction);
-        return new AdaptiveIconDrawable(new ColorDrawable(Color.TRANSPARENT), foreground);
+        return new AdaptiveIconDrawable(new ColorDrawable(Color.TRANSPARENT), packIcon);
     }
 
     private synchronized void loadIconPackIfNeeded(String iconPack) {
