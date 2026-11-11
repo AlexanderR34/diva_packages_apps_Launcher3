@@ -363,6 +363,9 @@
     <string name="show_dock_search_title">Mostrar barra de búsqueda del dock</string>
     <string name="show_dock_search_summary">Mostrar barra de Google en la parte inferior de la pantalla de inicio</string>
 
+    <string name="show_all_apps_search_title">Mostrar barra de búsqueda</string>
+    <string name="show_all_apps_search_summary">Mostrar la barra de búsqueda en la parte superior del cajón de aplicaciones</string>
+
     <string name="animation_speed_title">Velocidad de animaciones</string>
 
     <string name="recents_style_title">Estilo de ventanas recientes</string>

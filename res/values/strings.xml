@@ -815,6 +815,9 @@
     <string name="show_dock_search_title">Show dock search bar</string>
     <string name="show_dock_search_summary">Display Google search bar at the bottom of the home screen</string>
 
+    <string name="show_all_apps_search_title">Show search bar</string>
+    <string name="show_all_apps_search_summary">Display search bar at the top of the app drawer</string>
+
     <string name="animation_speed_title">Animation speed</string>
 
     <string name="recents_style_title">Recent apps window style</string>

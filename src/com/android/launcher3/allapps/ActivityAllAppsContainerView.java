@@ -278,14 +278,25 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         setClipChildren(false);
 
         mSearchContainer = inflateSearchBar();
+        boolean showSearch = Utilities.isShowAllAppsSearch(getContext());
+        if (!showSearch) {
+            mSearchContainer.setVisibility(View.GONE);
+            if (mSearchContainer.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp) {
+                mlp.height = 0;
+                mlp.topMargin = 0;
+                mlp.bottomMargin = 0;
+            }
+        }
         if (!isSearchBarFloating()) {
-            // Add the search box above everything else in this container (if the flag is enabled,
-            // it's added to drag layer in onAttach instead).
-            addView(mSearchContainer);
-            // The search container is visually at the top of the all apps UI, and should thus be
-            // focused by default. It's added to end of the children list, so it needs to be
-            // explicitly marked as focused by default.
-            mSearchContainer.setFocusedByDefault(true);
+            if (showSearch) {
+                // Add the search box above everything else in this container (if the flag is enabled,
+                // it's added to drag layer in onAttach instead).
+                addView(mSearchContainer);
+                // The search container is visually at the top of the all apps UI, and should thus be
+                // focused by default. It's added to end of the children list, so it needs to be
+                // explicitly marked as focused by default.
+                mSearchContainer.setFocusedByDefault(true);
+            }
         }
         mSearchUiManager = (SearchUiManager) mSearchContainer;
     }
@@ -340,7 +351,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (isSearchBarFloating()) {
+        if (isSearchBarFloating() && Utilities.isShowAllAppsSearch(getContext())) {
             // Note: for Taskbar this is removed in TaskbarAllAppsController#cleanUpOverlay when the
             // panel is closed. Can't do so in onDetach because we are also a child of drag layer
             // so can't remove its views during that dispatch.
@@ -667,7 +678,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 mActivityContext.getActivityComponent().getSharedAppsPool());
         setupHeader();
 
-        if (isSearchBarFloating()) {
+        if (isSearchBarFloating() && Utilities.isShowAllAppsSearch(getContext())) {
             // Keep the scroller above the search bar.
             RelativeLayout.LayoutParams scrollerLayoutParams =
                     (LayoutParams) mFastScroller.getLayoutParams();
@@ -742,7 +753,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
         removeCustomRules(rvContainer);
         removeCustomRules(getSearchRecyclerView());
-        if (isSearchBarFloating()) {
+        if (isSearchBarFloating() || !Utilities.isShowAllAppsSearch(getContext())) {
             alignParentTop(rvContainer, showTabs);
             alignParentTop(getSearchRecyclerView(), /* tabs= */ false);
         } else {
@@ -776,7 +787,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mAdditionalHeaderRows.forEach(row -> mHeader.onPluginConnected(row, mActivityContext));
 
         removeCustomRules(mHeader);
-        if (isSearchBarFloating()) {
+        if (isSearchBarFloating() || !Utilities.isShowAllAppsSearch(getContext())) {
             alignParentTop(mHeader, false /* includeTabsMargin */);
         } else {
             layoutBelowSearchContainer(mHeader, false /* includeTabsMargin */);
@@ -1645,7 +1656,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                         bottomOffset = mPrivateSpaceBottomExtraSpace;
                     }
                 }
-                if (isSearchBarFloating()) {
+                if (isSearchBarFloating() && Utilities.isShowAllAppsSearch(getContext())) {
                     bottomOffset += mSearchContainer.getHeight();
                 }
                 mRecyclerView.setPadding(mPadding.left, mPadding.top, mPadding.right,

@@ -294,6 +294,9 @@ public class FloatingHeaderView extends LinearLayout implements
 
     int getMaxTranslation() {
         if (mMaxTranslation == 0 && (mTabsHidden || mFloatingRowsCollapsed)) {
+            if (!Utilities.isShowAllAppsSearch(getContext())) {
+                return 0;
+            }
             return getResources().getDimensionPixelSize(R.dimen.all_apps_search_bar_bottom_padding);
         } else if (mMaxTranslation > 0 && mTabsHidden) {
             return mMaxTranslation + getPaddingTop();

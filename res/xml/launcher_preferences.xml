@@ -128,6 +128,13 @@
             android:defaultValue="true"
             android:persistent="true" />
 
+        <SwitchPreference
+            android:key="pref_show_all_apps_search"
+            android:title="@string/show_all_apps_search_title"
+            android:summary="@string/show_all_apps_search_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
         <PreferenceScreen
             android:key="pref_hidden_apps_screen"
             android:title="@string/hidden_apps_title"

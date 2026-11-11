@@ -460,6 +460,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val SHOW_DOCK_SEARCH = backedUpItem(KEY_SHOW_DOCK_SEARCH, true)
 
+        const val KEY_SHOW_ALL_APPS_SEARCH: String = "pref_show_all_apps_search"
+
+        @JvmField
+        val SHOW_ALL_APPS_SEARCH = backedUpItem(KEY_SHOW_ALL_APPS_SEARCH, false)
+
         const val KEY_ANIMATION_SPEED: String = "pref_animation_speed"
 
         @JvmField

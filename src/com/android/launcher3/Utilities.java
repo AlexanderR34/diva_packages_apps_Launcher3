@@ -1747,6 +1747,18 @@ public final class Utilities {
     }
 
     /**
+     * Checks if all apps (drawer) top search bar should be displayed.
+     */
+    public static boolean isShowAllAppsSearch(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.SHOW_ALL_APPS_SEARCH);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
      * Returns animation duration scale factor (0.75f for fast, 1.0f for normal, 1.25f for cinematic).
      */
     public static float getAnimationDurationScale(Context context) {
