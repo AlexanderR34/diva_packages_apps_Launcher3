@@ -894,5 +894,4 @@
     <string name="pref_category_icons_appearance_title">Icons &amp; Appearance</string>
     <string name="pref_category_gestures_animations_title">Gestures &amp; Animations</string>
     <string name="pref_category_security_title">Security &amp; Privacy</string>
-    <string name="pref_category_advanced_title">Advanced</string>
 </resources>

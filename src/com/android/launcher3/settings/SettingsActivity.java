@@ -68,9 +68,6 @@ import com.android.launcher3.util.SettingsCache;
 public class SettingsActivity extends FragmentActivity
         implements OnPreferenceStartFragmentCallback, OnPreferenceStartScreenCallback {
 
-    @VisibleForTesting
-    static final String DEVELOPER_OPTIONS_KEY = "pref_developer_options";
-
     public static final String FIXED_LANDSCAPE_MODE = "pref_fixed_landscape_mode";
 
     private static final String NOTIFICATION_DOTS_PREFERENCE_KEY = "pref_icon_badging";
@@ -170,19 +167,11 @@ public class SettingsActivity extends FragmentActivity
 
         private @Nullable SafeCloseable mSettingCacheSafeCloseable;
 
-        protected boolean mDeveloperOptionsEnabled = false;
-
         private boolean mRestartOnResume = false;
 
         private String mHighLightKey;
 
         private boolean mPreferenceHighlighted = false;
-
-        @Override
-        public void onCreate(@Nullable Bundle savedInstanceState) {
-            mDeveloperOptionsEnabled = true;
-            super.onCreate(savedInstanceState);
-        }
 
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -1180,11 +1169,6 @@ public class SettingsActivity extends FragmentActivity
             switch (preference.getKey()) {
                 case NOTIFICATION_DOTS_PREFERENCE_KEY:
                     return BuildConfig.NOTIFICATION_DOTS_ENABLED;
-                case DEVELOPER_OPTIONS_KEY:
-                    if (IS_STUDIO_BUILD) {
-                        preference.setOrder(0);
-                    }
-                    return mDeveloperOptionsEnabled;
                 case LauncherPrefs.ENABLE_SMARTSPACE_KEY:
                     preference.setOnPreferenceChangeListener((pref, newValue) -> {
                         boolean enabled = (boolean) newValue;

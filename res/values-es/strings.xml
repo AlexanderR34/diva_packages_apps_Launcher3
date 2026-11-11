@@ -461,5 +461,4 @@
     <string name="pref_category_icons_appearance_title">Iconos y apariencia</string>
     <string name="pref_category_gestures_animations_title">Gestos y animaciones</string>
     <string name="pref_category_security_title">Seguridad y privacidad</string>
-    <string name="pref_category_advanced_title">Opciones avanzadas</string>
 </resources>
