@@ -988,6 +988,33 @@ public class SettingsActivity extends FragmentActivity
             });
             screen.addPreference(posPref);
 
+            // 3. Taskbar number of app icons selector (0 to 3)
+            androidx.preference.ListPreference numIconsPref = new androidx.preference.ListPreference(context);
+            numIconsPref.setKey(com.android.launcher3.Utilities.KEY_TASKBAR_NUM_ICONS);
+            numIconsPref.setTitle(R.string.taskbar_num_icons_title);
+            numIconsPref.setDialogTitle(R.string.taskbar_num_icons_title);
+            numIconsPref.setEntries(new CharSequence[] {
+                    getString(R.string.taskbar_num_icons_0),
+                    getString(R.string.taskbar_num_icons_1),
+                    getString(R.string.taskbar_num_icons_2),
+                    getString(R.string.taskbar_num_icons_3)
+            });
+            numIconsPref.setEntryValues(new CharSequence[] {
+                    "0",
+                    "1",
+                    "2",
+                    "3"
+            });
+            int currentNumIcons = com.android.launcher3.Utilities.getTaskbarNumIcons(context);
+            numIconsPref.setValue(String.valueOf(currentNumIcons));
+            numIconsPref.setSummary("%s");
+            numIconsPref.setOnPreferenceChangeListener((p, newVal) -> {
+                com.android.launcher3.Utilities.setTaskbarNumIcons(context, Integer.parseInt((String) newVal));
+                populateTaskbarScreen(screen);
+                return true;
+            });
+            screen.addPreference(numIconsPref);
+
             // 2. Custom pinned apps category (only for custom and hybrid modes)
             if ("custom".equals(currentMode) || "hybrid".equals(currentMode)) {
                 androidx.preference.PreferenceCategory cat = new androidx.preference.PreferenceCategory(context);

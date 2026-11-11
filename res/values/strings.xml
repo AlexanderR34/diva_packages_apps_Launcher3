@@ -872,6 +872,11 @@
     <string name="taskbar_position_title">Phone taskbar arrangement</string>
     <string name="taskbar_position_default">Apps on left, navigation buttons on right (Default)</string>
     <string name="taskbar_position_inverted">Navigation buttons on left, apps on right</string>
+    <string name="taskbar_num_icons_title">Number of taskbar app icons</string>
+    <string name="taskbar_num_icons_0">0 icons (Only All Apps)</string>
+    <string name="taskbar_num_icons_1">1 icon</string>
+    <string name="taskbar_num_icons_2">2 icons (Default)</string>
+    <string name="taskbar_num_icons_3">3 icons</string>
     <string name="taskbar_pinned_category">Pinned Taskbar Apps</string>
     <string name="taskbar_pinned_summary">Toggle switches to choose which apps appear in the taskbar</string>
     <!-- Settings Categories -->

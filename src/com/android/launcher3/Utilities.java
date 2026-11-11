@@ -1957,8 +1957,27 @@ public final class Utilities {
     public static final String KEY_TASKBAR_APPS_MODE = "pref_taskbar_apps_mode"; // "predicted", "dock", "custom", "hybrid"
     public static final String KEY_TASKBAR_CUSTOM_APPS = "pref_taskbar_custom_apps";
     public static final String KEY_TASKBAR_BUTTONS_POSITION = "pref_taskbar_buttons_position";
+    public static final String KEY_TASKBAR_NUM_ICONS = "pref_taskbar_num_icons";
     public static final String TASKBAR_POSITION_DEFAULT = "apps_left_buttons_right";
     public static final String TASKBAR_POSITION_INVERTED = "buttons_left_apps_right";
+
+    public static int getTaskbarNumIcons(Context context) {
+        if (context == null) return 2;
+        try {
+            return Integer.parseInt(LauncherPrefs.getPrefs(context).getString(KEY_TASKBAR_NUM_ICONS, "2"));
+        } catch (Exception e) {
+            try {
+                return LauncherPrefs.getPrefs(context).getInt(KEY_TASKBAR_NUM_ICONS, 2);
+            } catch (Exception e2) {
+                return 2;
+            }
+        }
+    }
+
+    public static void setTaskbarNumIcons(Context context, int count) {
+        if (context == null) return;
+        LauncherPrefs.getPrefs(context).edit().putString(KEY_TASKBAR_NUM_ICONS, String.valueOf(count)).apply();
+    }
 
     public static String getTaskbarButtonsPosition(Context context) {
         if (context == null) return TASKBAR_POSITION_DEFAULT;

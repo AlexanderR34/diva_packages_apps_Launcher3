@@ -38,6 +38,7 @@ import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.enableCursorDrivenWorkflows
 import com.android.launcher3.R
 import com.android.launcher3.Reorderable
+import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.dpToPx
 import com.android.launcher3.Utilities.isRtl
 import com.android.launcher3.celllayout.CellInfo
@@ -166,8 +167,9 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
         // TODO: Migrate this logic to overflow logic when recent app container is ready.
         //  We currently cannot refactor test until recents container is ready.
-        val numMaxIcons = if (isPhone) {
-            if (isLandscape) 8 else 2
+        val numMaxIcons = if (isPhone || activityContext.isThreeButtonNav) {
+            if (isLandscape && !activityContext.isThreeButtonNav) 8
+            else Utilities.getTaskbarNumIcons(activityContext)
         } else {
             activityContext.taskbarSpecsEvaluator.numShownHotseatIcons
         }
@@ -498,8 +500,9 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
     fun rearrangeItemsForDrag() {
         val visibleCount = getVisibleChildCount()
-        val maxIcons = if (isPhone) {
-            if (isLandscape) 8 else 2
+        val maxIcons = if (isPhone || activityContext.isThreeButtonNav) {
+            if (isLandscape && !activityContext.isThreeButtonNav) 8
+            else Utilities.getTaskbarNumIcons(activityContext)
         } else {
             activityContext.taskbarSpecsEvaluator.numShownHotseatIcons
         }

@@ -16,6 +16,7 @@
 
 package com.android.launcher3.taskbar.customization
 
+import com.android.launcher3.Utilities
 import com.android.launcher3.taskbar.TaskbarActivityContext
 import com.android.launcher3.taskbar.TaskbarPopupController
 
@@ -54,16 +55,18 @@ class TaskbarSpecsEvaluator(
 
     val numShownHotseatIcons
         get() =
-            if (isPhone) {
-                if (isLandscape) 8 else 2
+            if (isPhone || taskbarActivityContext.isThreeButtonNav) {
+                if (isLandscape && !taskbarActivityContext.isThreeButtonNav) 8
+                else Utilities.getTaskbarNumIcons(taskbarActivityContext)
             } else if (TaskbarPopupController.canPinAppsOverflow())
                 taskbarActivityContext.deviceProfile.inv.numShownHotseatIcons
             else taskbarActivityContext.deviceProfile.hotseatProfile.numShownIcons
 
     val maxPinnableCount
         get() =
-            if (isPhone) {
-                if (isLandscape) 8 else 2
+            if (isPhone || taskbarActivityContext.isThreeButtonNav) {
+                if (isLandscape && !taskbarActivityContext.isThreeButtonNav) 8
+                else Utilities.getTaskbarNumIcons(taskbarActivityContext)
             } else if (TaskbarPopupController.canPinAppsOverflow()) {
                 taskbarActivityContext.deviceProfile.inv.numDatabaseHotseatIcons
             } else {

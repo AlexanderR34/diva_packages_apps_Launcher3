@@ -439,6 +439,11 @@
     <string name="taskbar_position_title">Disposición en teléfono</string>
     <string name="taskbar_position_default">Apps a la izquierda, botones a la derecha (Por defecto)</string>
     <string name="taskbar_position_inverted">Botones a la izquierda, apps a la derecha</string>
+    <string name="taskbar_num_icons_title">Número de iconos de aplicaciones</string>
+    <string name="taskbar_num_icons_0">0 iconos (Solo cajón de apps)</string>
+    <string name="taskbar_num_icons_1">1 icono</string>
+    <string name="taskbar_num_icons_2">2 iconos (Por defecto)</string>
+    <string name="taskbar_num_icons_3">3 iconos</string>
     <string name="taskbar_pinned_category">Apps fijadas en Barra de tareas</string>
     <string name="taskbar_pinned_summary">Activa o desactiva las apps que desees ver en la barra de tareas</string>
     <!-- Settings Categories -->
