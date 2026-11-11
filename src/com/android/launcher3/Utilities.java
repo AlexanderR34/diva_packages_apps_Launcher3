@@ -960,6 +960,19 @@ public final class Utilities {
     }
 
     /**
+     * Returns the user configured taskbar app drawer background blur intensity (0 to 100 percent).
+     */
+    public static int getTaskbarAllAppsBlurIntensity(Context context) {
+        if (context == null) return 100;
+        try {
+            int val = LauncherPrefs.get(context).get(LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY);
+            return (val >= 0 && val <= 100) ? val : 100;
+        } catch (Exception e) {
+            return 100;
+        }
+    }
+
+    /**
      * Returns the user configured recents background blur intensity (0 to 100 percent).
      */
     public static int getRecentsBackgroundBlurIntensity(Context context) {

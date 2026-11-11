@@ -121,6 +121,17 @@
             launcher:showSeekBarValue="true"
             launcher:updatesContinuously="true" />
 
+        <SeekBarPreference
+            android:key="pref_taskbar_allapps_blur_intensity"
+            android:title="@string/taskbar_allapps_blur_intensity_title"
+            android:summary="@string/taskbar_allapps_blur_intensity_summary"
+            android:defaultValue="100"
+            android:max="100"
+            android:min="0"
+            launcher:min="0"
+            launcher:showSeekBarValue="true"
+            launcher:updatesContinuously="true" />
+
         <SwitchPreference
             android:key="pref_all_apps_predictions"
             android:title="@string/all_apps_predictions_title"

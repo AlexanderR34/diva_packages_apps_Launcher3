@@ -716,8 +716,10 @@
 
     <!-- Visuals and blur customization -->
     <string name="interface_customization_title">Visuals &amp; interface</string>
-    <string name="allapps_blur_intensity_title">App drawer background blur</string>
-    <string name="allapps_blur_intensity_summary">Adjust background blur level in the app drawer (0% disables blur)</string>
+    <string name="allapps_blur_intensity_title">Main app drawer blur</string>
+    <string name="allapps_blur_intensity_summary">Adjust background blur level and card transparency in the main app drawer (0% disables blur)</string>
+    <string name="taskbar_allapps_blur_intensity_title">Taskbar app drawer blur</string>
+    <string name="taskbar_allapps_blur_intensity_summary">Adjust background blur level and card transparency in the taskbar app drawer (0% disables blur)</string>
     <string name="recents_background_blur_intensity_title">Recents background blur</string>
     <string name="recents_background_blur_intensity_summary">Adjust background blur level in overview and recents (0% disables blur)</string>
     <string name="blur_intensity_title">Background blur intensity</string>

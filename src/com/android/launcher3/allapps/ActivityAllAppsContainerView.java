@@ -348,6 +348,17 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
     }
 
+    private final com.android.launcher3.LauncherPrefs.LauncherPrefChangeListener mBlurChangeListener = key -> {
+        if (com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_BLUR_INTENSITY.equals(key)
+                || com.android.launcher3.LauncherPrefs.KEY_TASKBAR_ALLAPPS_BLUR_INTENSITY.equals(key)) {
+            invalidateHeader();
+            if (mScrimView != null) {
+                mScrimView.invalidate();
+            }
+            invalidate();
+        }
+    };
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -359,12 +370,18 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mSearchUiDelegate.onInitializeSearchBar();
         }
         mActivityContext.addOnDeviceProfileChangeListener(this);
+        com.android.launcher3.LauncherPrefs.get(getContext()).addListener(mBlurChangeListener,
+                com.android.launcher3.LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
+                com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY);
     }
 
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         mActivityContext.removeOnDeviceProfileChangeListener(this);
+        com.android.launcher3.LauncherPrefs.get(getContext()).removeListener(mBlurChangeListener,
+                com.android.launcher3.LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
+                com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY);
     }
 
     public SearchUiManager getSearchUiManager() {
@@ -849,14 +866,25 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 : ColorUtils.blendARGB(getBackgroundColor(), mHeaderProtectionColor, blendRatio);
     }
 
+    public int getEffectiveBlurIntensity() {
+        if (mActivityContext instanceof com.android.launcher3.taskbar.overlay.TaskbarOverlayContext) {
+            return Utilities.getTaskbarAllAppsBlurIntensity(getContext());
+        }
+        return Utilities.getAllAppsBlurIntensity(getContext());
+    }
+
     int getBackgroundColor() {
-        return isBackgroundBlurEnabled()
-                ? mBottomSheetBackgroundColorOverBlur
-                : mBottomSheetBackgroundColorBlurFallback;
+        int blurIntensity = getEffectiveBlurIntensity();
+        if (blurIntensity <= 0 || !isBackgroundBlurEnabled()) {
+            return mBottomSheetBackgroundColorBlurFallback;
+        }
+        float ratio = blurIntensity / 100f;
+        return ColorUtils.blendARGB(mBottomSheetBackgroundColorBlurFallback,
+                mBottomSheetBackgroundColorOverBlur, ratio);
     }
 
     boolean isBackgroundBlurEnabled() {
-        return mActivityContext.isAllAppsBackgroundBlurEnabled();
+        return getEffectiveBlurIntensity() > 0 && mActivityContext.isAllAppsBackgroundBlurEnabled();
     }
 
     /**

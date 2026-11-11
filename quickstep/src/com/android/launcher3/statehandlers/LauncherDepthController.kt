@@ -32,7 +32,7 @@ class LauncherDepthController(
 ) : DepthController<LauncherState, QuickstepLauncher>(launcher, blurState) {
 
     override fun shouldBlur(): Boolean {
-        return super.shouldBlur() && !Flags.allAppsSurface()
+        return super.shouldBlur()
     }
 
     override fun onDepthAndBlurApplied() {
@@ -43,10 +43,6 @@ class LauncherDepthController(
     /** Returns `true` if the workspace should be blurred. This return value is only for tests. */
     @VisibleForTesting
     fun blurWorkspaceDepthTargets(): Boolean {
-        if (Flags.allAppsSurface()) {
-            // AllApps is in a separate layer, so we use background blur and don't blur views.
-            return false
-        }
         val stateManager = launcher.stateManager
         val targetState = stateManager.targetState ?: stateManager.state
         // Only blur workspace if the current state wants to blur based on the target state.

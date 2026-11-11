@@ -134,7 +134,8 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
             // If we are not animating, we can jump to the end state.
             mAllAppsCallbacks.onAllAppsTransitionEnd(true);
             setTranslationShift(TRANSLATION_SHIFT_OPENED);
-            mBlurRadius = mMaxBlurRadius;
+            int blurIntensity = com.android.launcher3.Utilities.getTaskbarAllAppsBlurIntensity(getContext());
+            mBlurRadius = (int) (mMaxBlurRadius * (blurIntensity / 100f));
             return;
         }
 
@@ -248,7 +249,9 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     @Override
     protected void setTranslationShift(float shift) {
         super.setTranslationShift(shift);
-        mBlurRadius = (int) (mMaxBlurRadius * (1 - shift));
+        int blurIntensity = com.android.launcher3.Utilities.getTaskbarAllAppsBlurIntensity(getContext());
+        float intensityScale = blurIntensity / 100f;
+        mBlurRadius = (int) (mMaxBlurRadius * (1 - shift) * intensityScale);
         setScrimAlpha(1 - shift);
     }
 
@@ -286,7 +289,8 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     public void onDeviceProfileChanged(DeviceProfile dp) {
         setShiftRange(dp.getAllAppsProfile().getShiftRange());
         setTranslationShift(TRANSLATION_SHIFT_OPENED);
-        mBlurRadius = mMaxBlurRadius;
+        int blurIntensity = com.android.launcher3.Utilities.getTaskbarAllAppsBlurIntensity(getContext());
+        mBlurRadius = (int) (mMaxBlurRadius * (blurIntensity / 100f));
     }
 
     private void setShiftRange(float shiftRange) {

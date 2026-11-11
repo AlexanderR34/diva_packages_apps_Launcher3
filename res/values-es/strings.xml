@@ -284,8 +284,10 @@
 
     <!-- Visuals and blur customization -->
     <string name="interface_customization_title">Interfaz y efectos visuales</string>
-    <string name="allapps_blur_intensity_title">Desenfoque del cajón de apps</string>
-    <string name="allapps_blur_intensity_summary">Regula el nivel de desenfoque de fondo en el cajón de aplicaciones (0% desactiva el blur)</string>
+    <string name="allapps_blur_intensity_title">Desenfoque del cajón de apps principal</string>
+    <string name="allapps_blur_intensity_summary">Regula el nivel de desenfoque y transparencia de la tarjeta del cajón principal (0% desactiva el blur)</string>
+    <string name="taskbar_allapps_blur_intensity_title">Desenfoque del cajón de la barra de tareas</string>
+    <string name="taskbar_allapps_blur_intensity_summary">Regula el nivel de desenfoque y transparencia de la tarjeta del cajón de la barra de tareas (0% desactiva el blur)</string>
     <string name="recents_background_blur_intensity_title">Desenfoque de fondo en recientes</string>
     <string name="recents_background_blur_intensity_summary">Regula el nivel de desenfoque de fondo en la vista de recientes (0% desactiva el blur)</string>
     <string name="blur_intensity_title">Intensidad del desenfoque</string>

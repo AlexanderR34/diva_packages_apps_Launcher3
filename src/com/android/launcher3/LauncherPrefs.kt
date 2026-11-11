@@ -488,6 +488,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val ALLAPPS_BLUR_INTENSITY = backedUpItem(KEY_ALLAPPS_BLUR_INTENSITY, 100)
 
+        const val KEY_TASKBAR_ALLAPPS_BLUR_INTENSITY: String = "pref_taskbar_allapps_blur_intensity"
+
+        @JvmField
+        val TASKBAR_ALLAPPS_BLUR_INTENSITY = backedUpItem(KEY_TASKBAR_ALLAPPS_BLUR_INTENSITY, 100)
+
         const val KEY_RECENTS_BACKGROUND_BLUR_INTENSITY: String = "pref_recents_background_blur_intensity"
 
         @JvmField

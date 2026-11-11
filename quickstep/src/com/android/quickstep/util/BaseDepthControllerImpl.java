@@ -172,6 +172,7 @@ public class BaseDepthControllerImpl<
         LauncherPrefChangeListener blurIntensityListener = key -> {
             if (LauncherPrefs.KEY_BLUR_INTENSITY.equals(key)
                     || LauncherPrefs.KEY_ALLAPPS_BLUR_INTENSITY.equals(key)
+                    || LauncherPrefs.KEY_TASKBAR_ALLAPPS_BLUR_INTENSITY.equals(key)
                     || LauncherPrefs.KEY_RECENTS_BACKGROUND_BLUR_INTENSITY.equals(key)) {
                 applyDepthAndBlur(null, true, false);
             }
@@ -180,11 +181,13 @@ public class BaseDepthControllerImpl<
                 blurIntensityListener,
                 LauncherPrefs.BLUR_INTENSITY,
                 LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
+                LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY,
                 LauncherPrefs.RECENTS_BACKGROUND_BLUR_INTENSITY);
         mContainer.closeOnDestroy(() -> LauncherPrefs.get(container.asContext()).removeListener(
                 blurIntensityListener,
                 LauncherPrefs.BLUR_INTENSITY,
                 LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
+                LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY,
                 LauncherPrefs.RECENTS_BACKGROUND_BLUR_INTENSITY));
     }
 
