@@ -348,7 +348,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
     }
 
-    private final com.android.launcher3.LauncherPrefs.LauncherPrefChangeListener mBlurChangeListener = key -> {
+    private final com.android.launcher3.LauncherPrefChangeListener mBlurChangeListener = key -> {
         if (com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_BLUR_INTENSITY.equals(key)
                 || com.android.launcher3.LauncherPrefs.KEY_TASKBAR_ALLAPPS_BLUR_INTENSITY.equals(key)) {
             invalidateHeader();
