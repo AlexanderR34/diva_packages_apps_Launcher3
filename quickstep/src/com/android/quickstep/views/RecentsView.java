@@ -2647,19 +2647,52 @@ public abstract class RecentsView<
 
     public boolean isRunningTaskBlurred() {
         TaskView runningTaskView = getRunningTaskView();
-        if (runningTaskView == null) {
-            return false;
+        if (runningTaskView != null) {
+            for (TaskContainer container : runningTaskView.getTaskContainers()) {
+                if (container.getTask() != null) {
+                    String pkg = null;
+                    if (container.getTask().key != null) {
+                        pkg = container.getTask().key.getPackageName();
+                    }
+                    if (pkg == null && container.getTask().getTopComponent() != null) {
+                        pkg = container.getTask().getTopComponent().getPackageName();
+                    }
+                    if (isPackageBlurredOrLocked(pkg)) {
+                        return true;
+                    }
+                }
+            }
         }
-        for (TaskContainer container : runningTaskView.getTaskContainers()) {
-            if (container.getTask() != null && container.getTask().key != null) {
-                String pkg = container.getTask().key.getPackageName();
-                if (Utilities.isPackageBlurredInRecents(getContext(), pkg)
-                        || Utilities.isAppLocked(getContext(), pkg)) {
+        if (mActiveGestureGroupedTaskInfo != null) {
+            if (mActiveGestureGroupedTaskInfo.getTaskInfo1() != null) {
+                String pkg = mActiveGestureGroupedTaskInfo.getTaskInfo1().baseActivity != null
+                        ? mActiveGestureGroupedTaskInfo.getTaskInfo1().baseActivity.getPackageName()
+                        : (mActiveGestureGroupedTaskInfo.getTaskInfo1().topActivity != null
+                        ? mActiveGestureGroupedTaskInfo.getTaskInfo1().topActivity.getPackageName() : null);
+                if (isPackageBlurredOrLocked(pkg)) {
+                    return true;
+                }
+            }
+            if (mActiveGestureGroupedTaskInfo.getTaskInfo2() != null) {
+                String pkg = mActiveGestureGroupedTaskInfo.getTaskInfo2().baseActivity != null
+                        ? mActiveGestureGroupedTaskInfo.getTaskInfo2().baseActivity.getPackageName()
+                        : (mActiveGestureGroupedTaskInfo.getTaskInfo2().topActivity != null
+                        ? mActiveGestureGroupedTaskInfo.getTaskInfo2().topActivity.getPackageName() : null);
+                if (isPackageBlurredOrLocked(pkg)) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    public boolean isPackageBlurredOrLocked(@Nullable String pkg) {
+        if (pkg == null) return false;
+        com.android.launcher3.Launcher launcher = mContainer instanceof com.android.launcher3.Launcher
+                ? (com.android.launcher3.Launcher) mContainer : null;
+        boolean isLocked = Utilities.isAppLocked(getContext(), pkg)
+                && (launcher == null || !launcher.isAppTemporarilyUnlocked(pkg));
+        return isLocked || Utilities.isPackageBlurredInRecents(getContext(), pkg);
     }
 
     @Nullable
@@ -2960,10 +2993,8 @@ public abstract class RecentsView<
         setCurrentTask(runningTaskViewId);
 
         runOnPageScrollsInitialized(() -> setCurrentPage(getRunningTaskIndex()));
-        boolean canDrawLiveTile = mEnableDrawingLiveTile
-                && mRemoteTargetHandles != null
-                && !isRunningTaskBlurred();
-        setRunningTaskViewShowScreenshot(!canDrawLiveTile);
+        boolean isRunningTaskBlurred = isRunningTaskBlurred();
+        setRunningTaskViewShowScreenshot(isRunningTaskBlurred);
         setRunningTaskHidden(runningTaskTileHidden);
         // Update task size after setting current task.
         updateTaskSize();
