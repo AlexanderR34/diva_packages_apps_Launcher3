@@ -271,17 +271,6 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
         if (!finalState.displayOverviewTasksAsGrid(mContainer.getDeviceProfile())) {
             setOverviewGridEnabled(false);
         }
-        if (finalState.isRecentsViewVisible()) {
-            if (isRunningTaskBlurred()) {
-                setEnableDrawingLiveTile(false);
-                setRunningTaskViewShowScreenshot(true);
-                mBlurUtils.setDrawLiveTileBelowRecents(false);
-                switchToScreenshot(() -> finishRecentsAnimation(/* toHome= */ true, /* shouldPip= */ false, null));
-            } else if (getEnableDrawingLiveTile()) {
-                setRunningTaskViewShowScreenshot(false);
-                redrawLiveTile();
-            }
-        }
         if (!finalState.isRecentsViewVisible()) {
             // Clean-up logic that occurs when recents is no longer in use/visible.
             reset();

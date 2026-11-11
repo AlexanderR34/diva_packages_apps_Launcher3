@@ -276,11 +276,7 @@ class TaskContainer(
                 TaskUiStateMapper.toTaskAppTimerUiState(canShowAppTimer, stagePosition, state),
                 state?.taskId,
             )
-            if (isAppLocked) {
-                thumbnailData = null
-            } else if (thumbnailData == null && state is TaskData.Data) {
-                thumbnailData = state.thumbnailData
-            }
+            thumbnailData = if (isAppLocked) null else (if (state is TaskData.Data) state.thumbnailData else null)
             overlay.setThumbnailState(thumbnailData)
             lastBlurRadius = -1f
             applyRecentsBlurIfNeeded()
