@@ -168,8 +168,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         // TODO: Migrate this logic to overflow logic when recent app container is ready.
         //  We currently cannot refactor test until recents container is ready.
         val numMaxIcons = if (isPhone || activityContext.isThreeButtonNav) {
-            if (isLandscape && !activityContext.isThreeButtonNav) 8
-            else Utilities.getTaskbarNumIcons(activityContext)
+            Utilities.getTaskbarNumIconsForOrientation(activityContext, isLandscape)
         } else {
             activityContext.taskbarSpecsEvaluator.numShownHotseatIcons
         }
@@ -501,8 +500,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
     fun rearrangeItemsForDrag() {
         val visibleCount = getVisibleChildCount()
         val maxIcons = if (isPhone || activityContext.isThreeButtonNav) {
-            if (isLandscape && !activityContext.isThreeButtonNav) 8
-            else Utilities.getTaskbarNumIcons(activityContext)
+            Utilities.getTaskbarNumIconsForOrientation(activityContext, isLandscape)
         } else {
             activityContext.taskbarSpecsEvaluator.numShownHotseatIcons
         }

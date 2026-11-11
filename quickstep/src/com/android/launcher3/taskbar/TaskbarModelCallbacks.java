@@ -91,7 +91,8 @@ public class TaskbarModelCallbacks implements
                     if (com.android.launcher3.Utilities.KEY_TASKBAR_APPS_MODE.equals(key)
                             || com.android.launcher3.Utilities.KEY_TASKBAR_CUSTOM_APPS.equals(key)
                             || com.android.launcher3.Utilities.KEY_TASKBAR_BUTTONS_POSITION.equals(key)
-                            || com.android.launcher3.Utilities.KEY_TASKBAR_NUM_ICONS.equals(key)) {
+                            || com.android.launcher3.Utilities.KEY_TASKBAR_NUM_ICONS.equals(key)
+                            || com.android.launcher3.Utilities.KEY_TASKBAR_NUM_ICONS_LANDSCAPE.equals(key)) {
                         getTaskbarUiThread().execute(() -> {
                             commitItemsToUI(true);
                             if (mControllers != null && mControllers.navbarButtonsViewController != null) {

@@ -1958,6 +1958,7 @@ public final class Utilities {
     public static final String KEY_TASKBAR_CUSTOM_APPS = "pref_taskbar_custom_apps";
     public static final String KEY_TASKBAR_BUTTONS_POSITION = "pref_taskbar_buttons_position";
     public static final String KEY_TASKBAR_NUM_ICONS = "pref_taskbar_num_icons";
+    public static final String KEY_TASKBAR_NUM_ICONS_LANDSCAPE = "pref_taskbar_num_icons_landscape";
     public static final String TASKBAR_POSITION_DEFAULT = "apps_left_buttons_right";
     public static final String TASKBAR_POSITION_INVERTED = "buttons_left_apps_right";
 
@@ -1977,6 +1978,28 @@ public final class Utilities {
     public static void setTaskbarNumIcons(Context context, int count) {
         if (context == null) return;
         LauncherPrefs.getPrefs(context).edit().putString(KEY_TASKBAR_NUM_ICONS, String.valueOf(count)).apply();
+    }
+
+    public static int getTaskbarNumIconsLandscape(Context context) {
+        if (context == null) return 6;
+        try {
+            return Integer.parseInt(LauncherPrefs.getPrefs(context).getString(KEY_TASKBAR_NUM_ICONS_LANDSCAPE, "6"));
+        } catch (Exception e) {
+            try {
+                return LauncherPrefs.getPrefs(context).getInt(KEY_TASKBAR_NUM_ICONS_LANDSCAPE, 6);
+            } catch (Exception e2) {
+                return 6;
+            }
+        }
+    }
+
+    public static void setTaskbarNumIconsLandscape(Context context, int count) {
+        if (context == null) return;
+        LauncherPrefs.getPrefs(context).edit().putString(KEY_TASKBAR_NUM_ICONS_LANDSCAPE, String.valueOf(count)).apply();
+    }
+
+    public static int getTaskbarNumIconsForOrientation(Context context, boolean isLandscape) {
+        return isLandscape ? getTaskbarNumIconsLandscape(context) : getTaskbarNumIcons(context);
     }
 
     public static String getTaskbarButtonsPosition(Context context) {

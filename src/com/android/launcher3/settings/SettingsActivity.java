@@ -1015,6 +1015,41 @@ public class SettingsActivity extends FragmentActivity
             });
             screen.addPreference(numIconsPref);
 
+            // 4. Taskbar number of app icons selector - Landscape (0 to 7)
+            androidx.preference.ListPreference numIconsLandPref = new androidx.preference.ListPreference(context);
+            numIconsLandPref.setKey(com.android.launcher3.Utilities.KEY_TASKBAR_NUM_ICONS_LANDSCAPE);
+            numIconsLandPref.setTitle(R.string.taskbar_num_icons_landscape_title);
+            numIconsLandPref.setDialogTitle(R.string.taskbar_num_icons_landscape_title);
+            numIconsLandPref.setEntries(new CharSequence[] {
+                    getString(R.string.taskbar_num_icons_0),
+                    getString(R.string.taskbar_num_icons_1),
+                    getString(R.string.taskbar_num_icons_2),
+                    getString(R.string.taskbar_num_icons_3),
+                    getString(R.string.taskbar_num_icons_4),
+                    getString(R.string.taskbar_num_icons_5),
+                    getString(R.string.taskbar_num_icons_6),
+                    getString(R.string.taskbar_num_icons_7)
+            });
+            numIconsLandPref.setEntryValues(new CharSequence[] {
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7"
+            });
+            int currentNumIconsLand = com.android.launcher3.Utilities.getTaskbarNumIconsLandscape(context);
+            numIconsLandPref.setValue(String.valueOf(currentNumIconsLand));
+            numIconsLandPref.setSummary("%s");
+            numIconsLandPref.setOnPreferenceChangeListener((p, newVal) -> {
+                com.android.launcher3.Utilities.setTaskbarNumIconsLandscape(context, Integer.parseInt((String) newVal));
+                populateTaskbarScreen(screen);
+                return true;
+            });
+            screen.addPreference(numIconsLandPref);
+
             // 2. Custom pinned apps category (only for custom and hybrid modes)
             if ("custom".equals(currentMode) || "hybrid".equals(currentMode)) {
                 androidx.preference.PreferenceCategory cat = new androidx.preference.PreferenceCategory(context);

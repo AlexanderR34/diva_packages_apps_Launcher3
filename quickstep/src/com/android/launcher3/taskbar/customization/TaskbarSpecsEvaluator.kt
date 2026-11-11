@@ -56,8 +56,7 @@ class TaskbarSpecsEvaluator(
     val numShownHotseatIcons
         get() =
             if (isPhone || taskbarActivityContext.isThreeButtonNav) {
-                if (isLandscape && !taskbarActivityContext.isThreeButtonNav) 8
-                else Utilities.getTaskbarNumIcons(taskbarActivityContext)
+                Utilities.getTaskbarNumIconsForOrientation(taskbarActivityContext, isLandscape)
             } else if (TaskbarPopupController.canPinAppsOverflow())
                 taskbarActivityContext.deviceProfile.inv.numShownHotseatIcons
             else taskbarActivityContext.deviceProfile.hotseatProfile.numShownIcons
@@ -65,8 +64,7 @@ class TaskbarSpecsEvaluator(
     val maxPinnableCount
         get() =
             if (isPhone || taskbarActivityContext.isThreeButtonNav) {
-                if (isLandscape && !taskbarActivityContext.isThreeButtonNav) 8
-                else Utilities.getTaskbarNumIcons(taskbarActivityContext)
+                Utilities.getTaskbarNumIconsForOrientation(taskbarActivityContext, isLandscape)
             } else if (TaskbarPopupController.canPinAppsOverflow()) {
                 taskbarActivityContext.deviceProfile.inv.numDatabaseHotseatIcons
             } else {
