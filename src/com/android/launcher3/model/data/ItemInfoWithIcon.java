@@ -385,9 +385,73 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
             customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, getTargetPackage());
         }
         if (customBmp != null) {
-            // Render custom app icons cleanly without any black box or shadowLayer behind them.
-            // Preserves pure transparency for third-party icons, PNG cutouts, and custom assets.
-            FastBitmapDrawable customDrawable = new FastBitmapDrawable(customBmp);
+            // Render custom app icons smoothly adapted to the launcher/system icon shape (circle, squircle, etc.)
+            // using hardware-accelerated BitmapShader path clipping without dark shadow layers or black boxes.
+            final IconShape targetShape = (iconShape != null && iconShape.path != null)
+                    ? iconShape
+                    : IconShape.EMPTY;
+            BitmapInfo customInfo = BitmapInfo.of(customBmp, bitmap != null ? bitmap.color : 0, targetShape);
+            com.android.launcher3.icons.FastBitmapDrawableDelegate.DelegateFactory customFactory =
+                    (bInfo, shape, p, host) -> new com.android.launcher3.icons.FastBitmapDrawableDelegate() {
+                        private final android.graphics.Path mClipPath = new android.graphics.Path();
+                        private final android.graphics.Matrix mMatrix = new android.graphics.Matrix();
+                        private final android.graphics.BitmapShader mShader =
+                                new android.graphics.BitmapShader(
+                                        bInfo.icon,
+                                        android.graphics.Shader.TileMode.CLAMP,
+                                        android.graphics.Shader.TileMode.CLAMP);
+                        private final android.graphics.Paint mPaint =
+                                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+
+                        @Override
+                        public void drawContent(
+                                BitmapInfo info,
+                                IconShape s,
+                                android.graphics.Canvas canvas,
+                                android.graphics.Rect bounds,
+                                android.graphics.Paint paint) {
+                            if (info == null || info.icon == null || info.icon.isRecycled()) return;
+                            IconShape activeShape = (s != null && s.path != null && s.pathSize > 0)
+                                    ? s
+                                    : targetShape;
+                            if (activeShape != null && activeShape.path != null && activeShape.pathSize > 0) {
+                                mClipPath.reset();
+                                mMatrix.reset();
+                                mMatrix.setRectToRect(
+                                        new android.graphics.RectF(0, 0, activeShape.pathSize, activeShape.pathSize),
+                                        new android.graphics.RectF(bounds),
+                                        android.graphics.Matrix.ScaleToFit.FILL);
+                                activeShape.path.transform(mMatrix, mClipPath);
+
+                                mMatrix.reset();
+                                mMatrix.setRectToRect(
+                                        new android.graphics.RectF(0, 0, info.icon.getWidth(), info.icon.getHeight()),
+                                        new android.graphics.RectF(bounds),
+                                        android.graphics.Matrix.ScaleToFit.FILL);
+                                mShader.setLocalMatrix(mMatrix);
+                                mPaint.setShader(mShader);
+                                mPaint.setColorFilter(paint.getColorFilter());
+                                mPaint.setAlpha(paint.getAlpha());
+
+                                canvas.drawPath(mClipPath, mPaint);
+                            } else {
+                                canvas.drawBitmap(info.icon, null, bounds, paint);
+                            }
+                        }
+                    };
+
+            android.graphics.drawable.Drawable badge =
+                    ((creationFlags & BitmapInfo.FLAG_NO_BADGE) == 0 && bitmap != null)
+                            ? bitmap.getBadgeDrawable(context, (creationFlags & BitmapInfo.FLAG_THEMED) != 0)
+                            : null;
+
+            FastBitmapDrawable customDrawable = new FastBitmapDrawable(
+                    customInfo,
+                    targetShape,
+                    customFactory,
+                    creationFlags,
+                    1f,
+                    badge);
             customDrawable.setDisabled(isDisabled());
             return customDrawable;
         }
