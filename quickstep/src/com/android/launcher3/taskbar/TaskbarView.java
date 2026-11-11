@@ -1498,43 +1498,42 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         int centerAlignIconEnd = (right + left + spaceNeeded) / 2;
         int iconEnd;
         if (isThreeButton) {
-            int phoneSideMargin = Math.max(mItemMarginLeftRight * 2,
-                    (int) (16 * getResources().getDisplayMetrics().density));
+            int sideMargin = (int) (8 * getResources().getDisplayMetrics().density);
             boolean isInverted = com.android.launcher3.Utilities.isTaskbarInverted(getContext());
             if (!isInverted) {
-                // Default: Apps on left, nav buttons on right
-                iconEnd = left + phoneSideMargin + spaceNeeded;
+                // Default: Apps on left, nav buttons on right (pegged cleanly to the left)
+                iconEnd = sideMargin + spaceNeeded;
             } else {
-                // Inverted: Nav buttons on left, apps on right
-                iconEnd = right - phoneSideMargin;
+                // Inverted: Nav buttons on left, apps on right (pegged cleanly to the right)
+                iconEnd = (right - left) - sideMargin;
             }
         } else {
             // Gesture navigation mode on phones and tablets: perfectly centered
             iconEnd = centerAlignIconEnd;
-        }
-        if (mShouldTryStartAlign && !isPhone) {
-            int startSpacingPx =
-                    deviceProfile.getHotseatProfile().getInlineNavButtonsEndSpacingPx();
-            if (mControllerCallbacks.isBubbleBarEnabled()
-                    && mBubbleBarLocation != null
-                    && mActivityContext.shouldStartAlignTaskbar()) {
-                iconEnd = (int) getTaskBarIconsEndForBubbleBarLocation(mBubbleBarLocation);
-            } else {
-                if (layoutRtl) {
-                    iconEnd = right - startSpacingPx;
+            if (mShouldTryStartAlign && !isPhone) {
+                int startSpacingPx =
+                        deviceProfile.getHotseatProfile().getInlineNavButtonsEndSpacingPx();
+                if (mControllerCallbacks.isBubbleBarEnabled()
+                        && mBubbleBarLocation != null
+                        && mActivityContext.shouldStartAlignTaskbar()) {
+                    iconEnd = (int) getTaskBarIconsEndForBubbleBarLocation(mBubbleBarLocation);
                 } else {
-                    iconEnd = startSpacingPx + spaceNeeded;
-                }
-                boolean needMoreSpaceForNav = layoutRtl
-                        ? navSpaceNeeded > (iconEnd - spaceNeeded)
-                        : iconEnd > (right - navSpaceNeeded);
-                if (needMoreSpaceForNav && !mActivityContext.shouldStartAlignTaskbar()
-                        && !deviceProfile.getDeviceProperties().isPhone()) {
-                    // Add offset to account for nav bar when taskbar is centered
-                    int offset = layoutRtl
-                            ? navSpaceNeeded - (centerAlignIconEnd - spaceNeeded)
-                            : (right - navSpaceNeeded) - centerAlignIconEnd;
-                    iconEnd = centerAlignIconEnd + offset;
+                    if (layoutRtl) {
+                        iconEnd = right - startSpacingPx;
+                    } else {
+                        iconEnd = startSpacingPx + spaceNeeded;
+                    }
+                    boolean needMoreSpaceForNav = layoutRtl
+                            ? navSpaceNeeded > (iconEnd - spaceNeeded)
+                            : iconEnd > (right - navSpaceNeeded);
+                    if (needMoreSpaceForNav && !mActivityContext.shouldStartAlignTaskbar()
+                            && !deviceProfile.getDeviceProperties().isPhone()) {
+                        // Add offset to account for nav bar when taskbar is centered
+                        int offset = layoutRtl
+                                ? navSpaceNeeded - (centerAlignIconEnd - spaceNeeded)
+                                : (right - navSpaceNeeded) - centerAlignIconEnd;
+                        iconEnd = centerAlignIconEnd + offset;
+                    }
                 }
             }
         }
@@ -1657,9 +1656,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         if (hasVisibleChildren && minLeft < maxRight) {
             final boolean isPhone3Button = mActivityContext.isThreeButtonNav();
             if (isPhone3Button) {
-                int pillSidePadding = Math.max(mItemMarginLeftRight * 2,
-                        (int) (16 * getResources().getDisplayMetrics().density));
-                mIconLayoutBounds.left = minLeft - pillSidePadding;
+                int pillSidePadding = Math.max(mItemMarginLeftRight,
+                        (int) (8 * getResources().getDisplayMetrics().density));
+                mIconLayoutBounds.left = Math.max(0, minLeft - pillSidePadding);
                 mIconLayoutBounds.right = maxRight + pillSidePadding;
             } else {
                 mIconLayoutBounds.left = minLeft - mItemMarginLeftRight;
@@ -1667,7 +1666,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
             }
         }
 
-        int minWidth = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
+        final boolean isThreeBtn = mActivityContext.isThreeButtonNav();
+        int minWidth = (isThreeBtn || mActivityContext.getDeviceProfile().getDeviceProperties().isPhone())
                 ? 0
                 : Math.round(mTransientTaskbarMinWidth);
         if (minWidth > 0 && mIconLayoutBounds.right - mIconLayoutBounds.left < minWidth) {
