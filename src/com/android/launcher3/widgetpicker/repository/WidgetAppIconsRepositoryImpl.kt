@@ -16,6 +16,10 @@
 
 package com.android.launcher3.widgetpicker.repository
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.IconCache
 import com.android.launcher3.icons.cache.CacheLookupFlag
@@ -34,8 +38,10 @@ import kotlinx.coroutines.flow.callbackFlow
  * An implementation of [WidgetAppIconsRepository] that provides the app icons for the widget picker
  * using the [IconCache].
  */
-class WidgetAppIconsRepositoryImpl @Inject constructor(private val iconCache: IconCache) :
-    WidgetAppIconsRepository {
+class WidgetAppIconsRepositoryImpl @Inject constructor(
+    private val iconCache: IconCache,
+    @ApplicationContext private val context: Context,
+) : WidgetAppIconsRepository {
     override fun initialize() {} // nothing to do here.
 
     override fun getAppIcon(widgetAppId: WidgetAppId) = callbackFlow {
@@ -61,15 +67,25 @@ class WidgetAppIconsRepositoryImpl @Inject constructor(private val iconCache: Ic
                             )
                         )
                     } else {
+                        val shapedBitmap = try {
+                            val drawable = itemInfoWithIcon.newIcon(context, BitmapInfo.FLAG_NO_BADGE)
+                            val w = itemInfoWithIcon.bitmap.icon.width.coerceAtLeast(1)
+                            val h = itemInfoWithIcon.bitmap.icon.height.coerceAtLeast(1)
+                            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                            val canvas = Canvas(bmp)
+                            drawable.setBounds(0, 0, w, h)
+                            drawable.draw(canvas)
+                            bmp
+                        } catch (e: Exception) {
+                            itemInfoWithIcon.bitmap.icon
+                        }
+
                         trySend(
                             WidgetAppIcon(
                                 icon =
                                     AppIcon.HighResBitmapIcon(
-                                        bitmap = itemInfoWithIcon.bitmap.icon,
-                                        isFullBleed =
-                                            itemInfoWithIcon.bitmap.flags and
-                                                BitmapInfo.FLAG_FULL_BLEED ==
-                                                BitmapInfo.FLAG_FULL_BLEED,
+                                        bitmap = shapedBitmap,
+                                        isFullBleed = false,
                                     ),
                                 badge =
                                     itemInfoWithIcon.bitmap.getBadgeType()?.let {
