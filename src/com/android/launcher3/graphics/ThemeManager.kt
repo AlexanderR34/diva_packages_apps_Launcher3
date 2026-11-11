@@ -98,6 +98,7 @@ constructor(
     private val listeners = CopyOnWriteArrayList<ThemeChangeListener>()
 
     init {
+        _iconShapeData.dispatchValue(iconShape.createIconShape(DEFAULT_PATH_SIZE_INT))
         lifecycle.addCloseable(overlayChangeHandler.addCallback { verifyIconState() })
 
         val prefListener = LauncherPrefChangeListener {
@@ -170,8 +171,21 @@ constructor(
         val iconMask =
             when {
                 shapeModel != null -> shapeModel.pathString
-                CONFIG_ICON_MASK_RES_ID == Resources.ID_NULL -> ""
-                else -> context.resources.getString(CONFIG_ICON_MASK_RES_ID)
+                else -> {
+                    var mask = ""
+                    try {
+                        val resId = context.resources.getIdentifier("config_icon_mask", "string", "android")
+                        if (resId != 0 && resId != Resources.ID_NULL) {
+                            mask = context.resources.getString(resId)
+                        }
+                    } catch (e: Exception) {}
+                    if (mask.isEmpty() && CONFIG_ICON_MASK_RES_ID != Resources.ID_NULL && CONFIG_ICON_MASK_RES_ID != 0) {
+                        try {
+                            mask = Resources.getSystem().getString(CONFIG_ICON_MASK_RES_ID)
+                        } catch (e: Exception) {}
+                    }
+                    mask
+                }
             }
 
         val iconShape =
