@@ -355,9 +355,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
-        if (changed) {
-            updateRingPath();
-        }
+        updateRingPath();
     }
 
     @Override
@@ -449,6 +447,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
         if (mDrawForDrag || !mIsIconVisible || mForceHideRing) {
             return;
         }
+        updateRingPath();
         mIconRingPaint.setColor(RING_SHADOW_COLOR);
         mIconRingPaint.setMaskFilter(mShadowFilter);
         int count = canvas.save();

@@ -369,7 +369,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             } else {
                 iconSize = getResources().getDimension(R.dimen.persistent_taskbar_icon_size);
             }
-            defaultIconSize = (int) iconSize;
+            defaultIconSize = (int) (iconSize * 0.90f);
+            setGravity(Gravity.CENTER);
         } else {
             // widget_selection or shortcut_popup
             defaultIconSize = mDeviceProfile.getWorkspaceProfile().getIconSizePx();
@@ -589,7 +590,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     protected void setItemInfo(ItemInfoWithIcon itemInfo) {
         setTag(itemInfo);
-        if (itemInfo != null && (itemInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+        if (mDisplay != DISPLAY_TASKBAR && itemInfo != null && (itemInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
                 || itemInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT_PREDICTION)) {
             setIconSize(mActivity.getDeviceProfile().getHotseatIconSizePx());
             setContainerTextVisibility(false);
@@ -1156,6 +1157,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             } else {
                 outBounds.offsetTo(getPaddingLeft(), top);
             }
+        } else if (mDisplay == DISPLAY_TASKBAR) {
+            int top = getHeight() > 0 ? (getHeight() - iconSize) / 2 : getPaddingTop();
+            outBounds.offset((getWidth() - iconSize) / 2, top);
         } else {
             outBounds.offset((getWidth() - iconSize) / 2, getPaddingTop());
         }
@@ -1610,6 +1614,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     public void setIconSize(int iconSize) {
+        if (mDisplay == DISPLAY_TASKBAR) {
+            // Taskbar icons have a fixed size (90% of native taskbar icon size)
+            // and must never be overridden by system or workspace icon scaling sliders.
+            return;
+        }
         if (mIconSize != iconSize && iconSize > 0) {
             mIconSize = iconSize;
             if (mIcon != null) {

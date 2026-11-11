@@ -2843,15 +2843,23 @@ public abstract class RecentsView<
         }
 
         setEnableFreeScroll(true);
-        boolean enableLiveTile = (mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS);
+        boolean isRunningTaskBlurred = isRunningTaskBlurred();
+        boolean enableLiveTile = (mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS)
+                && !isRunningTaskBlurred;
         setEnableDrawingLiveTile(enableLiveTile);
         Log.d(TAG, "onGestureAnimationEnd - mEnableDrawingLiveTile: " + mEnableDrawingLiveTile);
         if (mEnableDrawingLiveTile) {
+            setRunningTaskViewShowScreenshot(false);
             mBlurUtils.setDrawLiveTileBelowRecents(true);
             redrawLiveTile();
         } else {
+            setRunningTaskViewShowScreenshot(true);
             mBlurUtils.setDrawLiveTileBelowRecents(false);
-            switchToScreenshot(null);
+            if (isRunningTaskBlurred) {
+                switchToScreenshot(() -> finishRecentsAnimation(/* toHome= */ true, /* shouldPip= */ false, null));
+            } else {
+                switchToScreenshot(null);
+            }
         }
         setRunningTaskHidden(false);
         startIconFadeInOnGestureComplete();
@@ -3019,7 +3027,7 @@ public abstract class RecentsView<
                 /*nonRunningTaskCarouselHidden=*/mDesktopCarouselDetachProgress == 1f);
     }
 
-    private void setRunningTaskViewShowScreenshot(boolean showScreenshot) {
+    public void setRunningTaskViewShowScreenshot(boolean showScreenshot) {
         mRunningTaskShowScreenshot = showScreenshot;
         TaskView runningTaskView = getRunningTaskView();
         if (runningTaskView != null) {

@@ -93,11 +93,11 @@ class TaskbarNavLayoutter(
         context: TaskbarActivityContext,
         isA11yButtonPersistent: Boolean,
     ) {
-        val isPhone = (context.deviceProfile.deviceProperties.isPhone || context.isPhoneMode) && context.isThreeButtonNav
+        val isThreeButton = context.isThreeButtonNav
         val isInverted = Utilities.isTaskbarInverted(context)
-        val navGravity = if (isPhone && !isInverted) {
+        val navGravity = if (isThreeButton && !isInverted) {
             Gravity.END or Gravity.CENTER_VERTICAL
-        } else if (isPhone && isInverted) {
+        } else if (isThreeButton && isInverted) {
             Gravity.START or Gravity.CENTER_VERTICAL
         } else {
             Gravity.END or Gravity.CENTER_VERTICAL
@@ -190,9 +190,9 @@ class TaskbarNavLayoutter(
     }
 
     private fun repositionStartContainer(context: TaskbarActivityContext) {
-        val isPhone = (context.deviceProfile.deviceProperties.isPhone || context.isPhoneMode) && context.isThreeButtonNav
+        val isThreeButton = context.isThreeButtonNav
         val isInverted = Utilities.isTaskbarInverted(context)
-        val targetGravity = if (isPhone && !isInverted) Gravity.START else Gravity.END
+        val targetGravity = if (isThreeButton && !isInverted) Gravity.START else Gravity.END
 
         val buttonWidth = resources.getDimensionPixelSize(R.dimen.taskbar_contextual_button_width)
         val margin = resources.getDimensionPixelSize(R.dimen.taskbar_contextual_button_padding)

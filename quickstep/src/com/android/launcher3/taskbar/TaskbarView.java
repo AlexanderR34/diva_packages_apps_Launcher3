@@ -1460,9 +1460,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
         final boolean isPhone = deviceProfile.getDeviceProperties().isPhone()
                 || mActivityContext.isPhoneMode();
-        final boolean isPhone3Button = isPhone && mActivityContext.isThreeButtonNav();
+        final boolean isThreeButton = mActivityContext.isThreeButtonNav();
         int spaceNeeded;
-        if (isPhone) {
+        if (isPhone || isThreeButton) {
             int totalChildWidth = 0;
             int visibleCount = 0;
             int count = getChildCount();
@@ -1497,7 +1497,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         int navSpaceNeeded = deviceProfile.getHotseatProfile().getBarEndOffset();
         int centerAlignIconEnd = (right + left + spaceNeeded) / 2;
         int iconEnd;
-        if (isPhone3Button) {
+        if (isThreeButton) {
             int phoneSideMargin = Math.max(mItemMarginLeftRight * 2,
                     (int) (16 * getResources().getDisplayMetrics().density));
             boolean isInverted = com.android.launcher3.Utilities.isTaskbarInverted(getContext());
