@@ -70,7 +70,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
 
     private static final float RING_SCALE_START_VALUE = 0.75f;
     private static final int RING_SHADOW_COLOR = 0x99000000;
-    private static final float RING_EFFECT_RATIO = Flags.enableLauncherIconShapes() ? 0.1f : 0.095f;
+    private static final float RING_EFFECT_RATIO = Flags.enableLauncherIconShapes() ? 0.045f : 0.04f;
     private static final long ICON_CHANGE_ANIM_DURATION = 360;
     private static final long ICON_CHANGE_ANIM_STAGGER = 50;
 
@@ -144,7 +144,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
 
     private void updateIconDimensions() {
         int iconSize = getIconSize();
-        mNormalizedIconSize = Math.round(iconSize * ICON_VISIBLE_AREA_FACTOR);
+        mNormalizedIconSize = Math.round(iconSize * (Flags.enableLauncherIconShapes() ? 0.96f : ICON_VISIBLE_AREA_FACTOR));
         mSlotIconBound.set(0, 0, iconSize, iconSize);
         float iconScale = iconSize / (float) Math.max(1, mDeviceProfile.getWorkspaceProfile().getIconSizePx());
         int baseShadow = getContext().getResources().getDimensionPixelSize(
@@ -193,6 +193,9 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
      */
     private float getRingInsetRatio() {
         if (isUsingAutomatedIcon()) return 0f;
+        if (mDisplay == DISPLAY_TASKBAR) {
+            return 0.035f;
+        }
         return RING_EFFECT_RATIO;
     }
 
@@ -453,7 +456,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
         int count = canvas.save();
         float pivotX = getIconCenterX();
         float pivotY = getIconCenterY();
-        if (Flags.enableLauncherIconShapes()) {
+        if (Flags.enableLauncherIconShapes() || mDisplay == DISPLAY_TASKBAR) {
             // Scale canvas properly to for ring to be inner stroke and not exceed bounds.
             // Since STROKE draws half on either side of Path, scale canvas down by 1x stroke ratio.
             canvas.scale(
@@ -471,9 +474,9 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
             ringColor = Themes.getColorAccent(getContext());
         }
         mIconRingPaint.setColor(ringColor);
-        float baseStroke = Utilities.dpToPx(3.5f, getContext());
+        float baseStroke = Utilities.dpToPx(2.5f, getContext());
         float iconScale = getIconSize() / (float) Math.max(1, mDeviceProfile.getWorkspaceProfile().getIconSizePx());
-        float strokeWidth = Math.max(3f, baseStroke * Math.min(1f, iconScale));
+        float strokeWidth = Math.max(2.5f, baseStroke * Math.min(1f, iconScale));
         mIconRingPaint.setStrokeWidth(strokeWidth);
         mIconRingPaint.setStyle(Paint.Style.STROKE);
         mIconRingPaint.setMaskFilter(null);
