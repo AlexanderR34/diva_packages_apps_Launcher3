@@ -1655,6 +1655,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         }
 
         if (hasVisibleChildren && minLeft < maxRight) {
+            final boolean isPhone3Button = mActivityContext.isThreeButtonNav();
             if (isPhone3Button) {
                 int pillSidePadding = Math.max(mItemMarginLeftRight * 2,
                         (int) (16 * getResources().getDisplayMetrics().density));

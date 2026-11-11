@@ -293,8 +293,7 @@ constructor(
                     IconOptions()
                         .setUser(userInfo)
                         .setExtractedColor(0)
-                        .setWrapperBackgroundColor(desc?.primaryColor ?: 0)
-                        .setIsFullBleed(false),
+                        .setWrapperBackgroundColor(desc?.primaryColor ?: 0),
                 )
             }
         }

@@ -370,7 +370,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 iconSize = getResources().getDimension(R.dimen.persistent_taskbar_icon_size);
             }
             defaultIconSize = (int) (iconSize * 0.90f);
-            setGravity(Gravity.CENTER);
+            setGravity(android.view.Gravity.CENTER);
         } else {
             // widget_selection or shortcut_popup
             defaultIconSize = mDeviceProfile.getWorkspaceProfile().getIconSizePx();
