@@ -1780,7 +1780,14 @@ public final class Utilities {
     public static void setCustomAppLabel(Context context, android.content.ComponentName cn, String customLabel) {
         if (context == null || cn == null) return;
         String key = "custom_app_label_" + cn.flattenToString();
-        LauncherPrefs.getPrefs(context).edit().putString(key, customLabel != null ? customLabel.trim() : "").apply();
+        String shortKey = "custom_app_label_" + cn.flattenToShortString();
+        String pkgKey = "custom_app_label_" + cn.getPackageName();
+        String label = customLabel != null ? customLabel.trim() : "";
+        LauncherPrefs.getPrefs(context).edit()
+                .putString(key, label)
+                .putString(shortKey, label)
+                .putString(pkgKey, label)
+                .apply();
     }
 
     /**
@@ -1790,6 +1797,26 @@ public final class Utilities {
         if (context == null || cn == null) return null;
         String key = "custom_app_label_" + cn.flattenToString();
         String val = LauncherPrefs.getPrefs(context).getString(key, null);
+        if (val != null && !val.trim().isEmpty()) {
+            return val.trim();
+        }
+        String shortKey = "custom_app_label_" + cn.flattenToShortString();
+        val = LauncherPrefs.getPrefs(context).getString(shortKey, null);
+        if (val != null && !val.trim().isEmpty()) {
+            return val.trim();
+        }
+        String pkgKey = "custom_app_label_" + cn.getPackageName();
+        val = LauncherPrefs.getPrefs(context).getString(pkgKey, null);
+        if (val != null && !val.trim().isEmpty()) {
+            return val.trim();
+        }
+        return null;
+    }
+
+    public static String getCustomAppLabel(Context context, String packageName) {
+        if (context == null || packageName == null || packageName.trim().isEmpty()) return null;
+        String pkgKey = "custom_app_label_" + packageName.trim();
+        String val = LauncherPrefs.getPrefs(context).getString(pkgKey, null);
         if (val != null && !val.trim().isEmpty()) {
             return val.trim();
         }
