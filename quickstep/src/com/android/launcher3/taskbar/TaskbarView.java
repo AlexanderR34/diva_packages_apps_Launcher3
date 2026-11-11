@@ -1502,11 +1502,11 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                     (int) (16 * getResources().getDisplayMetrics().density));
             boolean isInverted = com.android.launcher3.Utilities.isTaskbarInverted(getContext());
             if (!isInverted) {
-                // Default: Nav buttons on left, apps on right
-                iconEnd = right - phoneSideMargin;
-            } else {
-                // Inverted: Apps on left, nav buttons on right
+                // Default: Apps on left, nav buttons on right
                 iconEnd = left + phoneSideMargin + spaceNeeded;
+            } else {
+                // Inverted: Nav buttons on left, apps on right
+                iconEnd = right - phoneSideMargin;
             }
         } else {
             // Gesture navigation mode on phones and tablets: perfectly centered

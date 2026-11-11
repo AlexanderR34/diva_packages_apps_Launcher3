@@ -96,6 +96,8 @@ class TaskbarNavLayoutter(
         val isPhone = (context.deviceProfile.deviceProperties.isPhone || context.isPhoneMode) && context.isThreeButtonNav
         val isInverted = Utilities.isTaskbarInverted(context)
         val navGravity = if (isPhone && !isInverted) {
+            Gravity.END or Gravity.CENTER_VERTICAL
+        } else if (isPhone && isInverted) {
             Gravity.START or Gravity.CENTER_VERTICAL
         } else {
             Gravity.END or Gravity.CENTER_VERTICAL

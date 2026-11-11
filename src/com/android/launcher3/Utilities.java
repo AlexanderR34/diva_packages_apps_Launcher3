@@ -1918,8 +1918,8 @@ public final class Utilities {
     public static final String KEY_TASKBAR_APPS_MODE = "pref_taskbar_apps_mode"; // "predicted", "dock", "custom", "hybrid"
     public static final String KEY_TASKBAR_CUSTOM_APPS = "pref_taskbar_custom_apps";
     public static final String KEY_TASKBAR_BUTTONS_POSITION = "pref_taskbar_buttons_position";
-    public static final String TASKBAR_POSITION_DEFAULT = "buttons_left_apps_right";
-    public static final String TASKBAR_POSITION_INVERTED = "apps_left_buttons_right";
+    public static final String TASKBAR_POSITION_DEFAULT = "apps_left_buttons_right";
+    public static final String TASKBAR_POSITION_INVERTED = "buttons_left_apps_right";
 
     public static String getTaskbarButtonsPosition(Context context) {
         if (context == null) return TASKBAR_POSITION_DEFAULT;
