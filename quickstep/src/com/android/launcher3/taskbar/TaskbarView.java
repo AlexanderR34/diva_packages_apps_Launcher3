@@ -1459,6 +1459,58 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         return getTaskBarIconsEndForBubbleBarLocation(location) - iconsBounds.right;
     }
 
+    /**
+     * Computes the horizontal width reserved on the navigation-buttons side in 3-button mode
+     * (including a 28dp safety buffer) so taskbar app icons never touch or go behind nav buttons.
+     */
+    private int getThreeButtonNavReservedSpacePx(int totalWidth, boolean isInverted) {
+        Resources res = getResources();
+        int navBtnSize = res.getDimensionPixelSize(R.dimen.taskbar_nav_buttons_size);
+        boolean isPhoneCompact = res.getConfiguration().smallestScreenWidthDp < 600;
+        int rawBetween = res.getDimensionPixelSize(R.dimen.taskbar_nav_button_space_inbetween);
+        int spaceBetween = isPhoneCompact ? (rawBetween / 4) : rawBetween;
+        int navEndMargin = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
+                ? res.getDimensionPixelSize(R.dimen.taskbar_icon_spacing)
+                : res.getDimensionPixelSize(
+                        mActivityContext.getDeviceProfile().getInv().inlineNavButtonsEndSpacing);
+        int computedNavWidth = (3 * navBtnSize) + (4 * spaceBetween) + navEndMargin;
+        int barEndOffset = mActivityContext.getDeviceProfile().getHotseatProfile().getBarEndOffset();
+        int reservedNavWidth = Math.max(computedNavWidth, barEndOffset);
+
+        View dragLayer = mActivityContext.getDragLayer();
+        if (dragLayer != null) {
+            View navButtons = dragLayer.findViewById(R.id.end_nav_buttons);
+            if (navButtons != null && navButtons.getWidth() > 0) {
+                int actualNavOccupied = isInverted
+                        ? navButtons.getRight()
+                        : (totalWidth - navButtons.getLeft());
+                reservedNavWidth = Math.max(reservedNavWidth, actualNavOccupied);
+            }
+        }
+        int safetyGap = (int) (28 * res.getDisplayMetrics().density);
+        return reservedNavWidth + safetyGap;
+    }
+
+    private int layoutHotseatContainerBounded(int edgeX, int maxWidthPx, boolean anchorLeft) {
+        mHotseatIconsContainer.setItemMarginLeftRight(mItemMarginLeftRight);
+        mHotseatIconsContainer.setMaxAllowedWidthPx(maxWidthPx);
+        int w = Math.min(maxWidthPx, mHotseatIconsContainer.getSpaceNeeded());
+        if (w > 0) {
+            mHotseatIconsContainer.measure(
+                    MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(
+                            mIconLayoutBounds.bottom - mIconLayoutBounds.top, MeasureSpec.EXACTLY));
+        }
+        if (anchorLeft) {
+            mHotseatIconsContainer.layout(
+                    edgeX, mIconLayoutBounds.top, edgeX + w, mIconLayoutBounds.bottom);
+        } else {
+            mHotseatIconsContainer.layout(
+                    edgeX - w, mIconLayoutBounds.top, edgeX, mIconLayoutBounds.bottom);
+        }
+        return w;
+    }
+
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         DeviceProfile deviceProfile = mActivityContext.getDeviceProfile();
@@ -1586,6 +1638,8 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         if (isThreeButton) {
             float density = getResources().getDisplayMetrics().density;
             boolean isInverted = com.android.launcher3.Utilities.isTaskbarInverted(getContext());
+            int totalWidth = right - left;
+            int navExclusionPx = getThreeButtonNavReservedSpacePx(totalWidth, isInverted);
             int edgeMargin = (int) (-4 * density);
             int allAppsDividerGap = (int) (1 * density);
             int dividerAppGap = (int) (1 * density);
@@ -1595,6 +1649,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                     Math.max(0, mIconTouchSize - (2 * mItemPadding)) + (2 * compactPadH));
 
             if (!isInverted) {
+                int safeRightLimit = Math.max(0, totalWidth - navExclusionPx);
                 int curX = edgeMargin;
 
                 // 1. All Apps Button (tucked right near the left edge)
@@ -1615,12 +1670,10 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 // 3. Tight gap from divider to first app
                 curX += dividerAppGap;
 
-                // 4. App icons packed tightly together
+                // 4. App icons packed tightly together, strictly capped before nav buttons
+                int maxContainerW = Math.max(0, safeRightLimit - curX);
                 if (mHotseatIconsContainer != null && mHotseatIconsContainer.getVisibility() != View.GONE) {
-                    mHotseatIconsContainer.setItemMarginLeftRight(mItemMarginLeftRight);
-                    int w = mHotseatIconsContainer.getSpaceNeeded();
-                    mHotseatIconsContainer.layout(curX, mIconLayoutBounds.top, curX + w, mIconLayoutBounds.bottom);
-                    curX += w;
+                    curX += layoutHotseatContainerBounded(curX, maxContainerW, /* anchorLeft= */ true);
                 } else {
                     for (int i = 0; i < count; i++) {
                         View child = getChildAt(i);
@@ -1628,13 +1681,22 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                                 || child == mAllAppsButtonContainer || child == mTaskbarDividerContainer) {
                             continue;
                         }
+                        if (curX + compactSlotW > safeRightLimit) {
+                            child.setVisibility(View.INVISIBLE);
+                            child.layout(0, 0, 0, 0);
+                            continue;
+                        }
+                        if (child.getVisibility() != View.VISIBLE) {
+                            child.setVisibility(View.VISIBLE);
+                        }
                         child.setPadding(compactPadH, mItemPadding, compactPadH, mItemPadding);
                         child.layout(curX, mIconLayoutBounds.top, curX + compactSlotW, mIconLayoutBounds.bottom);
                         curX += compactSlotW + interAppSpacing;
                     }
                 }
             } else {
-                int curX = (right - left) - edgeMargin;
+                int safeLeftLimit = Math.min(totalWidth, navExclusionPx);
+                int curX = totalWidth - edgeMargin;
 
                 // 1. All Apps Button (tucked right near the right edge when inverted)
                 if (mAllAppsButtonContainer != null && mAllAppsButtonContainer.getVisibility() != View.GONE) {
@@ -1654,18 +1716,24 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 // 3. Tight gap from divider to first app
                 curX -= dividerAppGap;
 
-                // 4. App icons packed tightly together
+                // 4. App icons packed tightly together, strictly capped before nav buttons
+                int maxContainerW = Math.max(0, curX - safeLeftLimit);
                 if (mHotseatIconsContainer != null && mHotseatIconsContainer.getVisibility() != View.GONE) {
-                    mHotseatIconsContainer.setItemMarginLeftRight(mItemMarginLeftRight);
-                    int w = mHotseatIconsContainer.getSpaceNeeded();
-                    mHotseatIconsContainer.layout(curX - w, mIconLayoutBounds.top, curX, mIconLayoutBounds.bottom);
-                    curX -= w;
+                    curX -= layoutHotseatContainerBounded(curX, maxContainerW, /* anchorLeft= */ false);
                 } else {
                     for (int i = 0; i < count; i++) {
                         View child = getChildAt(i);
                         if (child == null || child.getVisibility() == View.GONE || child == mQsb
                                 || child == mAllAppsButtonContainer || child == mTaskbarDividerContainer) {
                             continue;
+                        }
+                        if (curX - compactSlotW < safeLeftLimit) {
+                            child.setVisibility(View.INVISIBLE);
+                            child.layout(0, 0, 0, 0);
+                            continue;
+                        }
+                        if (child.getVisibility() != View.VISIBLE) {
+                            child.setVisibility(View.VISIBLE);
                         }
                         child.setPadding(compactPadH, mItemPadding, compactPadH, mItemPadding);
                         child.layout(curX - compactSlotW, mIconLayoutBounds.top, curX, mIconLayoutBounds.bottom);
@@ -1674,6 +1742,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                 }
             }
         } else {
+            if (mHotseatIconsContainer != null) {
+                mHotseatIconsContainer.setMaxAllowedWidthPx(Integer.MAX_VALUE);
+            }
             for (int i = count; i > 0; i--) {
                 View child = getChildAt(i - 1);
                 if (child.getVisibility() == View.GONE) {
@@ -1733,7 +1804,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         for (int i = 0; i < count; i++) {
             View child = getChildAt(i);
-            if (child == null || child.getVisibility() == View.GONE || child == mQsb) {
+            if (child == null || child.getVisibility() != View.VISIBLE || child == mQsb) {
                 continue;
             }
             if (child instanceof TaskbarPinnedAppIconContainer tic) {

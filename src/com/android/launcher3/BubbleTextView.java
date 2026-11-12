@@ -370,6 +370,12 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 iconSize = getResources().getDimension(R.dimen.persistent_taskbar_icon_size);
             }
             defaultIconSize = (int) (iconSize * 0.90f);
+            setCompoundDrawablePadding(0);
+            setIncludeFontPadding(false);
+            setLines(0);
+            setMinLines(0);
+            setMaxLines(0);
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, 0f);
             setGravity(android.view.Gravity.CENTER);
         } else {
             // widget_selection or shortcut_popup
@@ -763,6 +769,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     public boolean shouldHideLabel() {
+        if (mDisplay == DISPLAY_TASKBAR) {
+            return true;
+        }
         if (mDisplay == DISPLAY_WORKSPACE) {
             try {
                 return LauncherPrefs.get(getContext()).get(LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN);
@@ -782,6 +791,15 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             mLastOriginalText = "";
             mLastModifiedText = "";
             setText("");
+            if (contentDescription != null) {
+                setContentDescription(isItemDisabled
+                        ? getContext().getString(R.string.disabled_app_label, contentDescription)
+                        : contentDescription);
+            } else if (label != null) {
+                setContentDescription(isItemDisabled
+                        ? getContext().getString(R.string.disabled_app_label, label)
+                        : label);
+            }
             return;
         }
         if (label != null) {
@@ -960,16 +978,31 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         return highLimit;
     }
 
+    private void drawTextViewContent(Canvas canvas) {
+        if (mDisplay == DISPLAY_TASKBAR && mIcon != null && getHeight() > 0) {
+            // Taskbar labels have 0 height, yet TextView draws compoundDrawableTop at
+            // getPaddingTop(). Translate vertically so the icon matches getHeight() / 2f
+            // and PredictedAppIcon's contour center pixel-for-pixel.
+            float dy = ((getHeight() - mIconSize) / 2f) - getPaddingTop();
+            int saveCount = canvas.save();
+            canvas.translate(0f, dy);
+            super.onDraw(canvas);
+            canvas.restoreToCount(saveCount);
+        } else {
+            super.onDraw(canvas);
+        }
+    }
+
     @SuppressWarnings("wrongcall")
     protected void drawWithoutDot(Canvas canvas) {
-        super.onDraw(canvas);
+        drawTextViewContent(canvas);
     }
 
     @Override
     public void onDraw(Canvas canvas) {
         drawSelectedBackgroundIfNecessary(canvas);
 
-        super.onDraw(canvas);
+        drawTextViewContent(canvas);
         drawDotIfNecessary(canvas);
         drawRunningAppIndicatorIfNecessary(canvas);
     }

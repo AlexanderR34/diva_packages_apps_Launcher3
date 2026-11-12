@@ -144,7 +144,9 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
 
     private void updateIconDimensions() {
         int iconSize = getIconSize();
-        mNormalizedIconSize = Math.round(iconSize * (Flags.enableLauncherIconShapes() ? 0.96f : ICON_VISIBLE_AREA_FACTOR));
+        // Full-bleed launcher icon shapes occupy the entire iconSize square.
+        mNormalizedIconSize = Math.round(
+                iconSize * (Flags.enableLauncherIconShapes() ? 1f : ICON_VISIBLE_AREA_FACTOR));
         mSlotIconBound.set(0, 0, iconSize, iconSize);
         float iconScale = iconSize / (float) Math.max(1, mDeviceProfile.getWorkspaceProfile().getIconSizePx());
         int baseShadow = getContext().getResources().getDimensionPixelSize(
@@ -194,7 +196,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
     private float getRingInsetRatio() {
         if (isUsingAutomatedIcon()) return 0f;
         if (mDisplay == DISPLAY_TASKBAR) {
-            return 0.035f;
+            return 0.05f;
         }
         return RING_EFFECT_RATIO;
     }
@@ -476,7 +478,9 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
         mIconRingPaint.setColor(ringColor);
         float baseStroke = Utilities.dpToPx(2.5f, getContext());
         float iconScale = getIconSize() / (float) Math.max(1, mDeviceProfile.getWorkspaceProfile().getIconSizePx());
-        float strokeWidth = Math.max(2.5f, baseStroke * Math.min(1f, iconScale));
+        float strokeWidth = (Flags.enableLauncherIconShapes() && ringInsetRatio > 0f)
+                ? Math.max(Utilities.dpToPx(1.8f, getContext()), mNormalizedIconSize * ringInsetRatio)
+                : Math.max(2.5f, baseStroke * Math.min(1f, iconScale));
         mIconRingPaint.setStrokeWidth(strokeWidth);
         mIconRingPaint.setStyle(Paint.Style.STROKE);
         mIconRingPaint.setMaskFilter(null);

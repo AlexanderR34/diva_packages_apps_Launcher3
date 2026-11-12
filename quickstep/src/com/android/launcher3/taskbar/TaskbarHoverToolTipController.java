@@ -130,7 +130,13 @@ public class TaskbarHoverToolTipController implements View.OnHoverListener {
 
     private String getToolTipText() {
         if (mHoverView instanceof BubbleTextView btv) {
-            return btv.getText().toString();
+            CharSequence text = btv.getText();
+            if (!TextUtils.isEmpty(text)) {
+                return text.toString();
+            }
+            return btv.getContentDescription() != null
+                    ? btv.getContentDescription().toString()
+                    : "";
         } else if (mHoverView instanceof FolderIcon icon && icon.mInfo.title != null) {
             return icon.mInfo.title.toString();
         } else if (mHoverView instanceof AppPairIcon icon) {

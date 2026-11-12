@@ -265,6 +265,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
                 overflowClickListeners = this,
             )
         }
+        applyMaxAllowedWidthVisibility()
     }
 
     private fun getLayoutParams(index: Int, itemsCount: Int): TaskbarIconContainerLayoutParams {
@@ -478,6 +479,8 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
     override fun getReorderBounceScale(): Float = reorderBounceScale
 
+    private var maxAllowedWidthPx: Int = Int.MAX_VALUE
+
     override val spaceNeeded: Int
         get() {
             val visibleChildCount = getVisibleChildCount()
@@ -488,7 +491,43 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
     fun getVisibleChildCount(): Int {
         if (isEmpty()) return 0
-        return childCount - if (indexOfChildHiddenForDrag >= 0) 1 else 0
+        var visible = 0
+        for (i in 0 until childCount) {
+            if (getChildAt(i).visibility != View.GONE) {
+                visible++
+            }
+        }
+        return (visible - if (indexOfChildHiddenForDrag >= 0) 1 else 0).coerceAtLeast(0)
+    }
+
+    fun setMaxAllowedWidthPx(maxWidthPx: Int) {
+        maxAllowedWidthPx = if (maxWidthPx < 0) Int.MAX_VALUE else maxWidthPx
+        applyMaxAllowedWidthVisibility()
+    }
+
+    private fun applyMaxAllowedWidthVisibility() {
+        val count = childCount
+        if (count == 0) return
+        val maxFit = if (maxAllowedWidthPx == Int.MAX_VALUE) {
+            count
+        } else if (maxAllowedWidthPx < itemSlotWidth) {
+            0
+        } else {
+            val slotStep = (itemSlotWidth + 2 * itemMarginLeftRight).coerceAtLeast(1)
+            (1 + (maxAllowedWidthPx - itemSlotWidth) / slotStep).coerceIn(0, count)
+        }
+        for (i in 0 until count) {
+            val child = getChildAt(i)
+            val targetVisibility = if (i < maxFit) View.VISIBLE else View.GONE
+            if (child.visibility != targetVisibility) {
+                child.visibility = targetVisibility
+            }
+            val lp = child.layoutParams as? TaskbarIconContainerLayoutParams
+            if (lp != null && targetVisibility == View.VISIBLE) {
+                lp.marginStart = if (i != 0) itemMarginLeftRight else 0
+                lp.marginEnd = if (i != maxFit - 1) itemMarginLeftRight else 0
+            }
+        }
     }
 
     override fun getHoverListener(icon: View): OnHoverListener =
