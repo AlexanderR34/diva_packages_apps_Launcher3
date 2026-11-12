@@ -295,7 +295,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         boolean isPhone = deviceProfile.getDeviceProperties().isPhone()
                 || mActivityContext.isPhoneMode();
         if (isPhone) {
-            return deviceProfile.getDeviceProperties().isLandscape() ? 8 : 2;
+            return deviceProfile.getDeviceProperties().isLandscape() ? 8 : 3;
         }
         int availableWidth = deviceProfile.getDeviceProperties().getWidthPx();
         int defaultEdgeMargin = getResources().getDimensionPixelSize(
@@ -743,7 +743,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         DeviceProfile dp = mActivityContext.getDeviceProfile();
         boolean isPhone = dp.getDeviceProperties().isPhone() || mActivityContext.isPhoneMode();
         if (isPhone) {
-            int maxAllowed = dp.getDeviceProperties().isLandscape() ? 8 : 2;
+            int maxAllowed = dp.getDeviceProperties().isLandscape() ? 8 : 3;
             if (itemInfos.size() > maxAllowed) {
                 return itemInfos.subList(0, maxAllowed);
             }
@@ -843,7 +843,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         final boolean isPhone = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
                 || mActivityContext.isPhoneMode();
         final int numMaxIcons = isPhone
-                ? (mActivityContext.getDeviceProfile().getDeviceProperties().isLandscape() ? 8 : 2)
+                ? (mActivityContext.getDeviceProfile().getDeviceProperties().isLandscape() ? 8 : 3)
                 : Math.min(
                         mActivityContext.getTaskbarSpecsEvaluator().getNumShownHotseatIcons(),
                         Math.max(1, mMaxNumIcons - 2));
@@ -1461,7 +1461,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
     /**
      * Computes the horizontal width reserved on the navigation-buttons side in 3-button mode
-     * (including a 28dp safety buffer) so taskbar app icons never touch or go behind nav buttons.
+     * (including a 4dp safety buffer) so taskbar app icons never touch or go behind nav buttons.
      */
     private int getThreeButtonNavReservedSpacePx(int totalWidth, boolean isInverted) {
         Resources res = getResources();
@@ -1472,22 +1472,23 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         int navEndMargin = mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()
                 ? res.getDimensionPixelSize(R.dimen.taskbar_icon_spacing)
                 : res.getDimensionPixelSize(
-                        mActivityContext.getDeviceProfile().getInv().inlineNavButtonsEndSpacing);
+                        mActivityContext.getDeviceProfile().inv.inlineNavButtonsEndSpacing);
         int computedNavWidth = (3 * navBtnSize) + (4 * spaceBetween) + navEndMargin;
-        int barEndOffset = mActivityContext.getDeviceProfile().getHotseatProfile().getBarEndOffset();
-        int reservedNavWidth = Math.max(computedNavWidth, barEndOffset);
+        int reservedNavWidth = computedNavWidth;
 
         View dragLayer = mActivityContext.getDragLayer();
-        if (dragLayer != null) {
-            View navButtons = dragLayer.findViewById(R.id.end_nav_buttons);
-            if (navButtons != null && navButtons.getWidth() > 0) {
-                int actualNavOccupied = isInverted
-                        ? navButtons.getRight()
-                        : (totalWidth - navButtons.getLeft());
-                reservedNavWidth = Math.max(reservedNavWidth, actualNavOccupied);
-            }
+        View navButtons = dragLayer != null ? dragLayer.findViewById(R.id.end_nav_buttons) : null;
+        if (navButtons != null && navButtons.getWidth() > 0) {
+            int actualNavOccupied = isInverted
+                    ? navButtons.getRight()
+                    : (totalWidth - navButtons.getLeft());
+            reservedNavWidth = Math.max(computedNavWidth, actualNavOccupied);
+        } else {
+            int barEndOffset =
+                    mActivityContext.getDeviceProfile().getHotseatProfile().getBarEndOffset();
+            reservedNavWidth = Math.max(computedNavWidth, barEndOffset);
         }
-        int safetyGap = (int) (28 * res.getDisplayMetrics().density);
+        int safetyGap = (int) (4 * res.getDisplayMetrics().density);
         return reservedNavWidth + safetyGap;
     }
 

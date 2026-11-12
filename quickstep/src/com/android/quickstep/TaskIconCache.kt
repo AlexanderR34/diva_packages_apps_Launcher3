@@ -61,7 +61,7 @@ constructor(
     @ApplicationContext private val context: Context,
     displayController: DisplayController,
     private val dispatcherProvider: DispatcherProvider,
-    themeManagerWrapper: PostUnlockObject<ThemeManager>,
+    private val themeManagerWrapper: PostUnlockObject<ThemeManager>,
     private val launcherIconCache: PostUnlockObject<IconCache>,
     @Ui private val uiExecutor: Executor,
     daggerSingletonTracker: DaggerSingletonTracker,
@@ -110,19 +110,20 @@ constructor(
         }
 
         // Return from cache if present
+        val iconShape = themeManagerWrapper.getIfReady()?.iconShapeData?.value
         bitmapInfoCache.getAndInvalidateIfModified(task.key)?.let {
-            return it.toTaskCacheEntry(context)
+            return it.toTaskCacheEntry(context, iconShape)
         }
 
         return withContext(dispatcherProvider.ioBackground) {
             val entry =
                 getBitmapInfoCacheEntry(task)
                     .apply {
-                        task.icon = bitmapInfo.newIcon(context)
+                        task.icon = bitmapInfo.newIcon(context, 0, iconShape)
                         task.titleDescription = contentDescription
                         task.title = title
                     }
-                    .toTaskCacheEntry(context)
+                    .toTaskCacheEntry(context, iconShape)
             dispatchIconUpdate(task.key.id)
             return@withContext entry
         }
@@ -151,7 +152,8 @@ constructor(
             bitmapInfo,
             title,
             contentDescription ->
-            val icon = bitmapInfo.newIcon(context)
+            val iconShape = themeManagerWrapper.getIfReady()?.iconShapeData?.value
+            val icon = bitmapInfo.newIcon(context, 0, iconShape)
             task.icon = icon
             callback.onTaskIconReceived(icon, title, contentDescription)
         }
@@ -349,8 +351,11 @@ constructor(
         val contentDescription: String = "",
         val title: String = "",
     ) {
-        fun toTaskCacheEntry(context: Context): TaskCacheEntry {
-            return TaskCacheEntry(bitmapInfo.newIcon(context), contentDescription, title)
+        fun toTaskCacheEntry(
+            context: Context,
+            iconShape: com.android.launcher3.icons.IconShape? = null,
+        ): TaskCacheEntry {
+            return TaskCacheEntry(bitmapInfo.newIcon(context, 0, iconShape), contentDescription, title)
         }
     }
 

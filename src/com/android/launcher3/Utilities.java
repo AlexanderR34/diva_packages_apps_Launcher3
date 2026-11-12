@@ -1664,13 +1664,24 @@ public final class Utilities {
         return "bubble";
     }
 
+    private static volatile String sLastSyncedIconPack = null;
+
     /**
      * Returns custom icon pack package name, or empty string for system default.
      */
     public static String getCustomIconPack(Context context) {
         if (context == null) return "";
         try {
-            return LauncherPrefs.get(context).get(LauncherPrefs.ICON_PACK);
+            String pack = LauncherPrefs.get(context).get(LauncherPrefs.ICON_PACK);
+            if (pack == null) pack = "";
+            if (!android.text.TextUtils.equals(pack, sLastSyncedIconPack)) {
+                sLastSyncedIconPack = pack;
+                try {
+                    android.provider.Settings.Secure.putString(
+                            context.getContentResolver(), "diva_custom_icon_pack", pack);
+                } catch (Exception ignored) {}
+            }
+            return pack;
         } catch (Exception e) {
             return "";
         }
@@ -1681,8 +1692,14 @@ public final class Utilities {
      */
     public static void setCustomIconPack(Context context, String packageName) {
         if (context == null) return;
+        String pack = packageName != null ? packageName : "";
         try {
-            LauncherPrefs.get(context).put(LauncherPrefs.ICON_PACK, packageName != null ? packageName : "");
+            LauncherPrefs.get(context).put(LauncherPrefs.ICON_PACK, pack);
+        } catch (Exception ignored) {}
+        sLastSyncedIconPack = pack;
+        try {
+            android.provider.Settings.Secure.putString(
+                    context.getContentResolver(), "diva_custom_icon_pack", pack);
         } catch (Exception ignored) {}
     }
 
@@ -1839,8 +1856,22 @@ public final class Utilities {
     private static final java.util.Map<String, android.graphics.Bitmap> sCustomAppIconCache =
             new java.util.concurrent.ConcurrentHashMap<>();
 
+    private static volatile boolean sSyncedCustomIconAuthority = false;
+
+    private static void ensureCustomIconAuthoritySynced(Context context) {
+        if (sSyncedCustomIconAuthority || context == null) return;
+        sSyncedCustomIconAuthority = true;
+        try {
+            android.provider.Settings.Secure.putString(
+                    context.getContentResolver(),
+                    "diva_custom_app_icon_authority",
+                    context.getPackageName() + ".custom_icons");
+        } catch (Exception ignored) {}
+    }
+
     public static void setCustomAppIcon(Context context, android.content.ComponentName cn, android.graphics.Bitmap icon) {
         if (context == null || cn == null) return;
+        ensureCustomIconAuthoritySynced(context);
         String shortKey = cn.flattenToShortString().replace('/', '_');
         String fullKey = cn.flattenToString().replace('/', '_');
         String pkgKey = cn.getPackageName();
@@ -1871,6 +1902,7 @@ public final class Utilities {
 
     public static android.graphics.Bitmap getCustomAppIcon(Context context, android.content.ComponentName cn) {
         if (context == null || cn == null) return null;
+        ensureCustomIconAuthoritySynced(context);
         String shortKey = cn.flattenToShortString().replace('/', '_');
         android.graphics.Bitmap cached = sCustomAppIconCache.get(shortKey);
         if (cached != null && !cached.isRecycled()) {
@@ -1976,14 +2008,14 @@ public final class Utilities {
     public static final String TASKBAR_POSITION_INVERTED = "buttons_left_apps_right";
 
     public static int getTaskbarNumIcons(Context context) {
-        if (context == null) return 2;
+        if (context == null) return 3;
         try {
-            return Integer.parseInt(LauncherPrefs.getPrefs(context).getString(KEY_TASKBAR_NUM_ICONS, "2"));
+            return Integer.parseInt(LauncherPrefs.getPrefs(context).getString(KEY_TASKBAR_NUM_ICONS, "3"));
         } catch (Exception e) {
             try {
-                return LauncherPrefs.getPrefs(context).getInt(KEY_TASKBAR_NUM_ICONS, 2);
+                return LauncherPrefs.getPrefs(context).getInt(KEY_TASKBAR_NUM_ICONS, 3);
             } catch (Exception e2) {
-                return 2;
+                return 3;
             }
         }
     }

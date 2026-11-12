@@ -3215,6 +3215,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return false;
         }
         float[] pts = new float[] { dragObject.x, dragObject.y };
+        mLauncher.getDragLayer().getDescendantCoordRelativeToSelf(this, pts, true);
         mLauncher.getDragLayer().mapCoordInSelfToDescendant(hotseat, pts);
         return pts[0] >= 0 && pts[0] <= hotseat.getWidth()
                 && pts[1] >= 0 && pts[1] <= hotseat.getHeight();
@@ -3278,7 +3279,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             CellLayout cl = (CellLayout) getChildAt(pageNo);
             if (cl == null) return null;
             float[] pts = new float[] { x, y };
-            mLauncher.getDragLayer().mapCoordInSelfToDescendant(cl, pts);
+            mapPointFromSelfToChild(cl, pts);
             if (pts[0] >= 0 && pts[0] <= cl.getWidth()
                     && pts[1] >= 0 && pts[1] <= cl.getHeight()) {
                 // This point is inside the cell layout

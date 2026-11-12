@@ -163,11 +163,22 @@ constructor(
         }
     }
 
+    private fun syncIconShapePathToSystem(pathString: String) {
+        try {
+            val cr = context.contentResolver
+            val current = android.provider.Settings.Secure.getString(cr, "diva_custom_icon_shape_path") ?: ""
+            if (current != pathString) {
+                android.provider.Settings.Secure.putString(cr, "diva_custom_icon_shape_path", pathString)
+            }
+        } catch (_: Exception) {}
+    }
+
     private fun parseIconState(oldState: IconState?): IconState {
         val shapeModel =
             prefs.get(PREF_ICON_SHAPE).let { shapeOverride ->
                 ShapesProvider.iconShapes.firstOrNull { it.key == shapeOverride }
             }
+        syncIconShapePathToSystem(shapeModel?.pathString ?: "")
         val iconMask =
             when {
                 shapeModel != null -> shapeModel.pathString

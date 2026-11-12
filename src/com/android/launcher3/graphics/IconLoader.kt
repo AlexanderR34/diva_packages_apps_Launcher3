@@ -23,6 +23,7 @@ import android.content.pm.ShortcutInfo
 import android.graphics.Color
 import android.graphics.Point
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import androidx.annotation.WorkerThread
@@ -71,6 +72,7 @@ constructor(
     @WorkerThread
     fun getFullDrawable(info: ItemInfo, width: Int, height: Int, useTheme: Boolean): Result? {
         var mainIcon: Drawable? = null
+        var hasCustomAppIcon = false
 
         var badge: Drawable? = null
         if ((info is ItemInfoWithIcon) && !info.matchingLookupFlag.useLowRes()) {
@@ -80,18 +82,30 @@ constructor(
         if (info is PendingAddShortcutInfo) {
             mainIcon = loadFullResIcon(iconCache, info.getActivityInfo(context))
         } else if (info.itemType == Favorites.ITEM_TYPE_APPLICATION) {
-            val activityInfo =
-                context
-                    .getSystemService(LauncherApps::class.java)
-                    ?.resolveActivity(info.intent, info.user) ?: return null
-            mainIcon =
-                if (
-                    info is ItemInfoWithIcon && info.container == Favorites.CONTAINER_PRIVATESPACE
-                ) {
-                    info.bitmap.getBadgeDrawable(context, useTheme)
-                } else {
-                    iconProvider.getIcon(activityInfo.activityInfo, idp.fillResIconDpi)
-                }
+            val targetCn = info.targetComponent
+            val customBmp =
+                (if (targetCn != null) Utilities.getCustomAppIcon(context, targetCn) else null)
+                    ?: info.targetPackage?.let { Utilities.getCustomAppIcon(context, it) }
+            if (customBmp != null && !customBmp.isRecycled) {
+                hasCustomAppIcon = true
+                mainIcon = AdaptiveIconDrawable(
+                    BitmapDrawable(context.resources, customBmp),
+                    ColorDrawable(Color.TRANSPARENT),
+                )
+            } else {
+                val activityInfo =
+                    context
+                        .getSystemService(LauncherApps::class.java)
+                        ?.resolveActivity(info.intent, info.user) ?: return null
+                mainIcon =
+                    if (
+                        info is ItemInfoWithIcon && info.container == Favorites.CONTAINER_PRIVATESPACE
+                    ) {
+                        info.bitmap.getBadgeDrawable(context, useTheme)
+                    } else {
+                        iconProvider.getIcon(activityInfo.activityInfo, idp.fillResIconDpi)
+                    }
+            }
         } else if (info.itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
             val siList: List<ShortcutInfo> =
                 ShortcutKey.fromItemInfo(info).buildRequest(context).query(ShortcutRequest.ALL)
@@ -134,7 +148,7 @@ constructor(
 
         // Inject theme icon drawable
         val hasCustomPack = !android.text.TextUtils.isEmpty(Utilities.getCustomIconPack(context))
-        if (Utilities.ATLEAST_T && useTheme && !hasCustomPack) {
+        if (Utilities.ATLEAST_T && useTheme && !hasCustomPack && !hasCustomAppIcon) {
             val themeController = themeManager.themeController
             if (themeController != null) {
                 var themed =

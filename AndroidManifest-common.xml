@@ -138,6 +138,12 @@
             android:writePermission="android.permission.ACCESS_LAUNCHER_DATA"
             android:readPermission="android.permission.ACCESS_LAUNCHER_DATA" />
 
+        <provider
+            android:name="com.android.launcher3.icons.CustomAppIconProvider"
+            android:authorities="${applicationId}.custom_icons"
+            android:exported="true"
+            android:readPermission="android.permission.WRITE_SECURE_SETTINGS" />
+
         <!--
           The content provider for exposing various launcher grid options.
           The caller should hold one of the following permissions:

@@ -596,10 +596,18 @@ class TaskbarRecentAppsController(
         // Remove the current task.
         val allRecentTasks = allRecentTasks.subList(0, allRecentTasks.size - 1)
         var nextShownTasks = dedupeHotseatTasks(allRecentTasks, shownHotseatItems)
-        if (nextShownTasks.size > MAX_RECENT_TASKS) {
-            // Remove any tasks older than MAX_RECENT_TASKS.
+        val isLandscape =
+            if (::controllers.isInitialized) {
+                controllers.taskbarActivityContext.deviceProfile.deviceProperties.isLandscape
+            } else {
+                context.resources.configuration.orientation ==
+                    android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            }
+        val maxRecentTasks = if (isLandscape) MAX_RECENT_TASKS_LANDSCAPE else MAX_RECENT_TASKS
+        if (nextShownTasks.size > maxRecentTasks) {
+            // Remove any tasks older than maxRecentTasks.
             nextShownTasks =
-                nextShownTasks.subList(nextShownTasks.size - MAX_RECENT_TASKS, nextShownTasks.size)
+                nextShownTasks.subList(nextShownTasks.size - maxRecentTasks, nextShownTasks.size)
         }
 
         // Reuse matching previous GroupTasks, which may already tag a View and/or have BitmapInfo.
@@ -686,6 +694,7 @@ class TaskbarRecentAppsController(
     private companion object {
         private val TAG = "TaskbarRecentAppsController"
 
-        const val MAX_RECENT_TASKS = 2
+        const val MAX_RECENT_TASKS = 3
+        const val MAX_RECENT_TASKS_LANDSCAPE = 7
     }
 }
