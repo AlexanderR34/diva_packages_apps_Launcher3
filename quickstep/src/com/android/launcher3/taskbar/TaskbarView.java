@@ -246,7 +246,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
 
         // We layout the icons to be of mIconTouchSize in width and height
         if (mActivityContext.isThreeButtonNav()) {
-            mItemMarginLeftRight = (int) (5 * resources.getDisplayMetrics().density);
+            mItemMarginLeftRight = (int) (1 * resources.getDisplayMetrics().density);
         } else {
             mItemMarginLeftRight = actualMargin - (mIconTouchSize - visualIconSize) / 2;
         }
@@ -1586,22 +1586,25 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         if (isThreeButton) {
             float density = getResources().getDisplayMetrics().density;
             boolean isInverted = com.android.launcher3.Utilities.isTaskbarInverted(getContext());
-            int edgeMargin = (int) (15 * density);
-            int allAppsDividerGap = (int) (8 * density);
-            int dividerAppGap = (int) (10 * density);
-            int interAppSpacing = (int) (10 * density);
+            int edgeMargin = (int) (-4 * density);
+            int allAppsDividerGap = (int) (1 * density);
+            int dividerAppGap = (int) (1 * density);
+            int interAppSpacing = 2 * mItemMarginLeftRight;
+            int compactPadH = (int) (2 * density);
+            int compactSlotW = Math.min(mIconTouchSize,
+                    Math.max(0, mIconTouchSize - (2 * mItemPadding)) + (2 * compactPadH));
 
             if (!isInverted) {
                 int curX = edgeMargin;
 
-                // 1. All Apps Button (15 dp from left edge)
+                // 1. All Apps Button (tucked right near the left edge)
                 if (mAllAppsButtonContainer != null && mAllAppsButtonContainer.getVisibility() != View.GONE) {
                     int w = mAllAppsButtonContainer.getSpaceNeeded();
                     mAllAppsButtonContainer.layout(curX, mIconLayoutBounds.top, curX + w, mIconLayoutBounds.bottom);
                     curX += w;
                 }
 
-                // 2. Divider line
+                // 2. Divider line (close to All Apps)
                 if (mTaskbarDividerContainer != null && mTaskbarDividerContainer.getVisibility() != View.GONE) {
                     curX += allAppsDividerGap;
                     int w = mTaskbarDividerContainer.getSpaceNeeded();
@@ -1609,12 +1612,12 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                     curX += w;
                 }
 
-                // 3. Separation of 10 dp from divider to apps
+                // 3. Tight gap from divider to first app
                 curX += dividerAppGap;
 
-                // 4. App icons
+                // 4. App icons packed tightly together
                 if (mHotseatIconsContainer != null && mHotseatIconsContainer.getVisibility() != View.GONE) {
-                    mHotseatIconsContainer.setItemMarginLeftRight(interAppSpacing / 2);
+                    mHotseatIconsContainer.setItemMarginLeftRight(mItemMarginLeftRight);
                     int w = mHotseatIconsContainer.getSpaceNeeded();
                     mHotseatIconsContainer.layout(curX, mIconLayoutBounds.top, curX + w, mIconLayoutBounds.bottom);
                     curX += w;
@@ -1625,21 +1628,22 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                                 || child == mAllAppsButtonContainer || child == mTaskbarDividerContainer) {
                             continue;
                         }
-                        child.layout(curX, mIconLayoutBounds.top, curX + mIconTouchSize, mIconLayoutBounds.bottom);
-                        curX += mIconTouchSize + interAppSpacing;
+                        child.setPadding(compactPadH, mItemPadding, compactPadH, mItemPadding);
+                        child.layout(curX, mIconLayoutBounds.top, curX + compactSlotW, mIconLayoutBounds.bottom);
+                        curX += compactSlotW + interAppSpacing;
                     }
                 }
             } else {
                 int curX = (right - left) - edgeMargin;
 
-                // 1. All Apps Button (15 dp from right edge when inverted)
+                // 1. All Apps Button (tucked right near the right edge when inverted)
                 if (mAllAppsButtonContainer != null && mAllAppsButtonContainer.getVisibility() != View.GONE) {
                     int w = mAllAppsButtonContainer.getSpaceNeeded();
                     mAllAppsButtonContainer.layout(curX - w, mIconLayoutBounds.top, curX, mIconLayoutBounds.bottom);
                     curX -= w;
                 }
 
-                // 2. Divider line
+                // 2. Divider line (close to All Apps)
                 if (mTaskbarDividerContainer != null && mTaskbarDividerContainer.getVisibility() != View.GONE) {
                     curX -= allAppsDividerGap;
                     int w = mTaskbarDividerContainer.getSpaceNeeded();
@@ -1647,12 +1651,12 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                     curX -= w;
                 }
 
-                // 3. Separation of 10 dp from divider to apps
+                // 3. Tight gap from divider to first app
                 curX -= dividerAppGap;
 
-                // 4. App icons
+                // 4. App icons packed tightly together
                 if (mHotseatIconsContainer != null && mHotseatIconsContainer.getVisibility() != View.GONE) {
-                    mHotseatIconsContainer.setItemMarginLeftRight(interAppSpacing / 2);
+                    mHotseatIconsContainer.setItemMarginLeftRight(mItemMarginLeftRight);
                     int w = mHotseatIconsContainer.getSpaceNeeded();
                     mHotseatIconsContainer.layout(curX - w, mIconLayoutBounds.top, curX, mIconLayoutBounds.bottom);
                     curX -= w;
@@ -1663,8 +1667,9 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
                                 || child == mAllAppsButtonContainer || child == mTaskbarDividerContainer) {
                             continue;
                         }
-                        child.layout(curX - mIconTouchSize, mIconLayoutBounds.top, curX, mIconLayoutBounds.bottom);
-                        curX -= (mIconTouchSize + interAppSpacing);
+                        child.setPadding(compactPadH, mItemPadding, compactPadH, mItemPadding);
+                        child.layout(curX - compactSlotW, mIconLayoutBounds.top, curX, mIconLayoutBounds.bottom);
+                        curX -= (compactSlotW + interAppSpacing);
                     }
                 }
             }

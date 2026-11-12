@@ -26,7 +26,6 @@ import android.view.View
 import android.view.ViewConfiguration
 import androidx.annotation.DimenRes
 import androidx.annotation.DrawableRes
-import androidx.core.view.setPadding
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.dpToPx
 import com.android.launcher3.taskbar.TaskbarActivityContext
@@ -51,8 +50,15 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private var isTaskbarInMinimalState = false
     private lateinit var taskbarViewCallbacks: TaskbarViewCallbacks
 
+    private val compactHorizontalPadding: Int
+        get() = dpToPx(1f, activityContext)
+
     override val spaceNeeded: Int
         get() {
+            if (activityContext.isThreeButtonNav) {
+                val visualSize = taskbarIconViewSize - (2 * taskbarIconViewPadding)
+                return (visualSize + (2 * compactHorizontalPadding)).coerceAtMost(taskbarIconViewSize)
+            }
             return taskbarIconViewSize
         }
 
@@ -74,10 +80,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 getAllAppsButton(activityContext.taskbarFeatureEvaluator.isTransient)
             )
         backgroundTintList = ColorStateList.valueOf(TRANSPARENT)
-        setPadding(taskbarIconViewPadding)
+        val horizontalPadding =
+            if (activityContext.isThreeButtonNav) compactHorizontalPadding else taskbarIconViewPadding
+        setPadding(horizontalPadding, taskbarIconViewPadding, horizontalPadding, taskbarIconViewPadding)
         setIconDrawable(drawable)
         width = spaceNeeded
-        height = spaceNeeded
+        height = taskbarIconViewSize
         setForegroundTint(activityContext.getColor(R.color.all_apps_button_color))
     }
 

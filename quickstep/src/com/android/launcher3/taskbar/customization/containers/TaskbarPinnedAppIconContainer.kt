@@ -32,7 +32,6 @@ import androidx.core.view.contains
 import androidx.core.view.get
 import androidx.core.view.isEmpty
 import androidx.core.view.isVisible
-import androidx.core.view.setPadding
 import com.android.app.tracing.traceSection
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags.enableCursorDrivenWorkflows
@@ -94,6 +93,22 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
     override val taskbarIconViewPadding =
         dpToPx(activityContext.taskbarSpecsEvaluator.taskbarIconPadding, activityContext)
+
+    private val compactHorizontalPadding = dpToPx(2f, activityContext)
+
+    private val itemHorizontalPadding: Int
+        get() =
+            if (activityContext.isThreeButtonNav) compactHorizontalPadding
+            else taskbarIconViewPadding
+
+    private val itemSlotWidth: Int
+        get() =
+            if (activityContext.isThreeButtonNav) {
+                val visualSize = taskbarIconViewSize - (2 * taskbarIconViewPadding)
+                (visualSize + (2 * compactHorizontalPadding)).coerceAtMost(taskbarIconViewSize)
+            } else {
+                taskbarIconViewSize
+            }
 
     override val overflowIconClickListener: OnClickListener
         get() = taskbarViewCallbacks.pinnedOverflowOnClickListener
@@ -188,7 +203,13 @@ class TaskbarPinnedAppIconContainer(context: Context) :
 
         forEachIcon(taskbarContainerIconsBySection.nonOverflownItems) { index, item ->
             val itemView = itemViewFactory.getView(item, index)
-            itemView.setPadding(taskbarIconViewPadding)
+            val horizontalPadding = itemHorizontalPadding
+            itemView.setPadding(
+                horizontalPadding,
+                taskbarIconViewPadding,
+                horizontalPadding,
+                taskbarIconViewPadding,
+            )
 
             val lp = getLayoutParams(index, itemCount)
             if (!forceUpdate && item.isSameItem(itemView.tag) && itemView in this) {
@@ -247,7 +268,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
     }
 
     private fun getLayoutParams(index: Int, itemsCount: Int): TaskbarIconContainerLayoutParams {
-        val lp = TaskbarIconContainerLayoutParams(taskbarIconViewSize, taskbarIconViewSize)
+        val lp = TaskbarIconContainerLayoutParams(itemSlotWidth, taskbarIconViewSize)
         if (index != 0) {
             lp.marginStart = itemMarginLeftRight
         }
@@ -320,7 +341,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         if (dropTargetGhostView == null) {
             dropTargetGhostView = TaskbarDropTargetGhostView(activityContext, taskbarIconViewSize)
         }
-        val lp = TaskbarIconContainerLayoutParams(taskbarIconViewSize, taskbarIconViewSize)
+        val lp = TaskbarIconContainerLayoutParams(itemSlotWidth, taskbarIconViewSize)
         lp.marginStart = itemMarginLeftRight
         lp.marginEnd = itemMarginLeftRight
         var insertionIndex = dropSpotIndex
@@ -461,7 +482,7 @@ class TaskbarPinnedAppIconContainer(context: Context) :
         get() {
             val visibleChildCount = getVisibleChildCount()
             if (visibleChildCount == 0) return 0
-            return (visibleChildCount * taskbarIconViewSize) +
+            return (visibleChildCount * itemSlotWidth) +
                 ((visibleChildCount - 1) * 2 * itemMarginLeftRight)
         }
 
