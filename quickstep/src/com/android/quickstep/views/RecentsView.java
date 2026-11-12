@@ -2889,7 +2889,16 @@ public abstract class RecentsView<
             setRunningTaskViewShowScreenshot(true);
             mBlurUtils.setDrawLiveTileBelowRecents(false);
             if (isRunningTaskBlurred) {
-                switchToScreenshot(() -> finishRecentsAnimation(/* toHome= */ true, /* shouldPip= */ false, null));
+                final int blurredRunningTaskViewId = mRunningTaskViewId;
+                final boolean restoreForRecents =
+                        mCurrentGestureEndTarget == GestureState.GestureEndTarget.RECENTS;
+                switchToScreenshot(() -> finishRecentsAnimation(/* toHome= */ true, /* shouldPip= */ false, () -> {
+                    if (restoreForRecents && mRunningTaskViewId == -1
+                            && blurredRunningTaskViewId != -1
+                            && toRecentsState(getStateManager().getState()).isRecentsViewVisible()) {
+                        setCurrentTask(blurredRunningTaskViewId);
+                    }
+                }));
             } else {
                 switchToScreenshot(null);
             }

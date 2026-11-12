@@ -1331,6 +1331,8 @@ constructor(
                         taskbarInteractor?.setAppLockActive(false)
                     }
 
+                    val pendingCallbacks = RunnableList()
+
                     // Stash taskbar and hide overview actions so AppLock biometric prompt / FOD is unobstructed
                     actionsView?.updateHiddenFlags(HIDDEN_APP_LOCK, true)
                     taskbarInteractor?.setAppLockActive(true)
@@ -1340,14 +1342,20 @@ constructor(
                             override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) {
                                 restoreAppLockUi()
                                 l.setAppTemporarilyUnlocked(pkg)
-                                launchWithAnimation()
+                                val launchCallbacks = launchWithAnimation()
+                                if (launchCallbacks != null) {
+                                    launchCallbacks.add { pendingCallbacks.executeAllAndDestroy() }
+                                } else {
+                                    pendingCallbacks.executeAllAndDestroy()
+                                }
                             }
 
                             override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
                                 restoreAppLockUi()
+                                pendingCallbacks.executeAllAndDestroy()
                             }
                         })
-                    return RunnableList()
+                    return pendingCallbacks
                 } catch (ignored: Exception) {
                     container.actionsView?.updateHiddenFlags(HIDDEN_APP_LOCK, false)
                     (container.taskbarInteractor

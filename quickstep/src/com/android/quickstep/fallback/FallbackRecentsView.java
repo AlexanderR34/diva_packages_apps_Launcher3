@@ -273,10 +273,16 @@ public abstract class FallbackRecentsView<CONTAINER_TYPE extends Context & Recen
         }
         if (finalState.isRecentsViewVisible()) {
             if (isRunningTaskBlurred()) {
+                final int blurredRunningTaskViewId = mRunningTaskViewId;
                 setEnableDrawingLiveTile(false);
                 setRunningTaskViewShowScreenshot(true);
                 mBlurUtils.setDrawLiveTileBelowRecents(false);
-                switchToScreenshot(() -> finishRecentsAnimation(/* toHome= */ true, /* shouldPip= */ false, null));
+                switchToScreenshot(() -> finishRecentsAnimation(/* toHome= */ true, /* shouldPip= */ false, () -> {
+                    if (mRunningTaskViewId == -1 && blurredRunningTaskViewId != -1
+                            && mContainer.getStateManager().getState().isRecentsViewVisible()) {
+                        setCurrentTask(blurredRunningTaskViewId);
+                    }
+                }));
             } else if (getEnableDrawingLiveTile()) {
                 setRunningTaskViewShowScreenshot(false);
                 redrawLiveTile();
