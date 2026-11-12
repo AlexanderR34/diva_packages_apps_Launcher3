@@ -144,9 +144,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
 
     private void updateIconDimensions() {
         int iconSize = getIconSize();
-        // Full-bleed launcher icon shapes occupy the entire iconSize square.
-        mNormalizedIconSize = Math.round(
-                iconSize * (Flags.enableLauncherIconShapes() ? 1f : ICON_VISIBLE_AREA_FACTOR));
+        mNormalizedIconSize = Math.round(iconSize * ICON_VISIBLE_AREA_FACTOR);
         mSlotIconBound.set(0, 0, iconSize, iconSize);
         float iconScale = iconSize / (float) Math.max(1, mDeviceProfile.getWorkspaceProfile().getIconSizePx());
         int baseShadow = getContext().getResources().getDimensionPixelSize(
@@ -194,10 +192,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
      * as a ratio of the icon's size. If 0 then we should not scale down the icon.
      */
     private float getRingInsetRatio() {
-        if (isUsingAutomatedIcon()) return 0f;
-        if (mDisplay == DISPLAY_TASKBAR) {
-            return 0.05f;
-        }
+        if (isUsingAutomatedIcon() || mDisplay == DISPLAY_TASKBAR) return 0f;
         return RING_EFFECT_RATIO;
     }
 
@@ -449,7 +444,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
 
     private void drawRingEffect(Canvas canvas, float ringInsetRatio) {
         // Don't draw ring effect if item is about to be dragged or if the icon is not visible.
-        if (mDrawForDrag || !mIsIconVisible || mForceHideRing) {
+        if (mDrawForDrag || !mIsIconVisible || mForceHideRing || ringInsetRatio <= 0f) {
             return;
         }
         updateRingPath();
@@ -458,7 +453,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
         int count = canvas.save();
         float pivotX = getIconCenterX();
         float pivotY = getIconCenterY();
-        if (Flags.enableLauncherIconShapes() || mDisplay == DISPLAY_TASKBAR) {
+        if (Flags.enableLauncherIconShapes()) {
             // Scale canvas properly to for ring to be inner stroke and not exceed bounds.
             // Since STROKE draws half on either side of Path, scale canvas down by 1x stroke ratio.
             canvas.scale(
@@ -478,9 +473,7 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
         mIconRingPaint.setColor(ringColor);
         float baseStroke = Utilities.dpToPx(2.5f, getContext());
         float iconScale = getIconSize() / (float) Math.max(1, mDeviceProfile.getWorkspaceProfile().getIconSizePx());
-        float strokeWidth = (Flags.enableLauncherIconShapes() && ringInsetRatio > 0f)
-                ? Math.max(Utilities.dpToPx(1.8f, getContext()), mNormalizedIconSize * ringInsetRatio)
-                : Math.max(2.5f, baseStroke * Math.min(1f, iconScale));
+        float strokeWidth = Math.max(2.5f, baseStroke * Math.min(1f, iconScale));
         mIconRingPaint.setStrokeWidth(strokeWidth);
         mIconRingPaint.setStyle(Paint.Style.STROKE);
         mIconRingPaint.setMaskFilter(null);

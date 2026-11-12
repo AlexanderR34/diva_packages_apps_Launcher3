@@ -25,7 +25,6 @@ import android.graphics.Color;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.InsetDrawable;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -129,25 +128,7 @@ public class LauncherIconProvider extends IconProvider {
         if (packIcon instanceof AdaptiveIconDrawable) {
             return packIcon;
         }
-        // Compensate for AdaptiveIconDrawable's foreground layer expansion (1 + 2 * extraInset)
-        // so non-adaptive icon pack drawables keep their exact 1:1 defined size without zooming.
-        float extraInset = AdaptiveIconDrawable.getExtraInsetFraction();
-        float contentSpan = 1.0f / (1.0f + 2.0f * extraInset);
-        float contentX = contentSpan;
-        float contentY = contentSpan;
-        int w = packIcon.getIntrinsicWidth();
-        int h = packIcon.getIntrinsicHeight();
-        if (w > 0 && h > 0 && w != h) {
-            if (h > w) {
-                contentX *= ((float) w / h);
-            } else {
-                contentY *= ((float) h / w);
-            }
-        }
-        float insetX = (1.0f - contentX) / 2.0f;
-        float insetY = (1.0f - contentY) / 2.0f;
-        Drawable foreground = new InsetDrawable(packIcon, insetX, insetY, insetX, insetY);
-        return new AdaptiveIconDrawable(new ColorDrawable(Color.TRANSPARENT), foreground);
+        return new AdaptiveIconDrawable(new ColorDrawable(Color.TRANSPARENT), packIcon);
     }
 
     private synchronized void loadIconPackIfNeeded(String iconPack) {
