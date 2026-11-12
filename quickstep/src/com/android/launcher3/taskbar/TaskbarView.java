@@ -245,10 +245,10 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         mIconTouchSize = dpToPx(specsEvaluator.getTaskbarIconTouchSize(), mActivityContext);
 
         // We layout the icons to be of mIconTouchSize in width and height
-        mItemMarginLeftRight = actualMargin - (mIconTouchSize - visualIconSize) / 2;
-
         if (mActivityContext.isThreeButtonNav()) {
             mItemMarginLeftRight = (int) (5 * resources.getDisplayMetrics().density);
+        } else {
+            mItemMarginLeftRight = actualMargin - (mIconTouchSize - visualIconSize) / 2;
         }
 
         if (Flags.enableTaskbarIconContainer()) {
