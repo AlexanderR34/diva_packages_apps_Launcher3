@@ -346,7 +346,8 @@ public class TaskbarLauncherStateController {
 
         applyState(0);
 
-        mCanSyncViews = !mControllers.taskbarActivityContext.isPhoneMode();
+        mCanSyncViews = !mControllers.taskbarActivityContext.isPhoneMode()
+                && !mControllers.taskbarActivityContext.getDeviceProfile().getDeviceProperties().isPhone();
         mOnDeviceProfileChangeListenerCloseable =
                 launcherUiState.getDeviceProfileRef().forEach(taskbarExecutor, dp -> {
                     if (launcherUiState.isDeviceProfileInitialized()) {
@@ -377,7 +378,8 @@ public class TaskbarLauncherStateController {
         runForRecentsWindowManager(recentsWindowManager ->
                 recentsWindowManager.getStateManager().removeStateListener(mRecentsStateListener));
 
-        mCanSyncViews = !mControllers.taskbarActivityContext.isPhoneMode();
+        mCanSyncViews = !mControllers.taskbarActivityContext.isPhoneMode()
+                && !mControllers.taskbarActivityContext.getDeviceProfile().getDeviceProperties().isPhone();
         if (mOnDeviceProfileChangeListenerCloseable != null) {
             mOnDeviceProfileChangeListenerCloseable.close();
         }
@@ -1169,8 +1171,11 @@ public class TaskbarLauncherStateController {
         // switching and cause delay in marking the sync group ready and 2) call
         // SurfaceSyncGroup.add() which is not thread safe for one of the taskbar/launcher view
         // on the wrong ui thread.
+        boolean isInUnlockTimeout = SystemClock.elapsedRealtime() < mLastUnlockTransitionTimeout;
         if (firstFrameVisChanged
                 && mCanSyncViews
+                && !isInUnlockTimeout
+                && !hasAnyFlag(FLAG_DEVICE_LOCKED)
                 && shouldShowTransientTaskbarAnimation()
                 && !Utilities.isRunningInTestHarness()
                 && !enableTaskbarUiThread()) {

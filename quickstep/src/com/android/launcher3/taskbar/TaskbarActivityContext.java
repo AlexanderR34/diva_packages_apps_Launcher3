@@ -1267,7 +1267,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
             boolean fromInit) {
         mControllers.navbarButtonsViewController.updateStateForSysuiFlags(systemUiStateFlags,
                 fromInit);
-        onNotificationShadeExpandChanged(systemUiStateFlags, fromInit || isPhoneMode());
+        onNotificationShadeExpandChanged(systemUiStateFlags,
+                fromInit || isPhoneMode() || mDeviceProfile.getDeviceProperties().isPhone());
         mControllers.taskbarViewController.setRecentsButtonDisabled(
                 mControllers.navbarButtonsViewController.isRecentsDisabled()
                         || isNavBarKidsModeActive());
@@ -1375,7 +1376,8 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
 
     private void updateTaskbarSnapshot(AnimatorSet anim, boolean isExpanded) {
         if (!ENABLE_TASKBAR_BEHIND_SHADE.isTrue()
-                || isPhoneMode()) {
+                || isPhoneMode()
+                || mDeviceProfile.getDeviceProperties().isPhone()) {
             return;
         }
         if (mTaskbarSnapshotView == null) {

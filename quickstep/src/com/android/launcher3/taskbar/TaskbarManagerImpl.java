@@ -1119,12 +1119,10 @@ public class TaskbarManagerImpl {
             resource.destroyTaskbarForDisplay();
         } else {
             resource.debugMsg("onConfigurationChanged: isTaskbarEnabled()=True");
-            // Re-initialize for screen size change? Should this be done
-            // by looking at screen-size change flag in configDiff in the
-            // block above?
-            resource.debugMsg("onConfigurationChanged: call recreateTaskbars");
-            recreateTaskbarForDisplay(resource, /* duration= */ 0,
-                    "onConfigChanged, taskbarEnabled");
+            TaskbarActivityContext taskbar = resource.getTaskbar();
+            if (taskbar != null) {
+                taskbar.onConfigurationChanged(configDiff);
+            }
         }
 
         // reset taskbar was pinned value, so we don't automatically unstash taskbar upon

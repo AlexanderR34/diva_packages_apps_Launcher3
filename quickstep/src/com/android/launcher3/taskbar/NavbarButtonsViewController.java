@@ -93,6 +93,8 @@ import android.view.View.OnAttachStateChangeListener;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
+
+import androidx.core.graphics.ColorUtils;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -1011,17 +1013,25 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
      */
     private void updateNavButtonColor() {
         final ArgbEvaluator argbEvaluator = ArgbEvaluator.getInstance();
-        int taskbarNavButtonColor = getSysUiIconColorOnHome(argbEvaluator);
+        boolean isDarkTheme = mContext != null && Utilities.isDarkTheme(mContext);
+
         boolean hasCustomColor = false;
         if (mContext != null) {
             ContentResolver cr = mContext.getContentResolver();
             hasCustomColor = readNavbarSettingInt(cr, "button_navbar_color_light_bg", 0) != 0
                     || readNavbarSettingInt(cr, "button_navbar_color_dark_bg", 0) != 0;
         }
-        // Only phone mode foldable button colors should be identical to SysUI navbar colors,
-        // unless the user explicitly customized the button colors.
-        if (!mContext.isPhoneMode() && !hasCustomColor) {
-            taskbarNavButtonColor = getTaskbarButtonColor(argbEvaluator, taskbarNavButtonColor);
+
+        int taskbarNavButtonColor;
+        if (hasCustomColor) {
+            taskbarNavButtonColor = getSysUiIconColorOnHome(argbEvaluator);
+        } else if (!isDarkTheme) {
+            // In Light Mode ("modo Blanco"), the taskbar/navbar background is light/white.
+            // Buttons ON the taskbar must always be dark for crisp contrast and proper luminance!
+            taskbarNavButtonColor = getDarkIconColorOnWorkspace();
+        } else {
+            // In Dark Mode, the taskbar background is dark, buttons must be light.
+            taskbarNavButtonColor = getLightIconColorOnWorkspace();
         }
         applyButtonColors(taskbarNavButtonColor);
     }
@@ -1044,10 +1054,14 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
             int customLightBg = readNavbarSettingInt(cr, "button_navbar_color_light_bg", 0);
             if (customLightBg != 0) return customLightBg;
             try {
-                return mContext.getColor(R.color.taskbar_nav_icon_dark_color_on_home);
+                int resColor = mContext.getColor(R.color.taskbar_nav_icon_dark_color_on_home);
+                if (resColor != 0) {
+                    // Solid high-contrast dark color on light background
+                    return ColorUtils.setAlphaComponent(resColor, 0xDE); // ~87% opacity
+                }
             } catch (Exception ignored) {}
         }
-        return 0x99000000;
+        return 0xDE000000;
     }
 
     private int getOnBackgroundIconColor() {
@@ -1105,12 +1119,12 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
      * Iteratively sets button colors for each button in {@link #mAllButtons}.
      */
     private void applyButtonColors(int iconColor) {
+        boolean isDarkIcon = ColorUtils.calculateLuminance(iconColor) < 0.5f;
         for (ImageView button : mAllButtons) {
             button.setImageTintList(ColorStateList.valueOf(iconColor));
             Drawable background = button.getBackground();
             if (background instanceof KeyButtonRipple) {
-                ((KeyButtonRipple) background).setDarkIntensity(
-                        getTaskbarNavButtonDarkIntensity().value);
+                ((KeyButtonRipple) background).setDarkIntensity(isDarkIcon ? 1f : 0f);
             }
         }
     }
@@ -1249,6 +1263,7 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
             mFloatingRotationButton.onConfigurationChanged(configChanges);
         }
         updateButtonLayoutSpacing();
+        updateNavButtonColor();
     }
 
     private void handleSetupUi() {
