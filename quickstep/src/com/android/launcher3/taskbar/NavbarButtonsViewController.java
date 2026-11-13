@@ -208,10 +208,6 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
     // Used for IME+A11Y buttons
     private final ViewGroup mEndContextualContainer;
     private final ViewGroup mStartContextualContainer;
-    private final int mLightIconColorOnWorkspace;
-    private final int mDarkIconColorOnWorkspace;
-    /** Color to use for navbar buttons, if they are on on a Taskbar surface background. */
-    private final int mOnBackgroundIconColor;
     private final boolean mIsExpressiveThemeEnabled;
 
     private @Nullable Animator mNavBarLocationAnimator;
@@ -294,12 +290,6 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         mNavButtonContainer = mNavButtonsView.findViewById(R.id.end_nav_buttons);
         mEndContextualContainer = mNavButtonsView.findViewById(R.id.end_contextual_buttons);
         mStartContextualContainer = mNavButtonsView.findViewById(R.id.start_contextual_buttons);
-
-        mLightIconColorOnWorkspace = context.getColor(R.color.taskbar_nav_icon_light_color_on_home);
-        mDarkIconColorOnWorkspace = context.getColor(R.color.taskbar_nav_icon_dark_color_on_home);
-        mOnBackgroundIconColor = Utilities.isDarkTheme(context)
-                ? context.getColor(R.color.taskbar_nav_icon_light_color)
-                : context.getColor(R.color.taskbar_nav_icon_dark_color);
 
         if (mContext.isPhoneMode()) {
             mTaskbarTransitions = new TaskbarTransitions(mContext, mNavButtonsView);
@@ -1036,22 +1026,65 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         applyButtonColors(taskbarNavButtonColor);
     }
 
+    private int getLightIconColorOnWorkspace() {
+        if (mContext != null) {
+            ContentResolver cr = mContext.getContentResolver();
+            int customDarkBg = readNavbarSettingInt(cr, "button_navbar_color_dark_bg", 0);
+            if (customDarkBg != 0) return customDarkBg;
+            try {
+                return mContext.getColor(R.color.taskbar_nav_icon_light_color_on_home);
+            } catch (Exception ignored) {}
+        }
+        return 0xFFFFFFFF;
+    }
+
+    private int getDarkIconColorOnWorkspace() {
+        if (mContext != null) {
+            ContentResolver cr = mContext.getContentResolver();
+            int customLightBg = readNavbarSettingInt(cr, "button_navbar_color_light_bg", 0);
+            if (customLightBg != 0) return customLightBg;
+            try {
+                return mContext.getColor(R.color.taskbar_nav_icon_dark_color_on_home);
+            } catch (Exception ignored) {}
+        }
+        return 0x99000000;
+    }
+
+    private int getOnBackgroundIconColor() {
+        if (mContext == null) return 0xFFFFFFFF;
+        boolean isDarkTheme = Utilities.isDarkTheme(mContext);
+        if (isDarkTheme) {
+            try {
+                return mContext.getColor(R.color.taskbar_nav_icon_light_color);
+            } catch (Exception ignored) {
+                return 0xFFFFFFFF;
+            }
+        } else {
+            return getDarkIconColorOnWorkspace();
+        }
+    }
+
     /**
      * Taskbar 3-button mode icon colors based on the
      * {@link #mTaskbarNavButtonDarkIntensity} value piped in from Framework.
      */
     private int getSysUiIconColorOnHome(ArgbEvaluator argbEvaluator) {
-        int colorOnDarkBg = mLightIconColorOnWorkspace;
-        int colorOnLightBg = mDarkIconColorOnWorkspace;
-        if (mContext != null) {
-            ContentResolver cr = mContext.getContentResolver();
-            int customDarkBg = readNavbarSettingInt(cr, "button_navbar_color_dark_bg", 0);
-            int customLightBg = readNavbarSettingInt(cr, "button_navbar_color_light_bg", 0);
-            if (customDarkBg != 0) colorOnDarkBg = customDarkBg;
-            if (customLightBg != 0) colorOnLightBg = customLightBg;
+        int colorOnDarkBg = getLightIconColorOnWorkspace();
+        int colorOnLightBg = getDarkIconColorOnWorkspace();
+
+        float darkIntensity = getTaskbarNavButtonDarkIntensity().value;
+        // If SysUI hasn't dispatched dark intensity (e.g. on Launcher workspace or on theme change),
+        // determine the base dark intensity from device theme and workspace luminance.
+        if (darkIntensity <= 0f && mContext != null) {
+            boolean isDarkTheme = Utilities.isDarkTheme(mContext);
+            boolean isWorkspaceDarkText = com.android.launcher3.util.Themes.getAttrBoolean(
+                    mContext, R.attr.isWorkspaceDarkText);
+            if (!isDarkTheme || isWorkspaceDarkText) {
+                // In Light Mode ("modo Blanco") or light workspace, buttons must be dark!
+                darkIntensity = 1.0f;
+            }
         }
-        return (int) argbEvaluator.evaluate(getTaskbarNavButtonDarkIntensity().value,
-                colorOnDarkBg, colorOnLightBg);
+        return (int) argbEvaluator.evaluate(darkIntensity, colorOnDarkBg, colorOnLightBg);
     }
 
     /**
@@ -1065,7 +1098,7 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
                         mOnTaskbarBackgroundNavButtonColorOverride.value,
                         mSlideInViewVisibleNavButtonColorOverride.value);
         return (int) argbEvaluator.evaluate(sysUIColorOverride, sysUiIconColorOnHome,
-                mOnBackgroundIconColor);
+                getOnBackgroundIconColor());
     }
 
     /**
