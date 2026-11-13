@@ -947,29 +947,51 @@ public final class Utilities {
     }
 
     /**
+     * Returns the user configured app drawer background opacity (0 to 100 percent).
+     * 100 = 100% opaque (solid), lower values increase translucency (faux blur).
+     */
+    public static int getAllAppsOpacity(Context context) {
+        if (context == null) return 70;
+        try {
+            int val = LauncherPrefs.get(context).get(LauncherPrefs.ALLAPPS_OPACITY);
+            if (val >= 0 && val <= 100) return val;
+            // Legacy fallback if old blur intensity preference was saved
+            int oldVal = LauncherPrefs.get(context).get(LauncherPrefs.ALLAPPS_BLUR_INTENSITY);
+            return Math.max(0, Math.min(100, 100 - (int) (oldVal * 0.30f)));
+        } catch (Exception e) {
+            return 70;
+        }
+    }
+
+    /**
      * Returns the user configured app drawer background blur intensity (0 to 100 percent).
+     * Kept for backwards compatibility.
      */
     public static int getAllAppsBlurIntensity(Context context) {
-        if (context == null) return 100;
+        return getAllAppsOpacity(context);
+    }
+
+    /**
+     * Returns the user configured taskbar app drawer background opacity (0 to 100 percent).
+     */
+    public static int getTaskbarAllAppsOpacity(Context context) {
+        if (context == null) return 70;
         try {
-            int val = LauncherPrefs.get(context).get(LauncherPrefs.ALLAPPS_BLUR_INTENSITY);
-            return (val >= 0 && val <= 100) ? val : 100;
+            int val = LauncherPrefs.get(context).get(LauncherPrefs.TASKBAR_ALLAPPS_OPACITY);
+            if (val >= 0 && val <= 100) return val;
+            int oldVal = LauncherPrefs.get(context).get(LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY);
+            return Math.max(0, Math.min(100, 100 - (int) (oldVal * 0.30f)));
         } catch (Exception e) {
-            return 100;
+            return 70;
         }
     }
 
     /**
      * Returns the user configured taskbar app drawer background blur intensity (0 to 100 percent).
+     * Kept for backwards compatibility.
      */
     public static int getTaskbarAllAppsBlurIntensity(Context context) {
-        if (context == null) return 100;
-        try {
-            int val = LauncherPrefs.get(context).get(LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY);
-            return (val >= 0 && val <= 100) ? val : 100;
-        } catch (Exception e) {
-            return 100;
-        }
+        return getTaskbarAllAppsOpacity(context);
     }
 
     /**

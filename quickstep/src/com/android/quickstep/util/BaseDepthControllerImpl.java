@@ -331,7 +331,8 @@ public class BaseDepthControllerImpl<
                 STATE targetState = mContainer.getStateManager().getTargetState();
                 if ((state instanceof com.android.launcher3.uioverrides.states.AllAppsState)
                         || (targetState instanceof com.android.launcher3.uioverrides.states.AllAppsState)) {
-                    return Utilities.getAllAppsBlurIntensity(mContainer.asContext());
+                    // App drawer uses translucent faux-blur only, no window blur to prevent GPU lag
+                    return 0;
                 }
             }
         } catch (Exception ignored) {}

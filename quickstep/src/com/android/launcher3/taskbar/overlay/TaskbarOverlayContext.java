@@ -150,9 +150,7 @@ public class TaskbarOverlayContext extends BaseTaskbarContext {
 
     @Override
     public boolean isAllAppsBackgroundBlurEnabled() {
-        return Utilities.getTaskbarAllAppsBlurIntensity(this) > 0
-                && !shouldReduceWorkspaceBlurUsage(this) && BlurUtils.supportsBlursOnWindows()
-                && WindowBlurState.getInstance(this).getValue();
+        return false;
     }
 
     @Override

@@ -242,16 +242,14 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
         // to pass extra bottom offset to background scrim to fill the bottom gap during predictive
         // back swipe.
         mAppsView.drawOnScrimWithBottomOffset(canvas, getBottomOffsetPx());
-        mActivityContext.getOverlayController().setBackgroundBlurRadius(mBlurRadius);
+        mActivityContext.getOverlayController().setBackgroundBlurRadius(0);
         super.dispatchDraw(canvas);
     }
 
     @Override
     protected void setTranslationShift(float shift) {
         super.setTranslationShift(shift);
-        int blurIntensity = com.android.launcher3.Utilities.getTaskbarAllAppsBlurIntensity(getContext());
-        float intensityScale = blurIntensity / 100f;
-        mBlurRadius = (int) (mMaxBlurRadius * (1 - shift) * intensityScale);
+        mBlurRadius = 0;
         setScrimAlpha(1 - shift);
     }
 

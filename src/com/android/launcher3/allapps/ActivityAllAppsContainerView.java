@@ -348,8 +348,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
     }
 
-    private final com.android.launcher3.LauncherPrefChangeListener mBlurChangeListener = key -> {
-        if (com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_BLUR_INTENSITY.equals(key)
+    private final com.android.launcher3.LauncherPrefChangeListener mOpacityChangeListener = key -> {
+        if (com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_OPACITY.equals(key)
+                || com.android.launcher3.LauncherPrefs.KEY_TASKBAR_ALLAPPS_OPACITY.equals(key)
+                || com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_BLUR_INTENSITY.equals(key)
                 || com.android.launcher3.LauncherPrefs.KEY_TASKBAR_ALLAPPS_BLUR_INTENSITY.equals(key)) {
             invalidateHeader();
             if (mScrimView != null) {
@@ -370,7 +372,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mSearchUiDelegate.onInitializeSearchBar();
         }
         mActivityContext.addOnDeviceProfileChangeListener(this);
-        com.android.launcher3.LauncherPrefs.get(getContext()).addListener(mBlurChangeListener,
+        com.android.launcher3.LauncherPrefs.get(getContext()).addListener(mOpacityChangeListener,
+                com.android.launcher3.LauncherPrefs.ALLAPPS_OPACITY,
+                com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_OPACITY,
                 com.android.launcher3.LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
                 com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY);
     }
@@ -379,7 +383,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         mActivityContext.removeOnDeviceProfileChangeListener(this);
-        com.android.launcher3.LauncherPrefs.get(getContext()).removeListener(mBlurChangeListener,
+        com.android.launcher3.LauncherPrefs.get(getContext()).removeListener(mOpacityChangeListener,
+                com.android.launcher3.LauncherPrefs.ALLAPPS_OPACITY,
+                com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_OPACITY,
                 com.android.launcher3.LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
                 com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY);
     }
@@ -866,25 +872,31 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 : ColorUtils.blendARGB(getBackgroundColor(), mHeaderProtectionColor, blendRatio);
     }
 
-    public int getEffectiveBlurIntensity() {
+    public int getEffectiveOpacity() {
         if (mActivityContext instanceof com.android.launcher3.taskbar.overlay.TaskbarOverlayContext) {
-            return Utilities.getTaskbarAllAppsBlurIntensity(getContext());
+            return Utilities.getTaskbarAllAppsOpacity(getContext());
         }
-        return Utilities.getAllAppsBlurIntensity(getContext());
+        return Utilities.getAllAppsOpacity(getContext());
+    }
+
+    public int getEffectiveBlurIntensity() {
+        return getEffectiveOpacity();
     }
 
     int getBackgroundColor() {
-        int blurIntensity = getEffectiveBlurIntensity();
-        if (blurIntensity <= 0 || !isBackgroundBlurEnabled()) {
+        int opacity = getEffectiveOpacity();
+        if (opacity >= 100) {
             return mBottomSheetBackgroundColorBlurFallback;
         }
-        float ratio = blurIntensity / 100f;
-        return ColorUtils.blendARGB(mBottomSheetBackgroundColorBlurFallback,
-                mBottomSheetBackgroundColorOverBlur, ratio);
+        // Faux-blur frosted appearance: blend base theme surface with subtle frost tint
+        int frostedBase = ColorUtils.blendARGB(mBottomSheetBackgroundColorBlurFallback,
+                mBottomSheetBackgroundColorOverBlur, 0.35f);
+        int alpha = Math.round(opacity * 2.55f);
+        return ColorUtils.setAlphaComponent(frostedBase, alpha);
     }
 
     boolean isBackgroundBlurEnabled() {
-        return getEffectiveBlurIntensity() > 0 && mActivityContext.isAllAppsBackgroundBlurEnabled();
+        return false;
     }
 
     /**

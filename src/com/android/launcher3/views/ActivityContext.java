@@ -252,8 +252,7 @@ public interface ActivityContext extends SavedStateRegistryOwner {
 
     /** @return {@code true} if all apps background blur is enabled */
     default boolean isAllAppsBackgroundBlurEnabled() {
-        return Utilities.getAllAppsBlurIntensity(asContext()) > 0
-                && !shouldReduceWorkspaceBlurUsage(asContext());
+        return false;
     }
 
     DeviceProfile getDeviceProfile();

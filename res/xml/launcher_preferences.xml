@@ -111,10 +111,10 @@
             android:persistent="true" />
 
         <SeekBarPreference
-            android:key="pref_allapps_blur_intensity"
-            android:title="@string/allapps_blur_intensity_title"
-            android:summary="@string/allapps_blur_intensity_summary"
-            android:defaultValue="100"
+            android:key="pref_allapps_opacity"
+            android:title="@string/allapps_opacity_title"
+            android:summary="@string/allapps_opacity_summary"
+            android:defaultValue="70"
             android:max="100"
             android:min="0"
             launcher:min="0"
@@ -122,10 +122,10 @@
             launcher:updatesContinuously="true" />
 
         <SeekBarPreference
-            android:key="pref_taskbar_allapps_blur_intensity"
-            android:title="@string/taskbar_allapps_blur_intensity_title"
-            android:summary="@string/taskbar_allapps_blur_intensity_summary"
-            android:defaultValue="100"
+            android:key="pref_taskbar_allapps_opacity"
+            android:title="@string/taskbar_allapps_opacity_title"
+            android:summary="@string/taskbar_allapps_opacity_summary"
+            android:defaultValue="70"
             android:max="100"
             android:min="0"
             launcher:min="0"

@@ -1039,24 +1039,24 @@ public class SettingsActivity extends FragmentActivity
             });
             screen.addPreference(numIconsLandPref);
 
-            // 5. Taskbar all apps drawer blur intensity slider (0 to 100)
-            androidx.preference.SeekBarPreference taskbarBlurPref =
+            // 5. Taskbar all apps drawer opacity slider (0 to 100)
+            androidx.preference.SeekBarPreference taskbarOpacityPref =
                     new androidx.preference.SeekBarPreference(context);
-            taskbarBlurPref.setKey(com.android.launcher3.LauncherPrefs.KEY_TASKBAR_ALLAPPS_BLUR_INTENSITY);
-            taskbarBlurPref.setTitle(R.string.taskbar_allapps_blur_intensity_title);
-            taskbarBlurPref.setSummary(R.string.taskbar_allapps_blur_intensity_summary);
-            taskbarBlurPref.setMin(0);
-            taskbarBlurPref.setMax(100);
-            taskbarBlurPref.setValue(com.android.launcher3.Utilities.getTaskbarAllAppsBlurIntensity(context));
-            taskbarBlurPref.setShowSeekBarValue(true);
-            taskbarBlurPref.setUpdatesContinuously(true);
-            taskbarBlurPref.setOnPreferenceChangeListener((p, newVal) -> {
+            taskbarOpacityPref.setKey(com.android.launcher3.LauncherPrefs.KEY_TASKBAR_ALLAPPS_OPACITY);
+            taskbarOpacityPref.setTitle(R.string.taskbar_allapps_opacity_title);
+            taskbarOpacityPref.setSummary(R.string.taskbar_allapps_opacity_summary);
+            taskbarOpacityPref.setMin(0);
+            taskbarOpacityPref.setMax(100);
+            taskbarOpacityPref.setValue(com.android.launcher3.Utilities.getTaskbarAllAppsOpacity(context));
+            taskbarOpacityPref.setShowSeekBarValue(true);
+            taskbarOpacityPref.setUpdatesContinuously(true);
+            taskbarOpacityPref.setOnPreferenceChangeListener((p, newVal) -> {
                 com.android.launcher3.LauncherPrefs.get(context).put(
-                        com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY,
+                        com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_OPACITY,
                         (Integer) newVal);
                 return true;
             });
-            screen.addPreference(taskbarBlurPref);
+            screen.addPreference(taskbarOpacityPref);
 
             // 2. Custom pinned apps category (only for custom and hybrid modes)
             if ("custom".equals(currentMode) || "hybrid".equals(currentMode)) {
