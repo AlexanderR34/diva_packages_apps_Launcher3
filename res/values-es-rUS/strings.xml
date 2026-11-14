@@ -290,6 +290,10 @@
     <string name="allapps_blur_intensity_summary">Regula el nivel de opacidad y translucidez del fondo del cajón (100% sólido, valores menores aumentan la translucidez)</string>
     <string name="taskbar_allapps_opacity_title">Opacidad del cajón de la barra de tareas</string>
     <string name="taskbar_allapps_opacity_summary">Regula el nivel de opacidad y translucidez del fondo del cajón en la barra de tareas (100% sólido, valores menores aumentan la translucidez)</string>
+    <string name="taskbar_bg_opacity_title">Opacidad del fondo de la barra de tareas</string>
+    <string name="taskbar_bg_opacity_summary">Ajusta la opacidad del fondo detrás de los iconos (0-100%)</string>
+    <string name="qsb_bg_opacity_title">Opacidad del fondo de búsqueda del dock</string>
+    <string name="qsb_bg_opacity_summary">Ajusta la opacidad de la barra de búsqueda en el dock (0-100%)</string>
     <string name="taskbar_allapps_blur_intensity_title">Opacidad del cajón de la barra de tareas</string>
     <string name="taskbar_allapps_blur_intensity_summary">Regula el nivel de opacidad y translucidez del fondo del cajón en la barra de tareas (100% sólido, valores menores aumentan la translucidez)</string>
     <string name="recents_background_blur_intensity_title">Desenfoque de fondo en recientes</string>

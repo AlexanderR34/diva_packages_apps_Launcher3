@@ -188,6 +188,28 @@
             android:defaultValue="false"
             android:persistent="true" />
 
+        <SeekBarPreference
+            android:key="pref_taskbar_bg_opacity"
+            android:title="@string/taskbar_bg_opacity_title"
+            android:summary="@string/taskbar_bg_opacity_summary"
+            android:defaultValue="100"
+            android:max="100"
+            android:min="0"
+            launcher:min="0"
+            launcher:showSeekBarValue="true"
+            launcher:updatesContinuously="true" />
+
+        <SeekBarPreference
+            android:key="pref_qsb_bg_opacity"
+            android:title="@string/qsb_bg_opacity_title"
+            android:summary="@string/qsb_bg_opacity_summary"
+            android:defaultValue="100"
+            android:max="100"
+            android:min="0"
+            launcher:min="0"
+            launcher:showSeekBarValue="true"
+            launcher:updatesContinuously="true" />
+
         <PreferenceScreen
             android:key="pref_taskbar_screen"
             android:title="@string/taskbar_customization_title"

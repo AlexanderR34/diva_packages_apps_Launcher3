@@ -722,6 +722,10 @@
     <string name="allapps_blur_intensity_summary">Adjust background opacity and translucency in the app drawer (100% solid, lower values increase translucency)</string>
     <string name="taskbar_allapps_opacity_title">Taskbar app drawer opacity</string>
     <string name="taskbar_allapps_opacity_summary">Adjust background opacity and translucency in the taskbar app drawer (100% solid, lower values increase translucency)</string>
+    <string name="taskbar_bg_opacity_title">Taskbar background opacity</string>
+    <string name="taskbar_bg_opacity_summary">Adjust background opacity behind icons (0-100%)</string>
+    <string name="qsb_bg_opacity_title">Dock search background opacity</string>
+    <string name="qsb_bg_opacity_summary">Adjust background opacity of the search bar (0-100%)</string>
     <string name="taskbar_allapps_blur_intensity_title">Taskbar app drawer opacity</string>
     <string name="taskbar_allapps_blur_intensity_summary">Adjust background opacity and translucency in the taskbar app drawer (100% solid, lower values increase translucency)</string>
     <string name="recents_background_blur_intensity_title">Recents background blur</string>

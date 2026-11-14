@@ -498,6 +498,16 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val TASKBAR_ALLAPPS_OPACITY = backedUpItem(KEY_TASKBAR_ALLAPPS_OPACITY, 70)
 
+        const val KEY_TASKBAR_BG_OPACITY: String = "pref_taskbar_bg_opacity"
+
+        @JvmField
+        val TASKBAR_BG_OPACITY = backedUpItem(KEY_TASKBAR_BG_OPACITY, 100)
+
+        const val KEY_QSB_BG_OPACITY: String = "pref_qsb_bg_opacity"
+
+        @JvmField
+        val QSB_BG_OPACITY = backedUpItem(KEY_QSB_BG_OPACITY, 100)
+
         const val KEY_TASKBAR_ALLAPPS_BLUR_INTENSITY: String = "pref_taskbar_allapps_blur_intensity"
 
         @JvmField

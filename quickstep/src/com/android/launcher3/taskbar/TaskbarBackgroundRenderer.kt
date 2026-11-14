@@ -145,11 +145,8 @@ class TaskbarBackgroundRenderer(private val context: TaskbarActivityContext) {
     fun draw(canvas: Canvas) {
         if (isInSetup) return
         val opacity = try {
-            Settings.System.getIntForUser(
-                context.contentResolver,
-                "diva_taskbar_bg_opacity",
-                100,
-                UserHandle.USER_CURRENT
+            com.android.launcher3.LauncherPrefs.get(context).get(
+                com.android.launcher3.LauncherPrefs.TASKBAR_BG_OPACITY
             ).coerceIn(0, 100)
         } catch (e: Exception) {
             100

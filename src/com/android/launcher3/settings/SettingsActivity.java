@@ -1058,6 +1058,26 @@ public class SettingsActivity extends FragmentActivity
             });
             screen.addPreference(taskbarOpacityPref);
 
+            // 6. Taskbar background opacity slider (0 to 100)
+            androidx.preference.SeekBarPreference taskbarBgOpacityPref =
+                    new androidx.preference.SeekBarPreference(context);
+            taskbarBgOpacityPref.setKey(com.android.launcher3.LauncherPrefs.KEY_TASKBAR_BG_OPACITY);
+            taskbarBgOpacityPref.setTitle(R.string.taskbar_bg_opacity_title);
+            taskbarBgOpacityPref.setSummary(R.string.taskbar_bg_opacity_summary);
+            taskbarBgOpacityPref.setMin(0);
+            taskbarBgOpacityPref.setMax(100);
+            taskbarBgOpacityPref.setValue(com.android.launcher3.LauncherPrefs.get(context).get(
+                    com.android.launcher3.LauncherPrefs.TASKBAR_BG_OPACITY));
+            taskbarBgOpacityPref.setShowSeekBarValue(true);
+            taskbarBgOpacityPref.setUpdatesContinuously(true);
+            taskbarBgOpacityPref.setOnPreferenceChangeListener((p, newVal) -> {
+                com.android.launcher3.LauncherPrefs.get(context).put(
+                        com.android.launcher3.LauncherPrefs.TASKBAR_BG_OPACITY,
+                        (Integer) newVal);
+                return true;
+            });
+            screen.addPreference(taskbarBgOpacityPref);
+
             // 2. Custom pinned apps category (only for custom and hybrid modes)
             if ("custom".equals(currentMode) || "hybrid".equals(currentMode)) {
                 androidx.preference.PreferenceCategory cat = new androidx.preference.PreferenceCategory(context);

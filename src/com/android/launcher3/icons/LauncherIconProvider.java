@@ -25,6 +25,7 @@ import android.graphics.Color;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -128,7 +129,10 @@ public class LauncherIconProvider extends IconProvider {
         if (packIcon instanceof AdaptiveIconDrawable) {
             return packIcon;
         }
-        return new AdaptiveIconDrawable(new ColorDrawable(Color.TRANSPARENT), packIcon);
+        float extraInset = (float) AdaptiveIconDrawable.getExtraInsetFraction();
+        float insetFraction = extraInset / (1.0f + 2.0f * extraInset);
+        Drawable foreground = new InsetDrawable(packIcon, insetFraction);
+        return new AdaptiveIconDrawable(new ColorDrawable(Color.TRANSPARENT), foreground);
     }
 
     private synchronized void loadIconPackIfNeeded(String iconPack) {

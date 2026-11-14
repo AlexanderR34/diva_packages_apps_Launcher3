@@ -60,6 +60,25 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private val activityContext: ActivityContext = ActivityContext.lookupContext(context)
 
     internal var autoUpdateTag = true
+    private var pillBackgroundDrawable: android.graphics.drawable.GradientDrawable? = null
+    private val qsbOpacityListener = com.android.launcher3.LauncherPrefs.LauncherPrefChangeListener {
+        updatePillBackgroundOpacity()
+    }
+
+    private fun updatePillBackgroundOpacity() {
+        val bgOpacity = try {
+            com.android.launcher3.LauncherPrefs.get(context).get(
+                com.android.launcher3.LauncherPrefs.QSB_BG_OPACITY
+            ).coerceIn(0, 100)
+        } catch (e: Exception) {
+            100
+        }
+        val baseColor = context.getColor(R.color.materialColorSurfaceContainerHigh)
+        val alpha = (bgOpacity * 255 / 100).coerceIn(0, 255)
+        val bgColor = (baseColor and 0x00FFFFFF) or (alpha shl 24)
+        pillBackgroundDrawable?.setColor(bgColor)
+        background?.alpha = alpha
+    }
 
     init {
         activityContext.appWidgetHolder?.onViewCreationCallback?.accept(this)
@@ -74,7 +93,20 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        com.android.launcher3.LauncherPrefs.get(context).addListener(
+            qsbOpacityListener,
+            com.android.launcher3.LauncherPrefs.QSB_BG_OPACITY
+        )
+        updatePillBackgroundOpacity()
         attachedToWindow()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        com.android.launcher3.LauncherPrefs.get(context).removeListener(
+            qsbOpacityListener,
+            com.android.launcher3.LauncherPrefs.QSB_BG_OPACITY
+        )
     }
 
     @VisibleForTesting
@@ -126,11 +158,23 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             gravity = android.view.Gravity.CENTER_VERTICAL
             val padH = (16 * density).toInt()
             setPadding(padH, 0, padH, 0)
-            background = android.graphics.drawable.GradientDrawable().apply {
+            val bgOpacity = try {
+                com.android.launcher3.LauncherPrefs.get(context).get(
+                    com.android.launcher3.LauncherPrefs.QSB_BG_OPACITY
+                ).coerceIn(0, 100)
+            } catch (e: Exception) {
+                100
+            }
+            val baseColor = context.getColor(R.color.materialColorSurfaceContainerHigh)
+            val alpha = (bgOpacity * 255 / 100).coerceIn(0, 255)
+            val bgColor = (baseColor and 0x00FFFFFF) or (alpha shl 24)
+            val gd = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                 cornerRadius = 28 * density
-                setColor(context.getColor(R.color.materialColorSurfaceContainerHigh))
+                setColor(bgColor)
             }
+            pillBackgroundDrawable = gd
+            background = gd
             elevation = 2 * density
         }
 

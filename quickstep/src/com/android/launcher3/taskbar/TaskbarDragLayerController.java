@@ -90,13 +90,10 @@ public class TaskbarDragLayerController implements TaskbarControllers.LoggableTa
     private MultiProperty mBackgroundRendererAlpha;
     private float mLastSetBackgroundAlpha;
 
-    private final ContentObserver mOpacityObserver =
-            new ContentObserver(com.android.launcher3.util.Executors.MAIN_EXECUTOR.getHandler()) {
-                @Override
-                public void onChange(boolean selfChange) {
-                    if (mTaskbarDragLayer != null) {
-                        mTaskbarDragLayer.postInvalidate();
-                    }
+    private final com.android.launcher3.LauncherPrefs.LauncherPrefChangeListener mPrefListener =
+            () -> {
+                if (mTaskbarDragLayer != null) {
+                    mTaskbarDragLayer.postInvalidate();
                 }
             };
 
@@ -118,10 +115,9 @@ public class TaskbarDragLayerController implements TaskbarControllers.LoggableTa
         mTaskbarDragLayer.init(new TaskbarDragLayerCallbacks());
 
         try {
-            mActivity.getContentResolver().registerContentObserver(
-                    Settings.System.getUriFor("diva_taskbar_bg_opacity"),
-                    false,
-                    mOpacityObserver);
+            com.android.launcher3.LauncherPrefs.get(mActivity).addListener(
+                    mPrefListener,
+                    com.android.launcher3.LauncherPrefs.TASKBAR_BG_OPACITY);
         } catch (Exception ignored) {
         }
 
@@ -181,7 +177,9 @@ public class TaskbarDragLayerController implements TaskbarControllers.LoggableTa
 
     public void onDestroy() {
         try {
-            mActivity.getContentResolver().unregisterContentObserver(mOpacityObserver);
+            com.android.launcher3.LauncherPrefs.get(mActivity).removeListener(
+                    mPrefListener,
+                    com.android.launcher3.LauncherPrefs.TASKBAR_BG_OPACITY);
         } catch (Exception ignored) {
         }
         mTaskbarDragLayer.onDestroy();
