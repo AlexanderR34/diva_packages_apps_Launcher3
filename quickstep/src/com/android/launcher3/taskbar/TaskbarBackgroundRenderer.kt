@@ -22,6 +22,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.os.UserHandle
+import android.provider.Settings
 import com.android.app.animation.Interpolators
 import com.android.launcher3.Flags
 import com.android.launcher3.R
@@ -142,17 +144,46 @@ class TaskbarBackgroundRenderer(private val context: TaskbarActivityContext) {
     /** Draws the background with the given paint and height, on the provided canvas. */
     fun draw(canvas: Canvas) {
         if (isInSetup) return
-        val isTransientTaskbar = context.isTransientTaskbar
-        canvas.save()
-        if (!isTransientTaskbar || transientBackgroundBounds.isEmpty || isAnimatingPinning) {
-            drawPersistentBackground(canvas)
+        val opacity = try {
+            Settings.System.getIntForUser(
+                context.contentResolver,
+                "diva_taskbar_bg_opacity",
+                100,
+                UserHandle.USER_CURRENT
+            ).coerceIn(0, 100)
+        } catch (e: Exception) {
+            100
         }
-        canvas.restore()
-        canvas.save()
-        if (isAnimatingPinning || isTransientTaskbar) {
-            drawTransientBackground(canvas)
+        val userAlphaMultiplier = opacity / 100f
+        if (userAlphaMultiplier <= 0f) {
+            return
         }
-        canvas.restore()
+
+        val origPaintAlpha = paint.alpha
+        val origStrokeAlpha = strokePaint.alpha
+        if (userAlphaMultiplier < 1f) {
+            paint.alpha = Math.round(origPaintAlpha * userAlphaMultiplier)
+            strokePaint.alpha = Math.round(origStrokeAlpha * userAlphaMultiplier)
+        }
+
+        try {
+            val isTransientTaskbar = context.isTransientTaskbar
+            canvas.save()
+            if (!isTransientTaskbar || transientBackgroundBounds.isEmpty || isAnimatingPinning) {
+                drawPersistentBackground(canvas)
+            }
+            canvas.restore()
+            canvas.save()
+            if (isAnimatingPinning || isTransientTaskbar) {
+                drawTransientBackground(canvas)
+            }
+            canvas.restore()
+        } finally {
+            if (userAlphaMultiplier < 1f) {
+                paint.alpha = origPaintAlpha
+                strokePaint.alpha = origStrokeAlpha
+            }
+        }
     }
 
     private fun drawPersistentBackground(canvas: Canvas) {

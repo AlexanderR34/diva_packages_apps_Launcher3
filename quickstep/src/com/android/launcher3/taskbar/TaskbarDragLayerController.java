@@ -23,10 +23,12 @@ import static com.android.launcher3.util.Executors.getTaskbarUiThread;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.content.res.Resources;
+import android.database.ContentObserver;
 import android.graphics.Canvas;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.SystemProperties;
+import android.provider.Settings;
 import android.view.MotionEvent;
 import android.view.ViewTreeObserver;
 
@@ -88,6 +90,16 @@ public class TaskbarDragLayerController implements TaskbarControllers.LoggableTa
     private MultiProperty mBackgroundRendererAlpha;
     private float mLastSetBackgroundAlpha;
 
+    private final ContentObserver mOpacityObserver =
+            new ContentObserver(com.android.launcher3.util.Executors.MAIN_EXECUTOR.getHandler()) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    if (mTaskbarDragLayer != null) {
+                        mTaskbarDragLayer.postInvalidate();
+                    }
+                }
+            };
+
     public TaskbarDragLayerController(TaskbarActivityContext activity,
             TaskbarDragLayer taskbarDragLayer) {
         mActivity = activity;
@@ -104,6 +116,14 @@ public class TaskbarDragLayerController implements TaskbarControllers.LoggableTa
         mControllers = controllers;
         mTaskbarStashViaTouchController = new TaskbarStashViaTouchController(mControllers);
         mTaskbarDragLayer.init(new TaskbarDragLayerCallbacks());
+
+        try {
+            mActivity.getContentResolver().registerContentObserver(
+                    Settings.System.getUriFor("diva_taskbar_bg_opacity"),
+                    false,
+                    mOpacityObserver);
+        } catch (Exception ignored) {
+        }
 
         mOnBackgroundNavButtonColorIntensity = mControllers.navbarButtonsViewController
                 .getOnTaskbarBackgroundNavButtonColorOverride();
@@ -160,6 +180,10 @@ public class TaskbarDragLayerController implements TaskbarControllers.LoggableTa
     }
 
     public void onDestroy() {
+        try {
+            mActivity.getContentResolver().unregisterContentObserver(mOpacityObserver);
+        } catch (Exception ignored) {
+        }
         mTaskbarDragLayer.onDestroy();
     }
 

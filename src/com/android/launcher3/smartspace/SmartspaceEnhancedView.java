@@ -154,14 +154,21 @@ public class SmartspaceEnhancedView extends LinearLayout {
             if (!TextUtils.isEmpty(header.getTitle())) {
                 mSubtitleText.setText(header.getTitle());
             }
-            if (header.getIcon() != null && mSubtitleIcon != null) {
-                Drawable icon = header.getIcon().loadDrawable(getContext());
-                if (icon != null) {
-                    mSubtitleIcon.setImageDrawable(icon);
+            if (mSubtitleIcon != null) {
+                mSubtitleIcon.setImageTintList(null);
+                if (header.getIcon() != null) {
+                    Drawable icon = header.getIcon().loadDrawable(getContext());
+                    if (icon != null) {
+                        mSubtitleIcon.setImageDrawable(icon);
+                    }
                 }
+                mSubtitleIcon.setVisibility(View.VISIBLE);
             }
             mSubtitleContainer.setOnClickListener(v -> launchAction(header, () -> openWeather()));
         } else {
+            if (mSubtitleIcon != null) {
+                mSubtitleIcon.setImageTintList(null);
+            }
             mSubtitleContainer.setOnClickListener(v -> openWeather());
         }
 
