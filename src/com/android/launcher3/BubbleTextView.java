@@ -1038,7 +1038,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     private void drawNotificationCountOnDot(Canvas canvas) {
         int count = mDotInfo.getNotificationCount();
-        String text = count > 999 ? "999+" : String.valueOf(count);
+        String text = count > 9999 ? "9999+" : String.valueOf(count);
 
         Rect iconBounds = mDotParams.iconBounds;
         android.graphics.PointF dotPos = mDotParams.getDotPosition();
@@ -1046,14 +1046,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         float dotCenterY = iconBounds.top + iconBounds.height() * dotPos.y;
 
         float baseRadius = Math.max(1f, Math.round(0.228f * mIconSize)) * 0.5f;
-        float drawnRadius = baseRadius * (1f + 1f / 12f);
-        Rect canvasBounds = canvas.getClipBounds();
-        float centerX = mDotParams.leftAlign
-                ? (Math.max(dotCenterX - drawnRadius, canvasBounds.left) + drawnRadius)
-                : (Math.min(dotCenterX + drawnRadius, canvasBounds.right) - drawnRadius);
-        float centerY = Math.max(dotCenterY - drawnRadius, canvasBounds.top) + drawnRadius;
-
         float pillRadius = baseRadius * 1.32f;
+
         int dotColor = Themes.getAttrColor(getContext(), R.attr.notificationDotColor);
         if (Color.luminance(dotColor) < 0.70f) {
             double[] lab = new double[3];
@@ -1069,10 +1063,31 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         textPaint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
                 android.graphics.Typeface.BOLD));
         textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setTextSize(pillRadius * (text.length() > 3 ? 0.80f : (text.length() == 3 ? 0.90f : (text.length() == 2 ? 1.12f : 1.28f))));
+
+        float textSizeMultiplier;
+        if (text.length() >= 5) {
+            textSizeMultiplier = 0.68f;
+        } else if (text.length() == 4) {
+            textSizeMultiplier = 0.78f;
+        } else if (text.length() == 3) {
+            textSizeMultiplier = 0.90f;
+        } else if (text.length() == 2) {
+            textSizeMultiplier = 1.12f;
+        } else {
+            textSizeMultiplier = 1.28f;
+        }
+        textPaint.setTextSize(pillRadius * textSizeMultiplier);
 
         float textWidth = textPaint.measureText(text);
-        float halfW = Math.max(pillRadius, textWidth * 0.5f + pillRadius * 0.40f);
+        float halfW = Math.max(pillRadius, textWidth * 0.5f + pillRadius * 0.38f);
+
+        float drawnRadiusY = Math.max(baseRadius * (1f + 1f / 12f), pillRadius);
+        float drawnRadiusX = Math.max(baseRadius * (1f + 1f / 12f), halfW);
+        Rect canvasBounds = canvas.getClipBounds();
+        float centerX = mDotParams.leftAlign
+                ? (Math.max(dotCenterX - drawnRadiusX, canvasBounds.left) + drawnRadiusX)
+                : (Math.min(dotCenterX + drawnRadiusX, canvasBounds.right) - drawnRadiusX);
+        float centerY = Math.max(dotCenterY - drawnRadiusY, canvasBounds.top) + drawnRadiusY;
 
         canvas.save();
         canvas.translate(centerX, centerY);
