@@ -1722,6 +1722,8 @@ public final class Utilities {
         try {
             android.provider.Settings.Secure.putString(
                     context.getContentResolver(), "diva_custom_icon_pack", pack);
+            android.provider.Settings.System.putString(
+                    context.getContentResolver(), "diva_custom_icon_pack", pack);
         } catch (Exception ignored) {}
     }
 
@@ -1840,6 +1842,41 @@ public final class Utilities {
                 .putString(shortKey, label)
                 .putString(pkgKey, label)
                 .apply();
+        try {
+            android.content.ContentResolver cr = context.getContentResolver();
+            if (label.isEmpty()) {
+                android.provider.Settings.System.putString(cr, pkgKey, "");
+                android.provider.Settings.System.putString(cr, shortKey, "");
+                android.provider.Settings.System.putString(cr, key, "");
+            } else {
+                android.provider.Settings.System.putString(cr, pkgKey, label);
+                android.provider.Settings.System.putString(cr, shortKey, label);
+                android.provider.Settings.System.putString(cr, key, label);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Syncs all custom app labels stored in LauncherPrefs to Settings.System
+     * so that PackageManager and system apps (Settings, SystemUI) can read them.
+     */
+    public static void syncAllCustomAppLabelsToSystem(Context context) {
+        if (context == null) return;
+        try {
+            android.content.SharedPreferences sp = LauncherPrefs.getPrefs(context);
+            android.content.ContentResolver cr = context.getContentResolver();
+            java.util.Map<String, ?> all = sp.getAll();
+            for (java.util.Map.Entry<String, ?> entry : all.entrySet()) {
+                String k = entry.getKey();
+                if (k != null && k.startsWith("custom_app_label_")) {
+                    Object val = entry.getValue();
+                    if (val instanceof String) {
+                        String s = (String) val;
+                        android.provider.Settings.System.putString(cr, k, s != null ? s.trim() : "");
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
     }
 
     /**
@@ -1880,7 +1917,7 @@ public final class Utilities {
 
     private static volatile boolean sSyncedCustomIconAuthority = false;
 
-    private static void ensureCustomIconAuthoritySynced(Context context) {
+    public static void ensureCustomIconAuthoritySynced(Context context) {
         if (sSyncedCustomIconAuthority || context == null) return;
         sSyncedCustomIconAuthority = true;
         try {
@@ -1889,6 +1926,7 @@ public final class Utilities {
                     "diva_custom_app_icon_authority",
                     context.getPackageName() + ".custom_icons");
         } catch (Exception ignored) {}
+        syncAllCustomAppLabelsToSystem(context);
     }
 
     public static void setCustomAppIcon(Context context, android.content.ComponentName cn, android.graphics.Bitmap icon) {
@@ -1907,18 +1945,22 @@ public final class Utilities {
             sCustomAppIconCache.remove(pkgKey);
             file.delete();
             pkgFile.delete();
-            return;
+        } else {
+            sCustomAppIconCache.put(shortKey, icon);
+            sCustomAppIconCache.put(fullKey, icon);
+            sCustomAppIconCache.put(pkgKey, icon);
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(file)) {
+                icon.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos);
+                fos.flush();
+            } catch (Exception ignored) {}
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(pkgFile)) {
+                icon.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos);
+                fos.flush();
+            } catch (Exception ignored) {}
         }
-        sCustomAppIconCache.put(shortKey, icon);
-        sCustomAppIconCache.put(fullKey, icon);
-        sCustomAppIconCache.put(pkgKey, icon);
-        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(file)) {
-            icon.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos);
-            fos.flush();
-        } catch (Exception ignored) {}
-        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(pkgFile)) {
-            icon.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, fos);
-            fos.flush();
+        try {
+            android.provider.Settings.Secure.putLong(
+                    context.getContentResolver(), "diva_custom_app_icon_version", System.currentTimeMillis());
         } catch (Exception ignored) {}
     }
 

@@ -141,8 +141,7 @@
         <provider
             android:name="com.android.launcher3.icons.CustomAppIconProvider"
             android:authorities="${applicationId}.custom_icons"
-            android:exported="true"
-            android:readPermission="android.permission.WRITE_SECURE_SETTINGS" />
+            android:exported="true" />
 
         <!--
           The content provider for exposing various launcher grid options.
