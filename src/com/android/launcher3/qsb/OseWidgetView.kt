@@ -61,7 +61,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
     internal var autoUpdateTag = true
     private var pillBackgroundDrawable: android.graphics.drawable.GradientDrawable? = null
-    private val qsbOpacityListener = com.android.launcher3.LauncherPrefs.LauncherPrefChangeListener {
+    private val qsbOpacityListener = com.android.launcher3.LauncherPrefChangeListener {
         updatePillBackgroundOpacity()
     }
 

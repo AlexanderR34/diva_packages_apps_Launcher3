@@ -90,8 +90,8 @@ public class TaskbarDragLayerController implements TaskbarControllers.LoggableTa
     private MultiProperty mBackgroundRendererAlpha;
     private float mLastSetBackgroundAlpha;
 
-    private final com.android.launcher3.LauncherPrefs.LauncherPrefChangeListener mPrefListener =
-            () -> {
+    private final com.android.launcher3.LauncherPrefChangeListener mPrefListener =
+            key -> {
                 if (mTaskbarDragLayer != null) {
                     mTaskbarDragLayer.postInvalidate();
                 }
