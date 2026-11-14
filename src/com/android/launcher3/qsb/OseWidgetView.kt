@@ -107,6 +107,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             qsbOpacityListener,
             com.android.launcher3.LauncherPrefs.QSB_BG_OPACITY
         )
+        detachedFromWindow()
     }
 
     @VisibleForTesting
@@ -131,11 +132,6 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                 Log.i(TAG, "updateAppWidget view=$it")
             }::close
         )
-    }
-
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        detachedFromWindow()
     }
 
     @VisibleForTesting
