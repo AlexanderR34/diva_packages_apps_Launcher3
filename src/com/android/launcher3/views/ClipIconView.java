@@ -173,17 +173,11 @@ public class ClipIconView extends View implements ClipPathView {
 
         mTaskCornerRadius = cornerRadius / scale;
         if (mIsAdaptiveIcon) {
-            if ((!isOpening || Flags.enableLauncherIconShapes())
-                    && progress >= shapeProgressStart) {
+            if (progress >= shapeProgressStart) {
                 if (mRevealAnimator == null) {
-                    ShapeDelegate shape;
-                    if (Flags.enableLauncherIconShapes()) {
-                        shape = mCurrentShape;
-                    } else {
-                        final ThemeManager themeManager = ThemeManager.INSTANCE.get(getContext());
-                        shape = mIsFolderIcon ? themeManager.getFolderShape()
-                                : themeManager.getIconShape();
-                    }
+                    final ThemeManager themeManager = ThemeManager.INSTANCE.get(getContext());
+                    ShapeDelegate shape = mIsFolderIcon ? themeManager.getFolderShape()
+                            : (mCurrentShape != null ? mCurrentShape : themeManager.getIconShape());
                     mRevealAnimator = shape.createRevealAnimator(this, mStartRevealRect,
                             mOutline, mTaskCornerRadius, !isOpening);
                     mRevealAnimator.addListener(forEndCallback(() -> mRevealAnimator = null));
@@ -242,10 +236,8 @@ public class ClipIconView extends View implements ClipPathView {
             final ThemeManager themeManager = ThemeManager.INSTANCE.get(getContext());
             if (mIsFolderIcon) {
                 mCurrentShape = themeManager.getFolderShape();
-            } else if (usingCustomShape) {
-                mCurrentShape = themeManager.getIconShape();
             } else {
-                mCurrentShape = ThemeManager.DEFAULT_SHAPE_DELEGATE;
+                mCurrentShape = themeManager.getIconShape();
             }
 
             AdaptiveIconDrawable adaptiveIcon = (AdaptiveIconDrawable) drawable;

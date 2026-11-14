@@ -953,9 +953,21 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             }
         });
 
-        final float initialWindowRadius = supportsRoundedCornersOnWindows(mLauncher.getResources())
-                ? Math.max(crop.width(), crop.height()) / 2f
-                : 0f;
+        final float initialWindowRadius;
+        if (supportsRoundedCornersOnWindows(mLauncher.getResources())) {
+            com.android.launcher3.graphics.ShapeDelegate shape =
+                    com.android.launcher3.graphics.ThemeManager.INSTANCE.get(mLauncher).getIconShape();
+            if (shape instanceof com.android.launcher3.graphics.ShapeDelegate.RoundedSquare) {
+                float ratio = ((com.android.launcher3.graphics.ShapeDelegate.RoundedSquare) shape).getRadiusRatio();
+                initialWindowRadius = (Math.max(crop.width(), crop.height()) / 2f) * ratio;
+            } else if (shape instanceof com.android.launcher3.graphics.ShapeDelegate.Circle) {
+                initialWindowRadius = Math.max(crop.width(), crop.height()) / 2f;
+            } else {
+                initialWindowRadius = Math.min(crop.width(), crop.height()) * 0.28f;
+            }
+        } else {
+            initialWindowRadius = 0f;
+        }
         final float finalShadowRadius = appTargetsAreTranslucent ? 0 : mMaxShadowRadius;
 
         MultiValueUpdateListener listener = new MultiValueUpdateListener(mOpeningInterpolator) {
