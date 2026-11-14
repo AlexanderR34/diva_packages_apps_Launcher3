@@ -130,7 +130,7 @@ public class BubbleCreator {
                 launcherAppInfo.componentName = launchIntent != null ? launchIntent.getComponent() : null;
                 launcherAppInfo.user = new UserHandle(info.getUserId());
                 if (launcherAppInfo.componentName != null) {
-                    cache.getTitleAndIcon(launcherAppInfo, false /* useLowResIcon */);
+                    cache.getTitleAndIcon(launcherAppInfo, launcherAppInfo.getMatchingLookupFlag());
                     if (launcherAppInfo.bitmap != null && launcherAppInfo.bitmap.icon != null
                             && !cache.isDefaultIcon(launcherAppInfo.bitmap, launcherAppInfo.user)) {
                         appIcon = new android.graphics.drawable.BitmapDrawable(context.getResources(), launcherAppInfo.bitmap.icon);
