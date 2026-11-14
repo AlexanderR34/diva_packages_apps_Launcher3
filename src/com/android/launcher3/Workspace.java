@@ -643,17 +643,24 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         updateChildrenLayersEnabled();
         StateManager<LauncherState, Launcher> stateManager = mLauncher.getStateManager();
-        stateManager.addStateListener(new StateManager.StateListener<LauncherState>() {
-            @Override
-            public void onStateTransitionComplete(LauncherState finalState) {
-                if (finalState == NORMAL) {
-                    if (!mDeferRemoveExtraEmptyScreen) {
-                        removeExtraEmptyScreen(true /* stripEmptyScreens */);
-                    }
-                    stateManager.removeStateListener(this);
-                }
+        if ((stateManager.getState() == NORMAL && !stateManager.isInTransition())
+                || mLauncher.isInState(EDIT_MODE)) {
+            if (!mDeferRemoveExtraEmptyScreen) {
+                removeExtraEmptyScreen(true /* stripEmptyScreens */);
             }
-        });
+        } else {
+            stateManager.addStateListener(new StateManager.StateListener<LauncherState>() {
+                @Override
+                public void onStateTransitionComplete(LauncherState finalState) {
+                    if (finalState == NORMAL) {
+                        if (!mDeferRemoveExtraEmptyScreen) {
+                            removeExtraEmptyScreen(true /* stripEmptyScreens */);
+                        }
+                        stateManager.removeStateListener(this);
+                    }
+                }
+            });
+        }
 
         if (mAccessibilityDragListener != null) {
             mAccessibilityDragListener.onDragEnd();
@@ -935,11 +942,48 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return;
         }
 
+        // Do not add extra empty screen prematurely if the last screen still has available room
+        if (lastScreenHasSpace(dragObject)) {
+            return;
+        }
+
         forEachExtraEmptyPageId(extraEmptyPageId -> {
             if (!mWorkspaceScreens.containsKey(extraEmptyPageId)) {
                 insertNewWorkspaceScreen(extraEmptyPageId);
             }
         });
+    }
+
+    /**
+     * Checks if the final non-extra screen(s) has enough space to place the dragged item.
+     */
+    private boolean lastScreenHasSpace(DragObject dragObject) {
+        if (mWorkspaceScreens.isEmpty() || mScreenOrder.isEmpty()) {
+            return false;
+        }
+        int panelCount = getPanelCount();
+        int checked = 0;
+        for (int i = mScreenOrder.size() - 1; i >= 0 && checked < panelCount; i--) {
+            int screenId = mScreenOrder.get(i);
+            if (Workspace.EXTRA_EMPTY_SCREEN_IDS.contains(screenId)) {
+                continue;
+            }
+            CellLayout cl = mWorkspaceScreens.get(screenId);
+            if (cl != null) {
+                checked++;
+                if (dragObject != null && dragObject.dragInfo != null) {
+                    if (cl.hasReorderSolution(dragObject.dragInfo)) {
+                        return true;
+                    }
+                } else {
+                    int[] emptyCell = new int[2];
+                    if (cl.findCellForSpan(emptyCell, 1, 1)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
 
@@ -3243,6 +3287,23 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         int rightNeighbour = nextPage + (isTwoPanelEnabled() ? 2 : 1);
         if (rightNeighbour < getPageCount()) {
             pageIndexesToVerify.add(rightNeighbour);
+        } else if (!hasExtraEmptyScreens()) {
+            // Check if the user is dragging towards the end edge of the workspace to request a new page
+            CellLayout currentLayout = (CellLayout) getChildAt(nextPage);
+            if (currentLayout != null) {
+                float extremeX = mIsRtl ? Math.min(d.x, centerX) : Math.max(d.x, centerX);
+                float[] pts = new float[] { extremeX, touchY };
+                mapPointFromSelfToChild(currentLayout, pts);
+                boolean nearEdge = !mIsRtl
+                        ? (pts[0] > currentLayout.getWidth() * 0.85f)
+                        : (pts[0] < currentLayout.getWidth() * 0.15f);
+                if (nearEdge && pts[1] >= 0 && pts[1] <= currentLayout.getHeight()) {
+                    addExtraEmptyScreens();
+                    if (rightNeighbour < getPageCount()) {
+                        pageIndexesToVerify.add(rightNeighbour);
+                    }
+                }
+            }
         }
 
         for (int pageIndex : pageIndexesToVerify) {
