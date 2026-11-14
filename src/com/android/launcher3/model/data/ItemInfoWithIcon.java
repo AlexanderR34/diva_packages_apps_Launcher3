@@ -377,12 +377,24 @@ public abstract class ItemInfoWithIcon extends ItemInfo {
         if (cn == null && this instanceof com.android.launcher3.model.data.WorkspaceItemInfo) {
             cn = ((com.android.launcher3.model.data.WorkspaceItemInfo) this).getTargetComponent();
         }
+        if (cn == null && this instanceof com.android.launcher3.model.data.PackageItemInfo) {
+            try {
+                android.content.Intent launchIntent = context.getPackageManager()
+                        .getLaunchIntentForPackage(((com.android.launcher3.model.data.PackageItemInfo) this).packageName);
+                if (launchIntent != null) {
+                    cn = launchIntent.getComponent();
+                }
+            } catch (Exception ignored) {}
+        }
         android.graphics.Bitmap customBmp = null;
         if (cn != null) {
             customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, cn);
         }
         if (customBmp == null && getTargetPackage() != null) {
             customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, getTargetPackage());
+        }
+        if (customBmp == null && this instanceof com.android.launcher3.model.data.PackageItemInfo) {
+            customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, ((com.android.launcher3.model.data.PackageItemInfo) this).packageName);
         }
         if (customBmp != null) {
             // Render custom app icons smoothly adapted to the launcher/system icon shape (circle, squircle, etc.)

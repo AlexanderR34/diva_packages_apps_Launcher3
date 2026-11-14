@@ -55,6 +55,11 @@ public class PackageItemInfo extends ItemInfoWithIcon {
     }
 
     @Override
+    public String getTargetPackage() {
+        return packageName;
+    }
+
+    @Override
     protected String dumpProperties() {
         return super.dumpProperties() + " packageName=" + packageName;
     }

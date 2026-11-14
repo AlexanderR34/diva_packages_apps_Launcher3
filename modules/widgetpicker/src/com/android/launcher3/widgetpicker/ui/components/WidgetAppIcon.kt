@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -69,18 +70,20 @@ import kotlin.math.roundToInt
 fun WidgetAppIcon(
     widgetAppIcon: WidgetAppIcon,
     size: AppIconSize,
-    iconShape: Shape = WidgetAppIconShape,
+    iconShape: Shape? = null,
 ) {
+    val context = LocalContext.current
+    val effectiveShape = iconShape ?: remember(context) { DynamicIconShape(context) }
     val appIcon = widgetAppIcon.icon
     val badge = widgetAppIcon.badge
 
     when (appIcon) {
-        AppIcon.PlaceHolderAppIcon -> PlaceholderAppIcon(size, iconShape)
+        AppIcon.PlaceHolderAppIcon -> PlaceholderAppIcon(size, effectiveShape)
 
-        is AppIcon.LowResColorIcon -> LowResAppIcon(size, appIcon, iconShape)
+        is AppIcon.LowResColorIcon -> LowResAppIcon(size, appIcon, effectiveShape)
 
         is AppIcon.HighResBitmapIcon -> {
-            HighResAppIcon(size, appIcon, badge, iconShape)
+            HighResAppIcon(size, appIcon, badge, effectiveShape)
         }
     }
 }
@@ -92,17 +95,7 @@ private fun HighResAppIcon(
     badge: AppIconBadge,
     iconShape: Shape,
 ) {
-    val clipModifier =
-        if (icon.isFullBleed) {
-            Modifier.shadow(
-                    elevation = ShadowElevation,
-                    shape = iconShape,
-                    ambientColor = ShadowAmbientColor,
-                )
-                .clip(iconShape)
-        } else {
-            Modifier
-        }
+    val clipModifier = Modifier.clip(iconShape)
 
     Box(modifier = Modifier.size(size.iconSize)) {
         Icon(
@@ -174,9 +167,9 @@ private fun BoxScope.DrawableAppIconBadge(
     )
 }
 
-private val WidgetAppIconShape = IconShape()
+private val WidgetAppIconShape = DynamicIconShape(null)
 
-private class IconShape : Shape {
+private class DynamicIconShape(private val context: android.content.Context?) : Shape {
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
@@ -189,20 +182,39 @@ private class IconShape : Shape {
             RectF(0f, 0f, size.width, size.height),
             Matrix.ScaleToFit.CENTER,
         )
-        IconMask.transform(matrix, scaledPath)
+        val mask = getDynamicIconMask(context)
+        mask.transform(matrix, scaledPath)
 
         return Outline.Generic(scaledPath.asComposePath())
     }
 
     companion object {
         private const val DEFAULT_PATH_SIZE = 100f
-        private val IconMask: Path =
+        private val DefaultIconMask: Path =
             AdaptiveIconDrawable(
                     /*backgroundDrawable=*/ android.graphics.Color.WHITE.toDrawable(),
                     /*foregroundDrawable=*/ null,
                 )
                 .apply { setBounds(0, 0, DEFAULT_PATH_SIZE.toInt(), DEFAULT_PATH_SIZE.toInt()) }
                 .iconMask
+
+        fun getDynamicIconMask(context: android.content.Context?): Path {
+            if (context != null) {
+                try {
+                    val pathStr = android.provider.Settings.Secure.getString(
+                        context.contentResolver,
+                        "diva_custom_icon_shape_path"
+                    )
+                    if (!pathStr.isNullOrEmpty()) {
+                        val parsed = androidx.core.graphics.PathParser.createPathFromPathData(pathStr)
+                        if (parsed != null && !parsed.isEmpty) {
+                            return parsed
+                        }
+                    }
+                } catch (_: Exception) {}
+            }
+            return DefaultIconMask
+        }
     }
 }
 

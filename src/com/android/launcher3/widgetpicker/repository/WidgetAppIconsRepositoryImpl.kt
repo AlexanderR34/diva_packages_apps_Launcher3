@@ -68,13 +68,34 @@ class WidgetAppIconsRepositoryImpl @Inject constructor(
                         )
                     } else {
                         val shapedBitmap = try {
-                            val drawable = itemInfoWithIcon.newIcon(context, BitmapInfo.FLAG_NO_BADGE)
                             val w = itemInfoWithIcon.bitmap.icon.width.coerceAtLeast(1)
                             val h = itemInfoWithIcon.bitmap.icon.height.coerceAtLeast(1)
                             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                             val canvas = Canvas(bmp)
+
+                            val themeManager = com.android.launcher3.graphics.ThemeManager.INSTANCE.get(context)
+                            val themeShape = themeManager.iconShapeData.value
+                            val shapePath = android.graphics.Path()
+                            val pathSource = if (themeShape != null && themeShape !== com.android.launcher3.icons.IconShape.EMPTY && themeShape.path != null && !themeShape.path.isEmpty) {
+                                themeShape.path
+                            } else {
+                                themeManager.iconShape.getPath(100f)
+                            }
+
+                            val matrix = android.graphics.Matrix()
+                            matrix.setRectToRect(
+                                android.graphics.RectF(0f, 0f, 100f, 100f),
+                                android.graphics.RectF(0f, 0f, w.toFloat(), h.toFloat()),
+                                android.graphics.Matrix.ScaleToFit.FILL
+                            )
+                            pathSource.transform(matrix, shapePath)
+
+                            val count = canvas.save()
+                            canvas.clipPath(shapePath)
+                            val drawable = itemInfoWithIcon.newIcon(context, BitmapInfo.FLAG_NO_BADGE)
                             drawable.setBounds(0, 0, w, h)
                             drawable.draw(canvas)
+                            canvas.restoreToCount(count)
                             bmp
                         } catch (e: Exception) {
                             itemInfoWithIcon.bitmap.icon
@@ -85,7 +106,7 @@ class WidgetAppIconsRepositoryImpl @Inject constructor(
                                 icon =
                                     AppIcon.HighResBitmapIcon(
                                         bitmap = shapedBitmap,
-                                        isFullBleed = false,
+                                        isFullBleed = true,
                                     ),
                                 badge =
                                     itemInfoWithIcon.bitmap.getBadgeType()?.let {

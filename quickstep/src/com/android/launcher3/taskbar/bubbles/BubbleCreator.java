@@ -110,9 +110,38 @@ public class BubbleCreator {
         PackageManager pm = context.getPackageManager();
         String appName = info.getAppName();
         Drawable appIcon = null;
+
+        // Prioritize custom app icon configured in Launcher (per-app PNG or custom icon pack)
+        try {
+            android.graphics.Bitmap customBmp = com.android.launcher3.Utilities.getCustomAppIcon(context, info.getPackageName());
+            if (customBmp != null && !customBmp.isRecycled()) {
+                appIcon = new android.graphics.drawable.BitmapDrawable(context.getResources(), customBmp);
+            }
+        } catch (Throwable ignored) {}
+
+        // Check IconCache in LauncherAppState for themed/cached custom icons
+        if (appIcon == null) {
+            try {
+                com.android.launcher3.icons.IconCache cache =
+                        com.android.launcher3.LauncherAppState.getInstance(context).getIconCache();
+                com.android.launcher3.model.data.AppInfo launcherAppInfo =
+                        new com.android.launcher3.model.data.AppInfo();
+                android.content.Intent launchIntent = pm.getLaunchIntentForPackage(info.getPackageName());
+                launcherAppInfo.componentName = launchIntent != null ? launchIntent.getComponent() : null;
+                launcherAppInfo.user = new UserHandle(info.getUserId());
+                if (launcherAppInfo.componentName != null) {
+                    cache.getTitleAndIcon(launcherAppInfo, false /* useLowResIcon */);
+                    if (launcherAppInfo.bitmap != null && launcherAppInfo.bitmap.icon != null
+                            && !cache.isDefaultIcon(launcherAppInfo.bitmap, launcherAppInfo.user)) {
+                        appIcon = new android.graphics.drawable.BitmapDrawable(context.getResources(), launcherAppInfo.bitmap.icon);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+
         // Prioritize the icon provided in BubbleInfo. This icon is resolved by WMShell
         // (BubbleData) to be the activity-specific icon.
-        if (Flags.useBubbleIconFromActivityInfo() && info.isApp()) {
+        if (appIcon == null && Flags.useBubbleIconFromActivityInfo() && info.isApp()) {
             Icon iconFromBubbleInfo = info.getIcon();
             if (iconFromBubbleInfo != null) {
                 appIcon = iconFromBubbleInfo.loadDrawable(context);
