@@ -210,6 +210,7 @@ public class TaskOverlayFactory {
                 recentsView.setModalStateEnabled(mTaskContainer.getTask().key.id, true);
             }
             setFullscreenProgress(1.0f);
+            com.android.quickstep.smartselection.SmartSelectionOverlayView.attachAndShow(mTaskContainer);
             sendContentSuggestionsRequest();
         }
 
@@ -293,6 +294,7 @@ public class TaskOverlayFactory {
          * Called when the overlay is no longer used.
          */
         public void reset() {
+            com.android.quickstep.smartselection.SmartSelectionOverlayView.dismissForContainer(mTaskContainer);
             setThumbnailState(null);
         }
 
@@ -300,6 +302,7 @@ public class TaskOverlayFactory {
          * Called when the system wants to reset the modal visuals.
          */
         public void resetModalVisuals() {
+            com.android.quickstep.smartselection.SmartSelectionOverlayView.dismissForContainer(mTaskContainer);
         }
 
         /**
