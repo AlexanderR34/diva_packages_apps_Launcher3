@@ -88,9 +88,19 @@ class TaskContainer(
     val itemInfo: TaskViewItemInfo
         get() = TaskViewItemInfo(taskView, this)
 
+    fun enterSelectMode() {
+        overlay.enterSelectMode()
+    }
+
     fun bind() =
         traceSection("TaskContainer.bind") {
             digitalWellBeingToast?.bind(task, taskView, snapshotView, stagePosition)
+            snapshotView.setOnClickListener {
+                taskView.performClick()
+            }
+            snapshotView.setOnLongClickListener {
+                taskView.performLongClick()
+            }
             lastState?.let {
                 setState(it, lastHasHeader, lastCanShowAppTimer, lastClickCloseListener)
             } ?: applyRecentsBlurIfNeeded()

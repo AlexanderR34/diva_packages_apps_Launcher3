@@ -204,7 +204,7 @@ public class TaskOverlayFactory {
             }
         }
 
-        protected void enterSelectMode() {
+        public void enterSelectMode() {
             RecentsView recentsView = mTaskContainer.getTaskView().getRecentsView();
             if (recentsView != null && mTaskContainer.getTask() != null && mTaskContainer.getTask().key != null) {
                 recentsView.setModalStateEnabled(mTaskContainer.getTask().key.id, true);
@@ -213,7 +213,7 @@ public class TaskOverlayFactory {
             sendContentSuggestionsRequest();
         }
 
-        protected void sendContentSuggestionsRequest() {
+        public void sendContentSuggestionsRequest() {
             try {
                 android.app.contentsuggestions.ContentSuggestionsManager csm =
                         mApplicationContext.getSystemService(
@@ -221,11 +221,25 @@ public class TaskOverlayFactory {
                 if (csm != null && mTaskContainer.getTask() != null && mTaskContainer.getTask().key != null) {
                     android.os.Bundle bundle = new android.os.Bundle();
                     bundle.putInt("taskId", mTaskContainer.getTask().key.id);
+                    bundle.putBoolean("use_gpu", true);
+                    bundle.putBoolean("use_cpu_fallback", true);
+                    bundle.putString("acceleration", "gpu_cpu");
                     Bitmap thumb = getThumbnail();
                     if (thumb != null && !thumb.isRecycled()) {
+                        Bitmap bitmapToSend = null;
+                        try {
+                            // GPU-accelerated hardware buffer (EGL / Vulkan)
+                            bitmapToSend = thumb.copy(android.graphics.Bitmap.Config.HARDWARE, false);
+                        } catch (Throwable ignored) {
+                            bitmapToSend = null;
+                        }
+                        if (bitmapToSend == null) {
+                            // Fallback to CPU-accessible software bitmap
+                            bitmapToSend = thumb;
+                        }
                         bundle.putParcelable(
                                 android.app.contentsuggestions.ContentSuggestionsManager.EXTRA_BITMAP,
-                                thumb.copy(android.graphics.Bitmap.Config.HARDWARE, false));
+                                bitmapToSend);
                     }
                     csm.provideContextImage(mTaskContainer.getTask().key.id, bundle);
                 }

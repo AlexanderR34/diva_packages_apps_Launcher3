@@ -591,7 +591,7 @@ constructor(
 
     init {
         setOnClickListener { _ -> onClick() }
-
+        setOnLongClickListener { _ -> onLongClickTask() }
         setWillNotDraw(false)
     }
 
@@ -1279,6 +1279,28 @@ constructor(
                 setOnLongClickListener(null)
             }
         }
+    }
+
+    private fun onLongClickTask(): Boolean {
+        if (confirmSecondSplitSelectApp()) {
+            return false
+        }
+        val launcher = container as? com.android.launcher3.Launcher
+        val lockedContainer = taskContainers.firstOrNull { c ->
+            val p = c.task.key?.packageName
+            p != null && Utilities.isAppLocked(context, p) && launcher?.isAppTemporarilyUnlocked(p) != true
+        }
+        if (lockedContainer != null) {
+            return false
+        }
+        val targetContainer = taskContainers.firstOrNull() ?: return false
+        if (!targetContainer.isThumbnailValid) {
+            return false
+        }
+
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        targetContainer.enterSelectMode()
+        return true
     }
 
     private fun onClick() {
