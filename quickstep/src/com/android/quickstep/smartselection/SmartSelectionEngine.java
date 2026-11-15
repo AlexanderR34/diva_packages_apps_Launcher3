@@ -40,7 +40,6 @@ import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
 
 import org.tensorflow.lite.Interpreter;
-import org.tensorflow.lite.nnapi.NnApiDelegate;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -65,7 +64,6 @@ public class SmartSelectionEngine {
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
 
     @Nullable private Interpreter.Options mLiteRtOptions;
-    @Nullable private NnApiDelegate mNnApiDelegate;
     private boolean mIsLiteRtInitialized = false;
 
     public static class SmartToken {
@@ -99,19 +97,26 @@ public class SmartSelectionEngine {
         mExecutor.execute(() -> {
             try {
                 mLiteRtOptions = new Interpreter.Options();
+
+                // 1. Universal GPU Hardware Acceleration (Vulkan / OpenGL ES)
                 try {
-                    // Hardware accelerated NNAPI Delegate (routed to MediaTek NeuroPilot NPU on rodin)
-                    mNnApiDelegate = new NnApiDelegate();
-                    mLiteRtOptions.addDelegate(mNnApiDelegate);
-                    mLiteRtOptions.setUseNNAPI(true);
-                    Log.i(TAG, "LiteRT: Hardware acceleration delegate initialized (NPU/NNAPI)");
+                    Class<?> gpuClass = Class.forName("org.tensorflow.lite.gpu.GpuDelegate");
+                    org.tensorflow.lite.Delegate gpuDelegate =
+                            (org.tensorflow.lite.Delegate) gpuClass.getDeclaredConstructor().newInstance();
+                    mLiteRtOptions.addDelegate(gpuDelegate);
+                    Log.i(TAG, "LiteRT: Universal GPU acceleration initialized (Vulkan / OpenGL ES)");
                 } catch (Throwable t) {
-                    Log.w(TAG, "LiteRT: Fallback to high-performance multi-thread CPU", t);
-                    mLiteRtOptions.setNumThreads(4);
+                    Log.d(TAG, "LiteRT: Standard GPU delegate not present, falling back to multi-core CPU");
                 }
+
+                // 2. High-performance Multi-Core CPU configuration
+                int availableCores = Math.max(2, Runtime.getRuntime().availableProcessors());
+                mLiteRtOptions.setNumThreads(availableCores);
+                Log.i(TAG, "LiteRT: Universal CPU multi-threading active (" + availableCores + " cores)");
+
                 mIsLiteRtInitialized = true;
             } catch (Throwable t) {
-                Log.e(TAG, "LiteRT initialization error", t);
+                Log.e(TAG, "LiteRT: Initialization error", t);
             }
         });
     }
