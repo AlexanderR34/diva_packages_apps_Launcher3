@@ -88,10 +88,7 @@ constructor(
                     ?: info.targetPackage?.let { Utilities.getCustomAppIcon(context, it) }
             if (customBmp != null && !customBmp.isRecycled) {
                 hasCustomAppIcon = true
-                mainIcon = AdaptiveIconDrawable(
-                    BitmapDrawable(context.resources, customBmp),
-                    ColorDrawable(Color.TRANSPARENT),
-                )
+                mainIcon = Utilities.wrapToAdaptiveIcon(BitmapDrawable(context.resources, customBmp))
             } else {
                 val activityInfo =
                     context
@@ -143,7 +140,8 @@ constructor(
                 mainIcon
             } else {
                 // Wrap the main icon in AID
-                LauncherIcons.obtain(context).use { li -> li.wrapToAdaptiveIcon(mainIcon) }
+                Utilities.wrapToAdaptiveIcon(mainIcon)
+                    ?: LauncherIcons.obtain(context).use { li -> li.wrapToAdaptiveIcon(mainIcon) }
             }
 
         // Inject theme icon drawable

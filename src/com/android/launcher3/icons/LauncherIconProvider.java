@@ -125,14 +125,7 @@ public class LauncherIconProvider extends IconProvider {
     }
 
     private Drawable wrapPackIcon(Drawable packIcon) {
-        if (packIcon == null) return null;
-        if (packIcon instanceof AdaptiveIconDrawable) {
-            return packIcon;
-        }
-        float extraInset = (float) AdaptiveIconDrawable.getExtraInsetFraction();
-        float insetFraction = extraInset / (1.0f + 2.0f * extraInset);
-        Drawable foreground = new InsetDrawable(packIcon, insetFraction);
-        return new AdaptiveIconDrawable(new ColorDrawable(Color.TRANSPARENT), foreground);
+        return com.android.launcher3.Utilities.wrapToAdaptiveIcon(packIcon);
     }
 
     private synchronized void loadIconPackIfNeeded(String iconPack) {

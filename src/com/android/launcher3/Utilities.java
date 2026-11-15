@@ -2026,6 +2026,31 @@ public final class Utilities {
         return null;
     }
 
+    public static android.graphics.drawable.AdaptiveIconDrawable wrapToAdaptiveIcon(android.graphics.drawable.Drawable drawable) {
+        if (drawable == null) return null;
+        if (drawable instanceof android.graphics.drawable.AdaptiveIconDrawable) {
+            return (android.graphics.drawable.AdaptiveIconDrawable) drawable;
+        }
+        float extraInset = (float) android.graphics.drawable.AdaptiveIconDrawable.getExtraInsetFraction();
+        float viewportScale = 1f / (1f + 2f * extraInset);
+        float w = drawable.getIntrinsicWidth();
+        float h = drawable.getIntrinsicHeight();
+        float scaleX = viewportScale;
+        float scaleY = viewportScale;
+        if (h > w && w > 0f) {
+            scaleX *= w / h;
+        } else if (w > h && h > 0f) {
+            scaleY *= h / w;
+        }
+        float insetX = (1f - scaleX) / 2f;
+        float insetY = (1f - scaleY) / 2f;
+        android.graphics.drawable.InsetDrawable insetDrawable =
+                new android.graphics.drawable.InsetDrawable(drawable, insetX, insetY, insetX, insetY);
+        return new android.graphics.drawable.AdaptiveIconDrawable(
+                new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT),
+                insetDrawable);
+    }
+
     public static void setPendingCustomIconComponent(Context context, android.content.ComponentName cn) {
         if (context == null) return;
         LauncherPrefs.getPrefs(context).edit().putString(
