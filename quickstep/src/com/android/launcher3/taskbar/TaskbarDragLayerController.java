@@ -90,12 +90,7 @@ public class TaskbarDragLayerController implements TaskbarControllers.LoggableTa
     private MultiProperty mBackgroundRendererAlpha;
     private float mLastSetBackgroundAlpha;
 
-    private final com.android.launcher3.LauncherPrefChangeListener mPrefListener =
-            key -> {
-                if (mTaskbarDragLayer != null) {
-                    mTaskbarDragLayer.postInvalidate();
-                }
-            };
+    private final com.android.launcher3.LauncherPrefChangeListener mPrefListener;
 
     public TaskbarDragLayerController(TaskbarActivityContext activity,
             TaskbarDragLayer taskbarDragLayer) {
@@ -104,6 +99,11 @@ public class TaskbarDragLayerController implements TaskbarControllers.LoggableTa
         mBackgroundRendererAlpha = mTaskbarDragLayer.getBackgroundRendererAlpha();
         final Resources resources = mTaskbarDragLayer.getResources();
         mFolderMargin = resources.getDimensionPixelSize(R.dimen.taskbar_folder_margin);
+        mPrefListener = key -> {
+            if (mTaskbarDragLayer != null) {
+                mTaskbarDragLayer.postInvalidate();
+            }
+        };
     }
 
     /**
