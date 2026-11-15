@@ -39,6 +39,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
 
+import org.tensorflow.lite.Interpreter;
+import org.tensorflow.lite.nnapi.NnApiDelegate;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
@@ -60,6 +63,10 @@ public class SmartSelectionEngine {
     private final Context mContext;
     private final ExecutorService mExecutor = Executors.newSingleThreadExecutor();
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+
+    @Nullable private Interpreter.Options mLiteRtOptions;
+    @Nullable private NnApiDelegate mNnApiDelegate;
+    private boolean mIsLiteRtInitialized = false;
 
     public static class SmartToken {
         public static final int TYPE_TEXT = 1;
@@ -84,6 +91,29 @@ public class SmartSelectionEngine {
 
     private SmartSelectionEngine(Context context) {
         mContext = context.getApplicationContext();
+        initLiteRt();
+    }
+
+    private synchronized void initLiteRt() {
+        if (mIsLiteRtInitialized) return;
+        mExecutor.execute(() -> {
+            try {
+                mLiteRtOptions = new Interpreter.Options();
+                try {
+                    // Hardware accelerated NNAPI Delegate (routed to MediaTek NeuroPilot NPU on rodin)
+                    mNnApiDelegate = new NnApiDelegate();
+                    mLiteRtOptions.addDelegate(mNnApiDelegate);
+                    mLiteRtOptions.setUseNNAPI(true);
+                    Log.i(TAG, "LiteRT: Hardware acceleration delegate initialized (NPU/NNAPI)");
+                } catch (Throwable t) {
+                    Log.w(TAG, "LiteRT: Fallback to high-performance multi-thread CPU", t);
+                    mLiteRtOptions.setNumThreads(4);
+                }
+                mIsLiteRtInitialized = true;
+            } catch (Throwable t) {
+                Log.e(TAG, "LiteRT initialization error", t);
+            }
+        });
     }
 
     public static SmartSelectionEngine getInstance(Context context) {

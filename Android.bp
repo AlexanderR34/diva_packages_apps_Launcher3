@@ -406,6 +406,7 @@ android_library {
     ],
     static_libs: [
         "Launcher3ResLib",
+        "tensorflowlite_java",
         "lottie",
         "SystemUISharedLib",
         "SettingsLibSettingsTheme",
@@ -532,6 +533,7 @@ android_library {
 android_app {
     name: "Launcher3QuickStep",
     static_libs: ["Launcher3QuickStepLib"],
+    jni_libs: ["libtensorflowlite_jni"],
     certificate: "platform",
     optimize: {
         proguard_flags_files: [":launcher-proguard-rules"],
