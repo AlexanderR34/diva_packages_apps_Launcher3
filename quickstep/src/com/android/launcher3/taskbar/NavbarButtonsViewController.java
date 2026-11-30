@@ -1087,17 +1087,6 @@ public class NavbarButtonsViewController implements TaskbarControllers.LoggableT
         int colorOnLightBg = getDarkIconColorOnWorkspace();
 
         float darkIntensity = getTaskbarNavButtonDarkIntensity().value;
-        // If SysUI hasn't dispatched dark intensity (e.g. on Launcher workspace or on theme change),
-        // determine the base dark intensity from device theme and workspace luminance.
-        if (darkIntensity <= 0f && mContext != null) {
-            boolean isDarkTheme = Utilities.isDarkTheme(mContext);
-            boolean isWorkspaceDarkText = com.android.launcher3.util.Themes.getAttrBoolean(
-                    mContext, R.attr.isWorkspaceDarkText);
-            if (!isDarkTheme || isWorkspaceDarkText) {
-                // In Light Mode ("modo Blanco") or light workspace, buttons must be dark!
-                darkIntensity = 1.0f;
-            }
-        }
         return (int) argbEvaluator.evaluate(darkIntensity, colorOnDarkBg, colorOnLightBg);
     }
 

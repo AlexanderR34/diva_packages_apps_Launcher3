@@ -130,6 +130,30 @@ public interface TaskShortcutFactory {
         }
     };
 
+    TaskShortcutFactory RECENTS_LOCK = new TaskShortcutFactory() {
+        @Override
+        public List<SystemShortcut> getShortcuts(RecentsViewContainer container,
+                TaskContainer taskContainer) {
+            TaskView taskView = taskContainer.getTaskView();
+            String pkg = taskContainer.getTask().key != null
+                    ? taskContainer.getTask().key.getPackageName() : null;
+            if (pkg == null) return null;
+            boolean isLocked = com.android.launcher3.Utilities.isRecentsTaskLocked(
+                    taskView.getContext(), pkg);
+            int iconRes = isLocked ? R.drawable.ic_lock_open : R.drawable.ic_lock;
+            int labelRes = isLocked ? R.string.recents_unlock_task : R.string.recents_lock_task;
+            return Collections.singletonList(new SystemShortcut<RecentsViewContainer>(
+                    iconRes, labelRes, container, taskContainer.getItemInfo(), taskView) {
+                @Override
+                public void onClick(View view) {
+                    com.android.launcher3.Utilities.toggleRecentsTaskLocked(
+                            taskView.getContext(), pkg);
+                    dismissTaskMenuView();
+                }
+            });
+        }
+    };
+
     class SplitSelectSystemShortcut extends SystemShortcut {
         private final TaskContainer mTaskContainer;
         private final SplitPositionOption mSplitPositionOption;

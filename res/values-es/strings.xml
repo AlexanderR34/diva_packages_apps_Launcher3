@@ -78,7 +78,7 @@
     <string name="widgets_list_expanded" msgid="7374857868788557730">"Mostrando todos los widgets"</string>
     <string name="reconfigurable_widget_education_tip" msgid="6336962690888067057">"Toca para cambiar los ajustes del widget"</string>
     <string name="widget_reconfigure_button_content_description" msgid="8811472721881205250">"Cambiar ajustes del widget"</string>
-    <string name="all_apps_search_bar_hint" msgid="1390553134053255246">"Búsqueda web y más"</string>
+    <string name="all_apps_search_bar_hint" msgid="1390553134053255246">"Buscar apps"</string>
     <string name="all_apps_loading_message" msgid="5813968043155271636">"Cargando aplicaciones…"</string>
     <string name="all_apps_no_search_results" msgid="3200346862396363786">"No se han encontrado aplicaciones que contengan \"<xliff:g id="QUERY">%1$s</xliff:g>\""</string>
     <string name="label_application" msgid="8531721983832654978">"Aplicación"</string>
@@ -340,6 +340,21 @@
     <string name="desktop_rows_title">Filas del escritorio</string>
     <string name="desktop_columns_title">Columnas del escritorio</string>
     <string name="drawer_columns_title">Columnas del cajón</string>
+    <string name="drawer_paged_title">Cajón por páginas (One UI)</string>
+    <string name="drawer_paged_summary">Deslizar horizontalmente entre páginas en lugar de desplazamiento vertical</string>
+    <string name="all_apps_search_bottom_title">Buscador flotante inferior</string>
+    <string name="all_apps_search_bottom_summary">Colocar la barra de búsqueda flotando arriba de la barra de navegación en lugar de arriba</string>
+    <string name="all_apps_categories_title">Categorías en el cajón (HyperOS)</string>
+    <string name="all_apps_categories_summary">Organiza las apps por pestañas de categoría en la parte superior del cajón</string>
+    <string name="all_apps_cat_all">Todas</string>
+    <string name="all_apps_cat_communication">Comunicación</string>
+    <string name="all_apps_cat_entertainment">Entretenimiento</string>
+    <string name="all_apps_cat_games">Juegos</string>
+    <string name="all_apps_cat_photography">Fotografía</string>
+    <string name="all_apps_cat_productivity">Productividad</string>
+    <string name="all_apps_cat_tools">Herramientas</string>
+    <string name="recents_lock_task">Bloquear</string>
+    <string name="recents_unlock_task">Desbloquear</string>
 
     <string name="hidden_apps_title">Aplicaciones ocultas</string>
     <string name="hidden_apps_summary">Oculta aplicaciones seleccionadas en el cajón de aplicaciones</string>
@@ -412,6 +427,22 @@
     <string name="page_transition_fade">Desvanecimiento (Fade)</string>
     <string name="page_transition_cards">Tarjetas</string>
 
+    <string name="uninstall_effect_title">Efecto al quitar o desinstalar apps</string>
+    <string name="uninstall_effect_none">Clásico (Sin efecto)</string>
+    <string name="uninstall_effect_particles">Chispas y partículas</string>
+    <string name="uninstall_effect_shatter">Estallido en cristales</string>
+    <string name="uninstall_effect_vortex">Remolino</string>
+    <string name="uninstall_effect_disintegrate">Evaporar hacia arriba</string>
+    <string name="uninstall_effect_ninja">Corte ninja</string>
+    <string name="uninstall_effect_pizza">Rebanadas de pizza</string>
+    <string name="uninstall_effect_black_hole">Agujero negro</string>
+    <string name="uninstall_effect_bubble_pop">Estallido de burbujas</string>
+    <string name="uninstall_effect_glitch">Fallo digital (Glitch)</string>
+    <string name="uninstall_effect_burn_ash">Cenizas y humo</string>
+    <string name="uninstall_effect_thanos">Chasquido en polvo</string>
+    <string name="uninstall_effect_shredder">Trituradora de papel</string>
+    <string name="uninstall_effect_ufo">Abducción OVNI</string>
+
     <!-- Sugerencias de apps -->
     <string name="pref_category_suggestions_title">Sugerencias de apps</string>
     <string name="hotseat_predictions_title">Sugerencias en la pantalla principal</string>
@@ -467,4 +498,13 @@
     <string name="pref_category_icons_appearance_title">Iconos y apariencia</string>
     <string name="pref_category_gestures_animations_title">Gestos y animaciones</string>
     <string name="pref_category_security_title">Seguridad y privacidad</string>
+    <string name="ios_gesture_pill_title">Barra de gestos estilo iOS en pantalla completa</string>
+    <string name="ios_gesture_pill_summary">Mantiene la píldora de gestos visible y atenuada en juegos y apps en pantalla completa mientras oculta la barra de estado</string>
+    <string name="navbar_bg_opacity_title">Opacidad fondo barra navegación</string>
+    <string name="navbar_bg_opacity_summary" formatted="false">Regula el nivel de opacidad de la línea de fondo detrás de la barra de navegación (0% transparente, 100% sólido)</string>
+    <string name="navbar_zero_inset_title">Barra de navegación sin espacio reservado</string>
+    <string name="navbar_zero_inset_summary">Oculta el espacio inferior de la barra a las apps para modo inmersivo total con luminancia adaptativa</string>
+    <string name="statusbar_bg_style_title">Estilo del fondo de la barra de estado</string>
+    <string name="statusbar_bg_opacity_title">Opacidad fondo barra estado</string>
+    <string name="statusbar_bg_opacity_summary" formatted="false">Regula la opacidad del fondo de la barra de estado en modo personalizado (0% transparente, 100% sólido)</string>
 </resources>

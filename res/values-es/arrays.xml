@@ -15,6 +15,13 @@
         <item>7</item>
     </string-array>
 
+    <string-array name="statusbar_bg_style_entries">
+        <item>Nativo</item>
+        <item>Desvanecido (75% superior)</item>
+        <item>Invisible</item>
+        <item>Opacidad personalizada</item>
+    </string-array>
+
     <string-array name="grid_rows_entries">
         <item>Predeterminado</item>
         <item>4</item>

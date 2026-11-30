@@ -458,17 +458,9 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
         int count = canvas.save();
         float pivotX = getIconCenterX();
         float pivotY = getIconCenterY();
-        if (Flags.enableLauncherIconShapes() || mDisplay == DISPLAY_TASKBAR) {
-            // Scale canvas properly to for ring to be inner stroke and not exceed bounds.
-            // Since STROKE draws half on either side of Path, scale canvas down by 1x stroke ratio.
-            canvas.scale(
-                    mRingScale * (1f - ringInsetRatio),
-                    mRingScale * (1f - ringInsetRatio),
-                    pivotX,
-                    pivotY);
-        } else if (Float.compare(1, mRingScale) != 0) {
-            canvas.scale(mRingScale, mRingScale, pivotX, pivotY);
-        }
+        // Hug the icon outer edge seamlessly with zero gap
+        float ringScaleFactor = mRingScale * (1f - ringInsetRatio * 1.45f);
+        canvas.scale(ringScaleFactor, ringScaleFactor, pivotX, pivotY);
         // Draw ring shadow around canvas.
         canvas.drawPath(mRingPath, mIconRingPaint);
         int ringColor = mPlateColor.currentColor;
@@ -476,11 +468,9 @@ public class PredictedAppIcon extends DoubleShadowBubbleTextView {
             ringColor = Themes.getColorAccent(getContext());
         }
         mIconRingPaint.setColor(ringColor);
-        float baseStroke = Utilities.dpToPx(2.5f, getContext());
+        float baseStroke = Utilities.dpToPx(3.5f, getContext());
         float iconScale = getIconSize() / (float) Math.max(1, mDeviceProfile.getWorkspaceProfile().getIconSizePx());
-        float strokeWidth = ((Flags.enableLauncherIconShapes() || mDisplay == DISPLAY_TASKBAR) && ringInsetRatio > 0f)
-                ? Math.max(Utilities.dpToPx(1.8f, getContext()), mNormalizedIconSize * ringInsetRatio)
-                : Math.max(2.5f, baseStroke * Math.min(1f, iconScale));
+        float strokeWidth = Math.max(baseStroke * Math.min(1f, iconScale), mNormalizedIconSize * ringInsetRatio * 1.65f);
         mIconRingPaint.setStrokeWidth(strokeWidth);
         mIconRingPaint.setStyle(Paint.Style.STROKE);
         mIconRingPaint.setMaskFilter(null);

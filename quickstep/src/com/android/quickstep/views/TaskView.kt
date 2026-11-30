@@ -1298,9 +1298,11 @@ constructor(
             return false
         }
 
-        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-        targetContainer.enterSelectMode()
-        return true
+        if (Utilities.getRecentsStyle(context) == 1) {
+            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            return showTaskMenuWithContainer(targetContainer)
+        }
+        return false
     }
 
     private fun onClick() {

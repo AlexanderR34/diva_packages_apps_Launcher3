@@ -395,7 +395,7 @@ public class FloatingIconView extends FrameLayout implements
                         isClone = (icon.bitmapInfo.getFlags() & com.android.launcher3.icons.BitmapInfo.FLAG_CLONE) != 0;
                     }
                 }
-                FastBitmapDrawable.setBadgeBounds(mBadge, badgeBounds, isClone);
+                FastBitmapDrawable.setBadgeBounds(mBadge, badgeBounds);
             }
             clipViewLp.width = lp.width;
             clipViewLp.height = lp.height;

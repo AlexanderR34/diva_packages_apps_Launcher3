@@ -174,6 +174,18 @@ public class SettingsActivity extends FragmentActivity
         private boolean mPreferenceHighlighted = false;
 
         @Override
+        public View onCreateView(
+                android.view.LayoutInflater inflater,
+                @Nullable android.view.ViewGroup container,
+                @Nullable Bundle savedInstanceState) {
+            View superView = super.onCreateView(inflater, container, savedInstanceState);
+            Bundle args = getArguments();
+            String rootKey = args == null ? null : args.getString(EXTRA_FRAGMENT_ROOT_KEY);
+            return LauncherSettingsComposeRenderer.wrapPreferenceView(
+                    this, superView, rootKey == null);
+        }
+
+        @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             final Bundle args = getArguments();
             mHighLightKey = args == null ? null : args.getString(EXTRA_FRAGMENT_HIGHLIGHT_KEY);
@@ -260,12 +272,7 @@ public class SettingsActivity extends FragmentActivity
                     });
                 }
             }
-            for (int i = screen.getPreferenceCount() - 1; i >= 0; i--) {
-                Preference preference = screen.getPreference(i);
-                if (!initPreference(preference)) {
-                    screen.removePreference(preference);
-                }
-            }
+            initPreferenceGroup(screen);
 
             // If the target preference is not in the current preference screen, find the parent
             // preference screen that contains the target preference and set it as the preference
@@ -1180,6 +1187,17 @@ public class SettingsActivity extends FragmentActivity
             outState.putBoolean(SAVE_HIGHLIGHTED_KEY, mPreferenceHighlighted);
         }
 
+        private void initPreferenceGroup(androidx.preference.PreferenceGroup group) {
+            for (int i = group.getPreferenceCount() - 1; i >= 0; i--) {
+                Preference preference = group.getPreference(i);
+                if (!initPreference(preference)) {
+                    group.removePreference(preference);
+                } else if (preference instanceof androidx.preference.PreferenceGroup) {
+                    initPreferenceGroup((androidx.preference.PreferenceGroup) preference);
+                }
+            }
+        }
+
         /**
          * Initializes a preference. This is called for every preference. Returning false here
          * will remove that preference from the list.
@@ -1189,6 +1207,50 @@ public class SettingsActivity extends FragmentActivity
             switch (preference.getKey()) {
                 case NOTIFICATION_DOTS_PREFERENCE_KEY:
                     return BuildConfig.NOTIFICATION_DOTS_ENABLED;
+                case "pref_ios_gesture_pill":
+                    if (preference instanceof androidx.preference.TwoStatePreference) {
+                        final android.content.ContentResolver cr = getContext().getContentResolver();
+                        int val = android.provider.Settings.Secure.getInt(
+                                cr, "gesture_navbar_ios_immersive", -1);
+                        if (val < 0) {
+                            val = android.provider.Settings.System.getInt(
+                                    cr, "gesture_navbar_ios_immersive", 0);
+                        }
+                        ((androidx.preference.TwoStatePreference) preference).setChecked(val == 1);
+                        preference.setOnPreferenceChangeListener((pref, newValue) -> {
+                            boolean enabled = (Boolean) newValue;
+                            android.provider.Settings.Secure.putInt(
+                                    cr, "gesture_navbar_ios_immersive", enabled ? 1 : 0);
+                            return true;
+                        });
+                    }
+                    return true;
+                case com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_OPACITY:
+                    if (preference instanceof androidx.preference.SeekBarPreference) {
+                        ((androidx.preference.SeekBarPreference) preference).setValue(
+                                com.android.launcher3.Utilities.getAllAppsOpacity(getContext()));
+                        preference.setOnPreferenceChangeListener((pref, newValue) -> {
+                            com.android.launcher3.LauncherPrefs.get(getContext()).put(
+                                    com.android.launcher3.LauncherPrefs.ALLAPPS_OPACITY,
+                                    (Integer) newValue);
+                            return true;
+                        });
+                    }
+                    return true;
+                case "pref_navbar_zero_inset":
+                    if (preference instanceof androidx.preference.TwoStatePreference) {
+                        final android.content.ContentResolver cr = getContext().getContentResolver();
+                        ((androidx.preference.TwoStatePreference) preference).setChecked(
+                                android.provider.Settings.Secure.getInt(
+                                        cr, "navbar_zero_inset", 0) == 1);
+                        preference.setOnPreferenceChangeListener((pref, newValue) -> {
+                            boolean enabled = (Boolean) newValue;
+                            android.provider.Settings.Secure.putInt(
+                                    cr, "navbar_zero_inset", enabled ? 1 : 0);
+                            return true;
+                        });
+                    }
+                    return true;
                 case LauncherPrefs.ENABLE_SMARTSPACE_KEY:
                     preference.setOnPreferenceChangeListener((pref, newValue) -> {
                         boolean enabled = (boolean) newValue;

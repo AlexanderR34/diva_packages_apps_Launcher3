@@ -84,18 +84,27 @@ public class SmartSelectionOverlayView extends FrameLayout {
         setClickable(true);
         setFocusable(true);
 
-        // Soft translucent teal pill for text
-        mHighlightPaint.setStyle(Paint.Style.FILL);
-        mHighlightPaint.setColor(Color.parseColor("#3300E5FF"));
+        android.util.TypedValue tv = new android.util.TypedValue();
+        int accentColor = Color.parseColor("#8AB4F8");
+        if (getContext().getTheme().resolveAttribute(android.R.attr.colorAccent, tv, true)) {
+            accentColor = tv.data;
+        }
+        int r = Color.red(accentColor);
+        int g = Color.green(accentColor);
+        int b = Color.blue(accentColor);
 
-        // Glowing border for text and images
+        // Soft translucent white pill for unselected selectable blocks (like Pixel Launcher)
+        mHighlightPaint.setStyle(Paint.Style.FILL);
+        mHighlightPaint.setColor(Color.argb(36, 255, 255, 255));
+
+        // Border only for selected token using native Monet accent
         mBorderPaint.setStyle(Paint.Style.STROKE);
         mBorderPaint.setStrokeWidth(3f);
-        mBorderPaint.setColor(Color.parseColor("#8000E5FF"));
+        mBorderPaint.setColor(Color.argb(210, r, g, b));
 
-        // Selected token bright highlight
+        // Selected token highlight using native Monet accent
         mSelectedPaint.setStyle(Paint.Style.FILL);
-        mSelectedPaint.setColor(Color.parseColor("#6600E5FF"));
+        mSelectedPaint.setColor(Color.argb(96, r, g, b));
 
         setupActionToolbar();
     }
@@ -178,7 +187,11 @@ public class SmartSelectionOverlayView extends FrameLayout {
     }
 
     public static void attachAndShow(@NonNull TaskContainer container) {
-        dismissForContainer(container);
+        View existing = container.getTaskContentView().findViewById(TAG_OVERLAY_ID);
+        if (existing != null) {
+            existing.animate().cancel();
+            container.getTaskContentView().removeView(existing);
+        }
 
         Context context = container.getTaskView().getContext();
         SmartSelectionOverlayView overlay = new SmartSelectionOverlayView(context);
@@ -221,7 +234,8 @@ public class SmartSelectionOverlayView extends FrameLayout {
                 if (mContainer != null) {
                     RecentsView recentsView = mContainer.getTaskView().getRecentsView();
                     if (recentsView != null) {
-                        recentsView.setModalStateEnabled(RecentsView.INVALID_TASK_ID, true);
+                        recentsView.setModalStateEnabled(
+                                android.app.ActivityTaskManager.INVALID_TASK_ID, true);
                     }
                 }
             }
@@ -253,18 +267,16 @@ public class SmartSelectionOverlayView extends FrameLayout {
                 float rx = 12f;
                 float ry = 12f;
                 canvas.drawRoundRect(mTempRect, rx, ry, isSelected ? mSelectedPaint : mHighlightPaint);
-                canvas.drawRoundRect(mTempRect, rx, ry, mBorderPaint);
+                if (isSelected) {
+                    canvas.drawRoundRect(mTempRect, rx, ry, mBorderPaint);
+                }
             } else if (token.type == SmartSelectionEngine.SmartToken.TYPE_IMAGE) {
                 float rx = 20f;
                 float ry = 20f;
                 canvas.drawRoundRect(mTempRect, rx, ry, isSelected ? mSelectedPaint : mHighlightPaint);
-                canvas.drawRoundRect(mTempRect, rx, ry, mBorderPaint);
-
-                // Small badge dot indicating interactive media
-                float dotRadius = 14f;
-                float dotX = mTempRect.right - 24f;
-                float dotY = mTempRect.top + 24f;
-                canvas.drawCircle(dotX, dotY, dotRadius, mSelectedPaint);
+                if (isSelected) {
+                    canvas.drawRoundRect(mTempRect, rx, ry, mBorderPaint);
+                }
             }
         }
     }

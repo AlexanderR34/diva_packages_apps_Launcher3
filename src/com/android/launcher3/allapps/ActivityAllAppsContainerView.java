@@ -160,6 +160,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     protected final List<AllAppsRow> mAdditionalHeaderRows = new ArrayList<>();
     protected View mBottomSheetBackground;
     protected RecyclerViewFastScroller mFastScroller;
+    private AllAppsHorizontalPager mHorizontalPager;
+    private com.android.launcher3.pageindicators.PageIndicatorDots mHorizontalPageIndicator;
+    private android.widget.LinearLayout mCategoryBarContainer;
+    private int mSelectedCategory = 0;
+    private final java.util.Map<String, Integer> mAppCategoryCache = new java.util.HashMap<>();
+    private final java.util.List<android.widget.TextView> mCategoryTabViews = new java.util.ArrayList<>();
+    private final java.util.List<View> mCategoryIndicatorViews = new java.util.ArrayList<>();
     private ConstraintLayout mFastScrollLetterLayout;
 
     /**
@@ -278,16 +285,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         setClipChildren(false);
 
         mSearchContainer = inflateSearchBar();
+        if (mSearchContainer.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp) {
+            mOriginalSearchHeight = mlp.height;
+        }
         boolean showSearch = Utilities.isShowAllAppsSearch(getContext());
         if (!showSearch) {
             mSearchContainer.setVisibility(View.GONE);
-            if (mSearchContainer.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp) {
-                mlp.height = 0;
-                mlp.topMargin = 0;
-                mlp.bottomMargin = 0;
-            }
         }
-        if (!isSearchBarFloating()) {
+        if (!mSearchUiDelegate.isSearchBarFloating()) {
             if (showSearch) {
                 // Add the search box above everything else in this container (if the flag is enabled,
                 // it's added to drag layer in onAttach instead).
@@ -311,6 +316,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
         mAH.get(SEARCH).setup(mSearchRecyclerView,
                 /* Filter out A-Z apps */ itemInfo -> false);
+        initCategoryBar();
+        initHorizontalPagedViews();
         rebindAdapters(true /* force */);
         float cornerRadius = Themes.getDialogCornerRadius(getContext());
         mBottomSheetCornerRadii = new float[]{
@@ -348,6 +355,49 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
     }
 
+    private int mOriginalSearchHeight = ViewGroup.LayoutParams.WRAP_CONTENT;
+
+    private void updateAllAppsSearchVisibility() {
+        if (mSearchContainer == null) {
+            return;
+        }
+        boolean showSearch = Utilities.isShowAllAppsSearch(getContext());
+        if (mSearchContainer.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp) {
+            mlp.height = mOriginalSearchHeight;
+            mSearchContainer.setLayoutParams(mlp);
+        }
+        if (mSearchUiDelegate.isSearchBarFloating()) {
+            if (showSearch) {
+                if (mSearchContainer.getParent() != mActivityContext.getDragLayer()) {
+                    if (mSearchContainer.getParent() instanceof ViewGroup oldParent) {
+                        oldParent.removeView(mSearchContainer);
+                    }
+                    mActivityContext.getDragLayer().addView(mSearchContainer);
+                    mSearchUiDelegate.onInitializeSearchBar();
+                }
+                mSearchContainer.setVisibility(View.VISIBLE);
+            } else {
+                mSearchContainer.setVisibility(View.GONE);
+            }
+        } else {
+            if (showSearch) {
+                if (mSearchContainer.getParent() != this) {
+                    if (mSearchContainer.getParent() instanceof ViewGroup oldParent) {
+                        oldParent.removeView(mSearchContainer);
+                    }
+                    addView(mSearchContainer);
+                    mSearchUiDelegate.onInitializeSearchBar();
+                }
+                mSearchContainer.setVisibility(View.VISIBLE);
+            } else {
+                mSearchContainer.setVisibility(View.GONE);
+            }
+        }
+        updateSearchBarLayout();
+        setupHeader();
+        updateHorizontalPagedMode();
+    }
+
     private final com.android.launcher3.LauncherPrefChangeListener mOpacityChangeListener = key -> {
         if (com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_OPACITY.equals(key)
                 || com.android.launcher3.LauncherPrefs.KEY_TASKBAR_ALLAPPS_OPACITY.equals(key)
@@ -358,16 +408,25 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 mScrimView.invalidate();
             }
             invalidate();
+        } else if (com.android.launcher3.LauncherPrefs.KEY_SHOW_ALL_APPS_SEARCH.equals(key)
+                || com.android.launcher3.LauncherPrefs.KEY_ALL_APPS_SEARCH_BOTTOM.equals(key)) {
+            updateAllAppsSearchVisibility();
+        } else if (com.android.launcher3.LauncherPrefs.KEY_DRAWER_PAGED.equals(key)
+                || com.android.launcher3.LauncherPrefs.KEY_ALL_APPS_CATEGORIES.equals(key)) {
+            updateHorizontalPagedMode();
         }
     };
 
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (isSearchBarFloating() && Utilities.isShowAllAppsSearch(getContext())) {
+        if (mSearchUiDelegate.isSearchBarFloating() && Utilities.isShowAllAppsSearch(getContext())) {
             // Note: for Taskbar this is removed in TaskbarAllAppsController#cleanUpOverlay when the
             // panel is closed. Can't do so in onDetach because we are also a child of drag layer
             // so can't remove its views during that dispatch.
+            if (mSearchContainer.getParent() instanceof ViewGroup oldParent) {
+                oldParent.removeView(mSearchContainer);
+            }
             mActivityContext.getDragLayer().addView(mSearchContainer);
             mSearchUiDelegate.onInitializeSearchBar();
         }
@@ -376,7 +435,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 com.android.launcher3.LauncherPrefs.ALLAPPS_OPACITY,
                 com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_OPACITY,
                 com.android.launcher3.LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
-                com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY);
+                com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY,
+                com.android.launcher3.LauncherPrefs.DRAWER_PAGED,
+                com.android.launcher3.LauncherPrefs.ALL_APPS_CATEGORIES,
+                com.android.launcher3.LauncherPrefs.ALL_APPS_SEARCH_BOTTOM,
+                com.android.launcher3.LauncherPrefs.SHOW_ALL_APPS_SEARCH);
     }
 
     @Override
@@ -387,7 +450,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 com.android.launcher3.LauncherPrefs.ALLAPPS_OPACITY,
                 com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_OPACITY,
                 com.android.launcher3.LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
-                com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY);
+                com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY,
+                com.android.launcher3.LauncherPrefs.DRAWER_PAGED,
+                com.android.launcher3.LauncherPrefs.ALL_APPS_CATEGORIES,
+                com.android.launcher3.LauncherPrefs.ALL_APPS_SEARCH_BOTTOM,
+                com.android.launcher3.LauncherPrefs.SHOW_ALL_APPS_SEARCH);
     }
 
     public SearchUiManager getSearchUiManager() {
@@ -521,6 +588,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             if (i != SEARCH && mAH.get(i).mRecyclerView != null) {
                 mAH.get(i).mRecyclerView.scrollToTop();
             }
+        }
+        if (mHorizontalPager != null) {
+            mHorizontalPager.snapToPageImmediately(0);
         }
         if (mTouchHandler != null) {
             mTouchHandler.endFastScrolling();
@@ -807,6 +877,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 adapterHolder.mRecyclerView.scrollToTop();
             }
         });
+        syncHorizontalPagerTopPadding();
         mAdditionalHeaderRows.forEach(row -> mHeader.onPluginConnected(row, mActivityContext));
 
         removeCustomRules(mHeader);
@@ -902,8 +973,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     /**
      * @return true if the search bar is floating above this container (at the bottom of the screen)
      */
-    protected boolean isSearchBarFloating() {
-        return mSearchUiDelegate.isSearchBarFloating();
+    public boolean isSearchBarFloating() {
+        return mSearchUiDelegate.isSearchBarFloating()
+                || Utilities.isAllAppsSearchBottom(getContext())
+                || Utilities.isAllAppsCategoriesEnabled(getContext());
     }
 
     /**
@@ -1099,6 +1172,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (!isSearching()) {
             rebindAdapters();
         }
+        updateHorizontalPagedMode();
         if (mHasWorkApps) {
             mWorkManager.reset();
         }
@@ -1259,6 +1333,25 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     grid.getAllAppsProfile().getLeftRightMargin(), 0);
         }
         InsettableFrameLayout.dispatchInsets(this, insets);
+        updateSearchBarLayout();
+        updateHorizontalPageIndicatorMargin();
+    }
+
+    private void updateHorizontalPageIndicatorMargin() {
+        if (mHorizontalPageIndicator == null) {
+            return;
+        }
+        if (mHorizontalPageIndicator.getLayoutParams() instanceof LayoutParams indLp) {
+            int extraBottom = (isSearchBarFloating() && Utilities.isShowAllAppsSearch(getContext()))
+                    ? mActivityContext.getDeviceProfile().getHotseatProfile().getQsbHeight()
+                            + Utilities.dpToPx(16)
+                    : 0;
+            int targetBottom = mInsets.bottom + Utilities.dpToPx(14) + extraBottom;
+            if (indLp.bottomMargin != targetBottom) {
+                indLp.bottomMargin = targetBottom;
+                mHorizontalPageIndicator.setLayoutParams(indLp);
+            }
+        }
     }
 
     /**
@@ -1279,6 +1372,15 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     public WindowInsets dispatchApplyWindowInsets(WindowInsets insets) {
         mNavBarScrimHeight = computeNavBarScrimHeight(insets);
         applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
+        if (mSearchContainer != null && mSearchContainer.getParent() == this) {
+            if (isSearchBarFloating()) {
+                int imeBottom = insets.isVisible(WindowInsets.Type.ime())
+                        ? insets.getInsets(WindowInsets.Type.ime()).bottom : 0;
+                mSearchContainer.setTranslationY(-Math.max(0, imeBottom - mInsets.bottom));
+            } else {
+                mSearchContainer.setTranslationY(0f);
+            }
+        }
         return super.dispatchApplyWindowInsets(insets);
     }
 
@@ -1306,6 +1408,396 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
         if (mHeader.isSetUp()) {
             mHeader.setActiveRV(getCurrentPage());
+        }
+        updateHorizontalPagedMode();
+    }
+
+    private void initHorizontalPagedViews() {
+        Context context = getContext();
+        mHorizontalPageIndicator = new com.android.launcher3.pageindicators.PageIndicatorDots(context);
+        mHorizontalPageIndicator.setId(View.generateViewId());
+        int indicatorHeight = Utilities.dpToPx(24);
+        LayoutParams indLp = new LayoutParams(
+                LayoutParams.MATCH_PARENT, indicatorHeight);
+        indLp.addRule(ALIGN_PARENT_BOTTOM);
+        mHorizontalPageIndicator.setVisibility(GONE);
+        addView(mHorizontalPageIndicator, indLp);
+        updateHorizontalPageIndicatorMargin();
+
+        mHorizontalPager = new AllAppsHorizontalPager(context);
+        mHorizontalPager.setId(View.generateViewId());
+        LayoutParams pagerLp = new LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
+        pagerLp.addRule(ABOVE, mHorizontalPageIndicator.getId());
+        if (mSearchContainer != null && !isSearchBarFloating()
+                && mSearchContainer.getParent() == this && mSearchContainer.getId() != NO_ID) {
+            pagerLp.addRule(BELOW, mSearchContainer.getId());
+        }
+        mHorizontalPager.setVisibility(GONE);
+        int headerIdx = mHeader != null ? indexOfChild(mHeader) : -1;
+        if (headerIdx >= 0) {
+            addView(mHorizontalPager, headerIdx, pagerLp);
+        } else {
+            addView(mHorizontalPager, pagerLp);
+        }
+    }
+
+    private void syncHorizontalPagerTopPadding() {
+        if (mHorizontalPager == null) {
+            return;
+        }
+        int topPad = 0;
+        if (mHeader != null && mHeader.getVisibility() == VISIBLE) {
+            topPad = mHeader.getMaxTranslation();
+            if (mHorizontalPager.getLayoutParams() instanceof LayoutParams lp
+                    && lp.getRule(BELOW) == 0) {
+                topPad += Math.max(0, mHeader.getTop());
+            }
+        }
+        if (mHorizontalPager.getPaddingTop() != topPad) {
+            mHorizontalPager.setPadding(0, topPad, 0, 0);
+            mHorizontalPager.rebuildPages();
+        }
+    }
+
+    private void updateHorizontalPagedMode() {
+        updateCategoryBar();
+        if (mHorizontalPager == null || mHorizontalPageIndicator == null) {
+            return;
+        }
+        boolean paged = Utilities.isDrawerPagedEnabled(getContext()) && !isSearching();
+        View rvContainer = getAppsRecyclerViewContainer();
+        if (paged) {
+            if (rvContainer != null) {
+                rvContainer.setVisibility(GONE);
+            }
+            if (mFastScroller != null) {
+                mFastScroller.setVisibility(INVISIBLE);
+            }
+            if (mFastScrollLetterLayout != null) {
+                mFastScrollLetterLayout.setVisibility(GONE);
+            }
+            mHorizontalPager.setVisibility(VISIBLE);
+            mHorizontalPageIndicator.setVisibility(VISIBLE);
+            syncHorizontalPagerTopPadding();
+            AdapterHolder mainHolder = mAH.get(AdapterHolder.MAIN);
+            if (mainHolder != null && mainHolder.mAppsList != null) {
+                mHorizontalPager.setup(
+                        mActivityContext,
+                        mainHolder.mAppsList,
+                        mActivityContext.getItemOnClickListener(),
+                        mActivityContext.getAllAppsItemLongClickListener(),
+                        mActivityContext.getAllAppsItemCustomActionsListener(),
+                        mHorizontalPageIndicator);
+            }
+        } else {
+            mHorizontalPager.setVisibility(GONE);
+            mHorizontalPageIndicator.setVisibility(GONE);
+            if (!isSearching()) {
+                if (rvContainer != null) {
+                    rvContainer.setVisibility(VISIBLE);
+                }
+                if (mFastScroller != null) {
+                    mFastScroller.setVisibility(VISIBLE);
+                }
+            }
+        }
+    }
+
+    private void initCategoryBar() {
+        Context context = getContext();
+        mCategoryBarContainer = new android.widget.LinearLayout(context);
+        mCategoryBarContainer.setId(View.generateViewId());
+        mCategoryBarContainer.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        mCategoryBarContainer.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        mCategoryBarContainer.setPadding(
+                Utilities.dpToPx(8), Utilities.dpToPx(6), Utilities.dpToPx(8), Utilities.dpToPx(6));
+
+        android.graphics.drawable.GradientDrawable barBg = new android.graphics.drawable.GradientDrawable();
+        barBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        barBg.setCornerRadius(Utilities.dpToPx(24));
+        barBg.setColor(0xC81C1C20);
+        barBg.setStroke(Utilities.dpToPx(1), 0x38FFFFFF);
+        mCategoryBarContainer.setBackground(barBg);
+        mCategoryBarContainer.setElevation(Utilities.dpToPx(2));
+
+        android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(context);
+        hsv.setHorizontalScrollBarEnabled(false);
+        android.widget.LinearLayout.LayoutParams hsvLp =
+                new android.widget.LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+
+        android.widget.LinearLayout tabsRow = new android.widget.LinearLayout(context);
+        tabsRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        tabsRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+        int[] catLabels = new int[] {
+                R.string.all_apps_cat_all,
+                R.string.all_apps_cat_communication,
+                R.string.all_apps_cat_entertainment,
+                R.string.all_apps_cat_games,
+                R.string.all_apps_cat_photography,
+                R.string.all_apps_cat_productivity,
+                R.string.all_apps_cat_tools,
+        };
+
+        mCategoryTabViews.clear();
+        mCategoryIndicatorViews.clear();
+        for (int i = 0; i < catLabels.length; i++) {
+            final int catIndex = i;
+            android.widget.LinearLayout tabItem = new android.widget.LinearLayout(context);
+            tabItem.setOrientation(android.widget.LinearLayout.VERTICAL);
+            tabItem.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            tabItem.setPadding(
+                    Utilities.dpToPx(10), Utilities.dpToPx(6), Utilities.dpToPx(10), Utilities.dpToPx(4));
+
+            android.widget.TextView tv = new android.widget.TextView(context);
+            tv.setText(catLabels[i]);
+            tv.setTextSize(15f);
+            tv.setSingleLine(true);
+
+            View indicator = new View(context);
+            android.widget.LinearLayout.LayoutParams indLp =
+                    new android.widget.LinearLayout.LayoutParams(
+                            Utilities.dpToPx(18), Utilities.dpToPx(2.5f));
+            indLp.topMargin = Utilities.dpToPx(4);
+
+            tabItem.addView(tv, new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            tabItem.addView(indicator, indLp);
+            tabItem.setOnClickListener(v -> {
+                mSelectedCategory = catIndex;
+                refreshCategoryTabsUi();
+                applyCategoryFilter();
+            });
+
+            mCategoryTabViews.add(tv);
+            mCategoryIndicatorViews.add(indicator);
+            tabsRow.addView(tabItem, new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        hsv.addView(tabsRow, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        mCategoryBarContainer.addView(hsv, hsvLp);
+
+        android.widget.ImageButton settingsBtn = new android.widget.ImageButton(context);
+        settingsBtn.setImageResource(R.drawable.ic_setting);
+        settingsBtn.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        settingsBtn.setColorFilter(android.graphics.Color.WHITE);
+        settingsBtn.setPadding(Utilities.dpToPx(8), Utilities.dpToPx(8), Utilities.dpToPx(8), Utilities.dpToPx(8));
+        settingsBtn.setOnClickListener(v -> {
+            android.content.Intent intent = new android.content.Intent(
+                    context, com.android.launcher3.settings.SettingsActivity.class);
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        });
+        mCategoryBarContainer.addView(settingsBtn, new android.widget.LinearLayout.LayoutParams(
+                Utilities.dpToPx(36), Utilities.dpToPx(36)));
+
+        mCategoryBarContainer.setVisibility(GONE);
+        LayoutParams barLp = new LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        addView(mCategoryBarContainer, barLp);
+        refreshCategoryTabsUi();
+    }
+
+    private void refreshCategoryTabsUi() {
+        int activeColor = com.android.launcher3.util.Themes.getAttrColor(
+                getContext(), android.R.attr.textColorPrimary);
+        int inactiveColor = com.android.launcher3.util.Themes.getAttrColor(
+                getContext(), android.R.attr.textColorSecondary);
+        int accentColor = com.android.launcher3.util.Themes.getAttrColor(
+                getContext(), android.R.attr.colorAccent);
+
+        for (int i = 0; i < mCategoryTabViews.size(); i++) {
+            boolean selected = (i == mSelectedCategory);
+            android.widget.TextView tv = mCategoryTabViews.get(i);
+            tv.setTextColor(selected ? android.graphics.Color.WHITE : 0xB3FFFFFF);
+            tv.setTypeface(null, selected
+                    ? android.graphics.Typeface.BOLD
+                    : android.graphics.Typeface.NORMAL);
+            if (tv.getParent() instanceof View tabParent) {
+                if (selected) {
+                    android.graphics.drawable.GradientDrawable pill =
+                            new android.graphics.drawable.GradientDrawable();
+                    pill.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+                    pill.setCornerRadius(Utilities.dpToPx(16));
+                    pill.setColor(android.graphics.Color.argb(
+                            68,
+                            android.graphics.Color.red(accentColor),
+                            android.graphics.Color.green(accentColor),
+                            android.graphics.Color.blue(accentColor)));
+                    pill.setStroke(Utilities.dpToPx(1), android.graphics.Color.argb(
+                            140,
+                            android.graphics.Color.red(accentColor),
+                            android.graphics.Color.green(accentColor),
+                            android.graphics.Color.blue(accentColor)));
+                    tabParent.setBackground(pill);
+                } else {
+                    tabParent.setBackground(null);
+                }
+            }
+            View ind = mCategoryIndicatorViews.get(i);
+            ind.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        }
+    }
+
+    private void updateCategoryBar() {
+        if (mCategoryBarContainer == null) {
+            return;
+        }
+        boolean showCategories = Utilities.isAllAppsCategoriesEnabled(getContext()) && !isSearching();
+        mCategoryBarContainer.setVisibility(showCategories ? VISIBLE : GONE);
+
+        LayoutParams barLp = (LayoutParams) mCategoryBarContainer.getLayoutParams();
+        barLp.removeRule(BELOW);
+        barLp.removeRule(ALIGN_PARENT_TOP);
+        int sideMargin = Utilities.dpToPx(12);
+        barLp.leftMargin = sideMargin;
+        barLp.rightMargin = sideMargin;
+        barLp.bottomMargin = Utilities.dpToPx(6);
+        if (!isSearchBarFloating() && Utilities.isShowAllAppsSearch(getContext())
+                && mSearchContainer != null && mSearchContainer.getParent() == this
+                && mSearchContainer.getId() != NO_ID) {
+            barLp.addRule(BELOW, mSearchContainer.getId());
+            barLp.topMargin = Utilities.dpToPx(4);
+        } else {
+            barLp.addRule(ALIGN_PARENT_TOP);
+            barLp.topMargin = mInsets.top + Utilities.dpToPx(22);
+        }
+        mCategoryBarContainer.setLayoutParams(barLp);
+
+        View rvContainer = getAppsRecyclerViewContainer();
+        if (rvContainer != null && rvContainer.getLayoutParams() instanceof LayoutParams rvLp) {
+            rvLp.removeRule(BELOW);
+            rvLp.removeRule(ALIGN_PARENT_TOP);
+            if (showCategories) {
+                rvLp.addRule(BELOW, mCategoryBarContainer.getId());
+            } else if (!isSearchBarFloating() && Utilities.isShowAllAppsSearch(getContext())
+                    && mSearchContainer != null && mSearchContainer.getParent() == this
+                    && mSearchContainer.getId() != NO_ID) {
+                rvLp.addRule(BELOW, mSearchContainer.getId());
+            } else {
+                rvLp.addRule(ALIGN_PARENT_TOP);
+            }
+            rvContainer.setLayoutParams(rvLp);
+        }
+        if (mHeader != null && mHeader.getLayoutParams() instanceof LayoutParams headerLp) {
+            headerLp.removeRule(BELOW);
+            headerLp.removeRule(ALIGN_PARENT_TOP);
+            if (showCategories) {
+                headerLp.addRule(BELOW, mCategoryBarContainer.getId());
+            } else if (!isSearchBarFloating() && Utilities.isShowAllAppsSearch(getContext())
+                    && mSearchContainer != null && mSearchContainer.getParent() == this
+                    && mSearchContainer.getId() != NO_ID) {
+                headerLp.addRule(BELOW, mSearchContainer.getId());
+            } else {
+                headerLp.addRule(ALIGN_PARENT_TOP);
+            }
+            mHeader.setLayoutParams(headerLp);
+        }
+        if (mHorizontalPager != null && mHorizontalPager.getLayoutParams() instanceof LayoutParams pagerLp) {
+            pagerLp.removeRule(BELOW);
+            if (showCategories) {
+                pagerLp.addRule(BELOW, mCategoryBarContainer.getId());
+            } else if (!isSearchBarFloating() && Utilities.isShowAllAppsSearch(getContext())
+                    && mSearchContainer != null && mSearchContainer.getParent() == this
+                    && mSearchContainer.getId() != NO_ID) {
+                pagerLp.addRule(BELOW, mSearchContainer.getId());
+            }
+            mHorizontalPager.setLayoutParams(pagerLp);
+        }
+        applyCategoryFilter();
+        updateSearchBarLayout();
+    }
+
+    private void updateSearchBarLayout() {
+        if (mSearchContainer == null || mSearchContainer.getParent() != this) {
+            return;
+        }
+        if (!(mSearchContainer.getLayoutParams() instanceof LayoutParams searchLp)) {
+            return;
+        }
+        searchLp.removeRule(ALIGN_PARENT_TOP);
+        searchLp.removeRule(ALIGN_PARENT_BOTTOM);
+        if (isSearchBarFloating()) {
+            searchLp.addRule(ALIGN_PARENT_BOTTOM);
+            int sideMargin = Utilities.dpToPx(16);
+            searchLp.leftMargin = sideMargin;
+            searchLp.rightMargin = sideMargin;
+            searchLp.topMargin = 0;
+            searchLp.bottomMargin = mInsets.bottom + Utilities.dpToPx(12);
+            mSearchContainer.setElevation(Utilities.dpToPx(6));
+            bringChildToFront(mSearchContainer);
+        } else {
+            searchLp.addRule(ALIGN_PARENT_TOP);
+            int sideMargin = Utilities.dpToPx(16);
+            searchLp.leftMargin = sideMargin;
+            searchLp.rightMargin = sideMargin;
+            searchLp.topMargin = mInsets.top;
+            searchLp.bottomMargin = Utilities.dpToPx(8);
+            mSearchContainer.setElevation(0f);
+            mSearchContainer.setTranslationY(0f);
+        }
+        mSearchContainer.setLayoutParams(searchLp);
+    }
+
+    private void applyCategoryFilter() {
+        AdapterHolder mainHolder = mAH.get(AdapterHolder.MAIN);
+        if (mainHolder == null || mainHolder.mAppsList == null) {
+            return;
+        }
+        boolean showCategories = Utilities.isAllAppsCategoriesEnabled(getContext()) && !isSearching();
+        if (!showCategories || mSelectedCategory == 0) {
+            mainHolder.mAppsList.updateItemFilter(mPersonalMatcher);
+        } else {
+            final int cat = mSelectedCategory;
+            mainHolder.mAppsList.updateItemFilter(info ->
+                    mPersonalMatcher.test(info) && matchesAppCategory(info, cat));
+        }
+        if (Utilities.isDrawerPagedEnabled(getContext()) && mHorizontalPager != null) {
+            mHorizontalPager.rebuildPages();
+            mHorizontalPager.snapToPageImmediately(0);
+        } else if (mainHolder.mRecyclerView != null) {
+            mainHolder.mRecyclerView.scrollToTop();
+        }
+    }
+
+    private boolean matchesAppCategory(com.android.launcher3.model.data.ItemInfo info, int targetCat) {
+        if (info == null || info.getTargetComponent() == null) {
+            return false;
+        }
+        String pkg = info.getTargetComponent().getPackageName();
+        Integer cached = mAppCategoryCache.get(pkg);
+        if (cached == null) {
+            int resolved = android.content.pm.ApplicationInfo.CATEGORY_UNDEFINED;
+            try {
+                resolved = getContext().getPackageManager().getApplicationInfo(pkg, 0).category;
+            } catch (Exception ignored) {}
+            cached = resolved;
+            mAppCategoryCache.put(pkg, cached);
+        }
+        int appCat = cached;
+        switch (targetCat) {
+            case 1: // Communication
+                return appCat == android.content.pm.ApplicationInfo.CATEGORY_SOCIAL;
+            case 2: // Entertainment
+                return appCat == android.content.pm.ApplicationInfo.CATEGORY_VIDEO
+                        || appCat == android.content.pm.ApplicationInfo.CATEGORY_AUDIO
+                        || appCat == android.content.pm.ApplicationInfo.CATEGORY_NEWS;
+            case 3: // Games
+                return appCat == android.content.pm.ApplicationInfo.CATEGORY_GAME;
+            case 4: // Photography
+                return appCat == android.content.pm.ApplicationInfo.CATEGORY_IMAGE;
+            case 5: // Productivity
+                return appCat == android.content.pm.ApplicationInfo.CATEGORY_PRODUCTIVITY
+                        || appCat == android.content.pm.ApplicationInfo.CATEGORY_MAPS;
+            case 6: // Tools (everything else)
+                return appCat == android.content.pm.ApplicationInfo.CATEGORY_UNDEFINED
+                        || appCat == android.content.pm.ApplicationInfo.CATEGORY_ACCESSIBILITY;
+            default:
+                return true;
         }
     }
 
@@ -1697,7 +2189,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     }
                 }
                 if (isSearchBarFloating() && Utilities.isShowAllAppsSearch(getContext())) {
-                    bottomOffset += mSearchContainer.getHeight();
+                    bottomOffset += mSearchContainer.getHeight() + Utilities.dpToPx(20);
                 }
                 mRecyclerView.setPadding(mPadding.left, mPadding.top, mPadding.right,
                         mPadding.bottom + bottomOffset);

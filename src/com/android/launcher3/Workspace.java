@@ -860,14 +860,18 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                             } catch (Exception ignored) {}
                         }
                     } else {
-                        // Overflow: move to next screen
+                        // Overflow: move to next non-extra screen
                         int nextScreenId = FIRST_SCREEN_ID + 1;
-                        if (mScreenOrder.size() > 1) {
-                            nextScreenId = mScreenOrder.get(1);
+                        for (int idx = 1; idx < mScreenOrder.size(); idx++) {
+                            int candidateId = mScreenOrder.get(idx);
+                            if (!EXTRA_EMPTY_SCREEN_IDS.contains(candidateId)) {
+                                nextScreenId = candidateId;
+                                break;
+                            }
                         }
                         CellLayout nextScreen = getScreenWithId(nextScreenId);
                         if (nextScreen == null) {
-                            insertNewWorkspaceScreen(nextScreenId);
+                            insertNewWorkspaceScreenBeforeEmptyScreen(nextScreenId);
                             nextScreen = getScreenWithId(nextScreenId);
                         }
                         container.removeView(child);
@@ -938,48 +942,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return;
         }
 
-        // Do not add extra empty screen prematurely if the last screen still has available room
-        if (lastScreenHasSpace(dragObject)) {
-            return;
-        }
-
         forEachExtraEmptyPageId(extraEmptyPageId -> {
             if (!mWorkspaceScreens.containsKey(extraEmptyPageId)) {
                 insertNewWorkspaceScreen(extraEmptyPageId);
             }
         });
-    }
-
-    /**
-     * Checks if the final non-extra screen(s) has enough space to place the dragged item.
-     */
-    private boolean lastScreenHasSpace(DragObject dragObject) {
-        if (mWorkspaceScreens.isEmpty() || mScreenOrder.isEmpty()) {
-            return false;
-        }
-        int panelCount = getPanelCount();
-        int checked = 0;
-        for (int i = mScreenOrder.size() - 1; i >= 0 && checked < panelCount; i--) {
-            int screenId = mScreenOrder.get(i);
-            if (Workspace.EXTRA_EMPTY_SCREEN_IDS.contains(screenId)) {
-                continue;
-            }
-            CellLayout cl = mWorkspaceScreens.get(screenId);
-            if (cl != null) {
-                checked++;
-                if (dragObject != null && dragObject.dragInfo != null) {
-                    if (cl.hasReorderSolution(dragObject.dragInfo)) {
-                        return true;
-                    }
-                } else {
-                    int[] emptyCell = new int[2];
-                    if (cl.findCellForSpan(emptyCell, 1, 1)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
     }
 
 
@@ -1706,12 +1673,21 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
     }
 
+    private boolean mHasAppliedPageTransition = false;
+
     private void updatePageScrollValues() {
         int effect = Utilities.getWorkspacePageTransition(getContext());
         if (effect == 0 || workspaceInModalState() || mIsSwitchingState
                 || (mDragController != null && mDragController.isDragging())) {
+            if (mHasAppliedPageTransition) {
+                for (int i = 0; i < getChildCount(); i++) {
+                    resetPageTransitionEffect((CellLayout) getChildAt(i));
+                }
+                mHasAppliedPageTransition = false;
+            }
             return;
         }
+        mHasAppliedPageTransition = true;
         int screenCenter = getScrollX() + getMeasuredWidth() / 2;
         for (int i = 0; i < getChildCount(); i++) {
             CellLayout child = (CellLayout) getChildAt(i);
@@ -1730,11 +1706,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (page.getRotation() != 0) page.setRotation(0);
         if (page.getRotationX() != 0) page.setRotationX(0);
         if (page.getRotationY() != 0) page.setRotationY(0);
-        // Only reset scale and alpha if NOT in modal state or dragging
-        if (!workspaceInModalState() && !mIsSwitchingState
-                && (mDragController == null || !mDragController.isDragging())) {
-            if (page.getScaleX() != 1f) page.setScaleX(1f);
-            if (page.getScaleY() != 1f) page.setScaleY(1f);
+        if (page.getScaleX() != 1f) page.setScaleX(1f);
+        if (page.getScaleY() != 1f) page.setScaleY(1f);
+        // Only reset alpha if NOT in modal state or switching state
+        if (!workspaceInModalState() && !mIsSwitchingState) {
             if (page.getAlpha() != 1f) page.setAlpha(1f);
         }
         int width = page.getMeasuredWidth();

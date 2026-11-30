@@ -336,6 +336,7 @@ object TaskOverlayModule {
     ): List<TaskShortcutFactory> =
         listOf(
             TaskShortcutFactory.APP_INFO,
+            TaskShortcutFactory.RECENTS_LOCK,
             TaskShortcutFactory.SPLIT_SELECT,
             TaskShortcutFactory.POPUP_VIEW,
             TaskShortcutFactory.PIN,

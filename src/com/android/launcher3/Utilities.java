@@ -1413,6 +1413,80 @@ public final class Utilities {
     }
 
     /**
+     * Checks if Samsung-style horizontal paged app drawer is enabled.
+     */
+    public static boolean isDrawerPagedEnabled(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.DRAWER_PAGED);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Checks if the app drawer search bar should float at the bottom above the nav bar.
+     */
+    public static boolean isAllAppsSearchBottom(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.ALL_APPS_SEARCH_BOTTOM);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Checks if HyperOS-style app drawer category tabs are enabled.
+     */
+    public static boolean isAllAppsCategoriesEnabled(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.ALL_APPS_CATEGORIES);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static final String KEY_RECENTS_LOCKED_PACKAGES = "pref_recents_locked_packages";
+
+    public static boolean isRecentsTaskLocked(Context context, @Nullable String packageName) {
+        if (context == null || TextUtils.isEmpty(packageName)) return false;
+        try {
+            java.util.Set<String> locked = context.getSharedPreferences(
+                    LauncherFiles.SHARED_PREFERENCES_KEY, Context.MODE_PRIVATE)
+                    .getStringSet(KEY_RECENTS_LOCKED_PACKAGES, java.util.Collections.emptySet());
+            return locked != null && locked.contains(packageName);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static boolean toggleRecentsTaskLocked(Context context, @Nullable String packageName) {
+        if (context == null || TextUtils.isEmpty(packageName)) return false;
+        try {
+            android.content.SharedPreferences sp = context.getSharedPreferences(
+                    LauncherFiles.SHARED_PREFERENCES_KEY, Context.MODE_PRIVATE);
+            java.util.Set<String> current = sp.getStringSet(
+                    KEY_RECENTS_LOCKED_PACKAGES, java.util.Collections.emptySet());
+            java.util.Set<String> updated = new java.util.HashSet<>(
+                    current != null ? current : java.util.Collections.emptySet());
+            boolean nowLocked;
+            if (updated.contains(packageName)) {
+                updated.remove(packageName);
+                nowLocked = false;
+            } else {
+                updated.add(packageName);
+                nowLocked = true;
+            }
+            sp.edit().putStringSet(KEY_RECENTS_LOCKED_PACKAGES, updated).apply();
+            return nowLocked;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
      * Returns set of hidden app packages.
      */
     public static java.util.Set<String> getHiddenAppPackages(Context context) {

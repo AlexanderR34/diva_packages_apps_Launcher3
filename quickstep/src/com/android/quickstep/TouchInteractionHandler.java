@@ -423,6 +423,10 @@ public class TouchInteractionHandler extends ContextWrapper {
                     // they ever will, they should be taken care of.
                     mSystemUiProxy.setLastSystemUiStateFlags(systemUiStateFlags);
                     mOverviewComponentObserver.get().setHomeDisabled(deviceState.isHomeDisabled());
+                    final boolean shadeExpanded = (systemUiStateFlags
+                            & (com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED
+                                    | com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_SETTINGS_EXPANDED)) != 0;
+                    com.android.launcher3.graphics.HomeWeatherOverlayHelper.setShadeExpanded(shadeExpanded);
                 }
                 taskAnimationManager.onSystemUiFlagsChanged(lastSysUIFlags, systemUiStateFlags);
             }

@@ -66,6 +66,15 @@
             android:defaultValue="0"
             android:persistent="true" />
 
+        <ListPreference
+            android:key="pref_uninstall_effect"
+            android:title="@string/uninstall_effect_title"
+            android:summary="%s"
+            android:entries="@array/uninstall_effect_entries"
+            android:entryValues="@array/uninstall_effect_values"
+            android:defaultValue="1"
+            android:persistent="true" />
+
         <SwitchPreference
             android:key="pref_workspace_items_label_hidden"
             android:title="@string/workspace_hide_labels_title"
@@ -101,6 +110,20 @@
             android:entries="@array/drawer_columns_entries"
             android:entryValues="@array/drawer_columns_values"
             android:defaultValue="0"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_drawer_paged"
+            android:title="@string/drawer_paged_title"
+            android:summary="@string/drawer_paged_summary"
+            android:defaultValue="false"
+            android:persistent="true" />
+
+        <SwitchPreference
+            android:key="pref_all_apps_categories"
+            android:title="@string/all_apps_categories_title"
+            android:summary="@string/all_apps_categories_summary"
+            android:defaultValue="false"
             android:persistent="true" />
 
         <SwitchPreference
@@ -157,6 +180,20 @@
     <PreferenceCategory
         android:key="pref_category_dock_taskbar"
         android:title="@string/pref_category_dock_taskbar_title">
+
+        <SwitchPreference
+            android:key="pref_ios_gesture_pill"
+            android:title="@string/ios_gesture_pill_title"
+            android:summary="@string/ios_gesture_pill_summary"
+            android:defaultValue="false"
+            android:persistent="false" />
+
+        <SwitchPreference
+            android:key="pref_navbar_zero_inset"
+            android:title="@string/navbar_zero_inset_title"
+            android:summary="@string/navbar_zero_inset_summary"
+            android:defaultValue="false"
+            android:persistent="false" />
 
         <ListPreference
             android:key="pref_hotseat_columns"

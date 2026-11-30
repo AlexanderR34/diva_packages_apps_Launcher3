@@ -276,6 +276,12 @@ java_library {
     min_sdk_version: min_launcher3_sdk_version,
 }
 
+android_library_import {
+    name: "launcher_miuix_android",
+    aars: ["libs/miuix-android-0.4.6.aar"],
+    sdk_version: "current",
+}
+
 // Library with all the dependencies for building Launcher3
 android_library {
     name: "Launcher3ResLib",
@@ -326,6 +332,8 @@ android_library {
         "androidx.compose.ui_ui-tooling",
         "androidx.navigation_navigation-compose",
         "cuebarlib",
+        "launcher_miuix_android",
+        "DivaLockscreenClocksLib",
     ],
     manifest: "AndroidManifest-common.xml",
     sdk_version: "current",
@@ -534,6 +542,8 @@ android_app {
     name: "Launcher3QuickStep",
     static_libs: ["Launcher3QuickStepLib"],
     jni_libs: ["libtensorflowlite_jni"],
+    asset_dirs: ["assets"],
+    aaptflags: ["-0", ".tflite"],
     certificate: "platform",
     optimize: {
         proguard_flags_files: [":launcher-proguard-rules"],

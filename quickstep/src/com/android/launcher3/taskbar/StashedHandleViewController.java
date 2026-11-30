@@ -71,7 +71,8 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
     public static final int ALPHA_INDEX_NUDGED = 4;
     public static final int ALPHA_INDEX_ALL_SET_TRANSITION = 5;
     public static final int ALPHA_INDEX_CUEBAR_HIDDEN = 6;
-    private static final int NUM_ALPHA_CHANNELS = 7;
+    public static final int ALPHA_INDEX_IMMERSIVE_DIM = 7;
+    private static final int NUM_ALPHA_CHANNELS = 8;
 
     // Values for long press animations, picked to most closely match navbar spec.
     private static final float SCALE_TOUCH_ANIMATION_SHRINK = 0.85f;
@@ -119,6 +120,7 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
     private boolean mIsLumaSamplingEnabled;
     private boolean mIsAppTransitionPending;
     private boolean mTaskbarHidden;
+    private boolean mIosImmersiveEnabled;
 
     private float mTranslationYForSwipe;
     private float mTranslationYForStash;
@@ -150,8 +152,11 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
                     cr, "gesture_navbar_length", 100);
             thicknessPercent = android.provider.Settings.System.getInt(
                     cr, "gesture_navbar_thickness", 100);
+            mIosImmersiveEnabled = android.provider.Settings.System.getInt(
+                    cr, "gesture_navbar_ios_immersive", 0) == 1;
         } catch (Exception ignored) {
         }
+        updateImmersiveDimState();
         if (lengthPercent <= 0) {
             mStashedHandleWidth = 0;
         } else {
@@ -252,6 +257,9 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
                     false, mCustomSettingsObserver);
             cr.registerContentObserver(
                     android.provider.Settings.System.getUriFor("gesture_navbar_color_dark_bg"),
+                    false, mCustomSettingsObserver);
+            cr.registerContentObserver(
+                    android.provider.Settings.System.getUriFor("gesture_navbar_ios_immersive"),
                     false, mCustomSettingsObserver);
         } catch (Exception ignored) {
         }
@@ -455,12 +463,22 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
 
     public void updateStateForSysuiFlags(@SystemUiStateFlags long systemUiStateFlags) {
         mTaskbarHidden = (systemUiStateFlags & SYSUI_STATE_NAV_BAR_HIDDEN) != 0;
+        updateImmersiveDimState();
         updateRegionSamplingWindowVisibility();
+    }
+
+    private void updateImmersiveDimState() {
+        float targetAlpha = (mTaskbarHidden && mIosImmersiveEnabled) ? 0.28f : 1f;
+        mTaskbarStashedHandleAlpha.get(ALPHA_INDEX_IMMERSIVE_DIM)
+                .animateToValue(targetAlpha)
+                .setDuration(250)
+                .start();
     }
 
     private void updateRegionSamplingWindowVisibility() {
         if (mRegionSamplingHelper != null) {
-            mRegionSamplingHelper.setWindowVisible(shouldSample() && !mTaskbarHidden);
+            mRegionSamplingHelper.setWindowVisible(
+                    shouldSample() && (!mTaskbarHidden || mIosImmersiveEnabled));
         }
     }
 

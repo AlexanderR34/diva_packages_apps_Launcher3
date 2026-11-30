@@ -1603,8 +1603,76 @@ public abstract class RecentsView<
         return !shouldAllowDrag(ev);
     }
 
+    private float mVerticalGridScrollY = 0f;
+    private float mMaxVerticalGridScrollY = 0f;
+    private float mVerticalDragStartY = 0f;
+    private float mVerticalDragLastY = 0f;
+    private boolean mIsVerticalGridDragging = false;
+    private int mLastAppliedRecentsStyle = 0;
+
+    private boolean isVerticalGridRecentsStyle() {
+        boolean isLandscape = !getPagedOrientationHandler().isLayoutNaturalToLauncher()
+                || mContainer.getDeviceProfile().getDeviceProperties().isLandscape();
+        return !isLandscape && Utilities.getRecentsStyle(getContext()) == 1;
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent ev) {
+        if (isVerticalGridRecentsStyle()) {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    mVerticalDragStartY = ev.getY();
+                    mVerticalDragLastY = ev.getY();
+                    mIsVerticalGridDragging = false;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (Math.abs(ev.getY() - mVerticalDragStartY) > mTouchSlop) {
+                        mIsVerticalGridDragging = true;
+                        mVerticalDragLastY = ev.getY();
+                        return true;
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    mIsVerticalGridDragging = false;
+                    break;
+            }
+        }
+        return super.onInterceptTouchEvent(ev);
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
+        if (isVerticalGridRecentsStyle()) {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    mVerticalDragStartY = ev.getY();
+                    mVerticalDragLastY = ev.getY();
+                    mIsVerticalGridDragging = false;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (!mIsVerticalGridDragging
+                            && Math.abs(ev.getY() - mVerticalDragStartY) > mTouchSlop) {
+                        mIsVerticalGridDragging = true;
+                    }
+                    if (mIsVerticalGridDragging) {
+                        float dy = mVerticalDragLastY - ev.getY();
+                        mVerticalDragLastY = ev.getY();
+                        mVerticalGridScrollY = Utilities.boundToRange(
+                                mVerticalGridScrollY + dy, 0f, mMaxVerticalGridScrollY);
+                        updatePageOffsets();
+                        return true;
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    if (mIsVerticalGridDragging) {
+                        mIsVerticalGridDragging = false;
+                        return true;
+                    }
+                    break;
+            }
+        }
         super.onTouchEvent(ev);
 
         if (showAsGrid()) {
@@ -2404,56 +2472,107 @@ public abstract class RecentsView<
             int halfWidth = getWidth() / 2;
             int screenCenter = scroll + halfWidth;
             int count = getTaskViewCount();
+            if (style == 0 && mLastAppliedRecentsStyle == 0) {
+                return;
+            }
+            int runningIdx = mEnableDrawingLiveTile ? getRunningTaskIndex() : -1;
+
+            if (style == 1) {
+                int viewW = getWidth();
+                int viewH = getHeight();
+                int padH = Utilities.dpToPx(16);
+                int colGap = Utilities.dpToPx(12);
+                int rowGap = Utilities.dpToPx(16);
+                int topMargin = Utilities.dpToPx(64);
+                int bottomMargin = Utilities.dpToPx(88);
+                float targetCardW = Math.max(1f, (viewW - padH * 2f - colGap) / 2f);
+                float sampleScaledH = 0f;
+
+                for (int i = 0; i < count; i++) {
+                    TaskView child = getTaskViewAt(i);
+                    if (child == null || child.getWidth() == 0) continue;
+                    float s = Math.min(0.48f, targetCardW / Math.max(1f, child.getWidth()));
+                    float scaledW = child.getWidth() * s;
+                    float scaledH = child.getHeight() * s;
+                    if (sampleScaledH <= 0f) sampleScaledH = scaledH;
+
+                    int col = i % 2;
+                    int row = i / 2;
+                    float targetX = padH + col * (targetCardW + colGap) + (targetCardW - scaledW) / 2f;
+                    float targetY = topMargin + row * (scaledH + rowGap) - mVerticalGridScrollY;
+
+                    child.setPivotX(0f);
+                    child.setPivotY(0f);
+                    child.setScaleX(s);
+                    child.setScaleY(s);
+                    child.setAlpha(1.0f);
+                    child.setRotationY(0f);
+                    child.setTranslationZ(0f);
+                    child.setTranslationX((targetX - child.getLeft()) + scroll);
+                    child.setTranslationY(targetY - child.getTop());
+                }
+                int totalRows = (count + 1) / 2;
+                float totalContentH = topMargin + totalRows * sampleScaledH
+                        + Math.max(0, totalRows - 1) * rowGap + bottomMargin;
+                mMaxVerticalGridScrollY = Math.max(0f, totalContentH - viewH);
+                mVerticalGridScrollY = Utilities.boundToRange(
+                        mVerticalGridScrollY, 0f, mMaxVerticalGridScrollY);
+                mLastAppliedRecentsStyle = style;
+                return;
+            }
+
             for (int i = 0; i < count; i++) {
                 TaskView child = getTaskViewAt(i);
                 if (child == null || child.getWidth() == 0) continue;
                 int childCenter = child.getLeft() + child.getWidth() / 2;
                 float distanceFromCenter = (float) (childCenter - screenCenter) / Math.max(1, child.getWidth());
 
+                // Avoid fighting live-tile / window-to-card entrance animation on the centered running task
+                if (i == runningIdx && Math.abs(distanceFromCenter) < 0.02f && style != 0) {
+                    continue;
+                }
+
+                float px = child.getWidth() * 0.5f;
+                float py = child.getHeight() * 0.5f;
+                if (Math.abs(child.getPivotX() - px) > 0.5f) child.setPivotX(px);
+                if (Math.abs(child.getPivotY() - py) > 0.5f) child.setPivotY(py);
+
                 if (style == 2) {
-                    // Stacked Cards (iOS): Focused center card on top, left cards stack underneath with subtle offset and depth
-                    float zIndex;
+                    // Stacked Cards (iOS): Strictly monotonic Z-order (left=back, right=front) so cards never teleport mid-swipe
+                    float zIndex = Math.max(0.5f, 20f + (distanceFromCenter * 4f));
+                    float scale;
+                    float alpha;
+                    float tx;
                     if (distanceFromCenter <= 0) {
-                        zIndex = Math.max(0f, 10f + (distanceFromCenter * 2f));
-                        float scale = Math.max(0.88f, 1.0f + (distanceFromCenter * 0.05f));
-                        child.setScaleX(scale);
-                        child.setScaleY(scale);
-                        child.setAlpha(1.0f);
-                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.18f);
+                        scale = Math.max(0.80f, 1.0f + (distanceFromCenter * 0.08f));
+                        alpha = Math.max(0.55f, 1.0f + (distanceFromCenter * 0.16f));
+                        tx = -distanceFromCenter * child.getWidth() * 0.52f;
                     } else {
-                        zIndex = Math.max(0f, 10f - (distanceFromCenter * 2f));
-                        child.setScaleX(1.0f);
-                        child.setScaleY(1.0f);
-                        child.setAlpha(1.0f);
-                        child.setTranslationX(0f);
+                        scale = Math.max(0.92f, 1.0f - (distanceFromCenter * 0.06f));
+                        alpha = 1.0f;
+                        tx = -distanceFromCenter * child.getWidth() * 0.08f;
                     }
-                    child.setRotationY(0f);
-                    child.setTranslationZ(zIndex);
+                    if (Math.abs(child.getScaleX() - scale) > 0.0005f) child.setScaleX(scale);
+                    if (Math.abs(child.getScaleY() - scale) > 0.0005f) child.setScaleY(scale);
+                    if (Math.abs(child.getAlpha() - alpha) > 0.001f) child.setAlpha(alpha);
+                    if (Math.abs(child.getTranslationX() - tx) > 0.25f) child.setTranslationX(tx);
+                    if (child.getRotationY() != 0f) child.setRotationY(0f);
+                    if (Math.abs(child.getTranslationZ() - zIndex) > 0.05f) child.setTranslationZ(zIndex);
                 } else if (style == 3 || style == 4) {
-                    // Centered Carousel (One UI): Modern card flow, focused card prominent in center, side cards peeking elegantly
+                    // Centered Carousel (One UI): Flat centered carousel without 3D shadow/outline desync
                     float absDist = Math.abs(distanceFromCenter);
-                    float scale = Math.max(0.88f, 1.0f - (absDist * 0.10f));
-                    child.setScaleX(scale);
-                    child.setScaleY(scale);
-                    child.setAlpha(1.0f);
-                    child.setTranslationZ(Math.max(0f, 10f - (absDist * 2f)));
-                    child.setCameraDistance(child.getWidth() * 20f);
-                    child.setPivotY(child.getHeight() * 0.5f);
-                    if (distanceFromCenter < -0.05f) {
-                        child.setPivotX(child.getWidth() * 0.85f);
-                        child.setRotationY(Math.min(10f, -distanceFromCenter * 8f));
-                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.05f);
-                    } else if (distanceFromCenter > 0.05f) {
-                        child.setPivotX(child.getWidth() * 0.15f);
-                        child.setRotationY(Math.max(-10f, -distanceFromCenter * 8f));
-                        child.setTranslationX(-distanceFromCenter * child.getWidth() * 0.05f);
-                    } else {
-                        child.setPivotX(child.getWidth() * 0.5f);
-                        child.setRotationY(0f);
-                        child.setTranslationX(0f);
-                    }
+                    float scale = Math.max(0.86f, 1.0f - (absDist * 0.12f));
+                    float alpha = Math.max(0.75f, 1.0f - (absDist * 0.22f));
+                    float tx = -distanceFromCenter * child.getWidth() * 0.08f;
+                    float tz = Math.max(0f, 12f - (absDist * 4f));
+                    if (Math.abs(child.getScaleX() - scale) > 0.0005f) child.setScaleX(scale);
+                    if (Math.abs(child.getScaleY() - scale) > 0.0005f) child.setScaleY(scale);
+                    if (Math.abs(child.getAlpha() - alpha) > 0.001f) child.setAlpha(alpha);
+                    if (Math.abs(child.getTranslationX() - tx) > 0.25f) child.setTranslationX(tx);
+                    if (child.getRotationY() != 0f) child.setRotationY(0f);
+                    if (Math.abs(child.getTranslationZ() - tz) > 0.05f) child.setTranslationZ(tz);
                 } else if (style == 0) {
-                    // AOSP Standard
+                    // AOSP Standard: only reset once when leaving a custom style
                     child.setScaleX(1.0f);
                     child.setScaleY(1.0f);
                     child.setAlpha(1.0f);
@@ -2462,6 +2581,7 @@ public abstract class RecentsView<
                     child.setTranslationZ(0f);
                 }
             }
+            mLastAppliedRecentsStyle = style;
         }
     }
 
@@ -2570,6 +2690,9 @@ public abstract class RecentsView<
     public void reset() {
         Log.d(TAG, "reset - mEnableDrawingLiveTile: " + mEnableDrawingLiveTile
                 + ", mRecentsAnimationController: " + mRecentsAnimationController);
+        mVerticalGridScrollY = 0f;
+        mMaxVerticalGridScrollY = 0f;
+        mIsVerticalGridDragging = false;
         setCurrentTask(-1);
         mCurrentPageScrollDiff = 0;
         mIgnoreResetTaskId = -1;

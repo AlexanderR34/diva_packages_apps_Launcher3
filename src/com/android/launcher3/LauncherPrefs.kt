@@ -390,6 +390,16 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val DRAWER_COLUMNS = backedUpItem(KEY_DRAWER_COLUMNS, "0")
 
+        const val KEY_DRAWER_PAGED: String = "pref_drawer_paged"
+
+        @JvmField
+        val DRAWER_PAGED = backedUpItem(KEY_DRAWER_PAGED, false)
+
+        const val KEY_ALL_APPS_CATEGORIES: String = "pref_all_apps_categories"
+
+        @JvmField
+        val ALL_APPS_CATEGORIES = backedUpItem(KEY_ALL_APPS_CATEGORIES, false)
+
         const val KEY_HIDDEN_APP_PACKAGES: String = "pref_hidden_app_packages"
 
         @JvmField
@@ -464,6 +474,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
 
         @JvmField
         val SHOW_ALL_APPS_SEARCH = backedUpItem(KEY_SHOW_ALL_APPS_SEARCH, false)
+
+        const val KEY_ALL_APPS_SEARCH_BOTTOM: String = "pref_all_apps_search_bottom"
+
+        @JvmField
+        val ALL_APPS_SEARCH_BOTTOM = backedUpItem(KEY_ALL_APPS_SEARCH_BOTTOM, false)
 
         const val KEY_ANIMATION_SPEED: String = "pref_animation_speed"
 

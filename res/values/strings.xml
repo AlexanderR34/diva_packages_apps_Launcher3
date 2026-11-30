@@ -178,7 +178,7 @@
 
     <!-- All Apps -->
     <!-- Search bar text in the apps view. [CHAR_LIMIT=50] -->
-    <string name="all_apps_search_bar_hint">Search web &amp; apps</string>
+    <string name="all_apps_search_bar_hint">Search apps</string>
     <!-- Loading apps text. [CHAR_LIMIT=50] -->
     <string name="all_apps_loading_message">Loading apps&#8230;</string>
     <!-- No-search-results text. [CHAR_LIMIT=50] -->
@@ -772,6 +772,21 @@
     <string name="desktop_rows_title">Desktop rows</string>
     <string name="desktop_columns_title">Desktop columns</string>
     <string name="drawer_columns_title">Drawer columns</string>
+    <string name="drawer_paged_title">Paged app drawer</string>
+    <string name="drawer_paged_summary">Swipe horizontally between pages like One UI instead of scrolling vertically</string>
+    <string name="all_apps_search_bottom_title">Floating bottom search bar</string>
+    <string name="all_apps_search_bottom_summary">Place the drawer search bar floating above the navigation bar instead of at the top</string>
+    <string name="all_apps_categories_title">App drawer categories (HyperOS)</string>
+    <string name="all_apps_categories_summary">Organize apps by category tabs at the top of the drawer</string>
+    <string name="all_apps_cat_all">All</string>
+    <string name="all_apps_cat_communication">Communication</string>
+    <string name="all_apps_cat_entertainment">Entertainment</string>
+    <string name="all_apps_cat_games">Games</string>
+    <string name="all_apps_cat_photography">Photography</string>
+    <string name="all_apps_cat_productivity">Productivity</string>
+    <string name="all_apps_cat_tools">Tools</string>
+    <string name="recents_lock_task">Lock</string>
+    <string name="recents_unlock_task">Unlock</string>
 
     <string name="hidden_apps_title">Hidden apps</string>
     <string name="hidden_apps_summary">Hide selected applications from the app drawer</string>
@@ -844,6 +859,22 @@
     <string name="page_transition_fade">Fade</string>
     <string name="page_transition_cards">Cards</string>
 
+    <string name="uninstall_effect_title">App remove &amp; uninstall effect</string>
+    <string name="uninstall_effect_none">Classic (None)</string>
+    <string name="uninstall_effect_particles">Sparkle Particles</string>
+    <string name="uninstall_effect_shatter">Glass Shatter</string>
+    <string name="uninstall_effect_vortex">Vortex Swirl</string>
+    <string name="uninstall_effect_disintegrate">Evaporate Upward</string>
+    <string name="uninstall_effect_ninja">Ninja Slash</string>
+    <string name="uninstall_effect_pizza">Pizza Slices</string>
+    <string name="uninstall_effect_black_hole">Black Hole</string>
+    <string name="uninstall_effect_bubble_pop">Bubble Pop</string>
+    <string name="uninstall_effect_glitch">Digital Glitch</string>
+    <string name="uninstall_effect_burn_ash">Ash &amp; Smoke</string>
+    <string name="uninstall_effect_thanos">Dust Snap</string>
+    <string name="uninstall_effect_shredder">Paper Shredder</string>
+    <string name="uninstall_effect_ufo">UFO Abduction</string>
+
     <!-- App Suggestions -->
     <string name="pref_category_suggestions_title">App suggestions</string>
     <string name="hotseat_predictions_title">Suggestions on Home screen</string>
@@ -900,4 +931,13 @@
     <string name="pref_category_icons_appearance_title">Icons &amp; Appearance</string>
     <string name="pref_category_gestures_animations_title">Gestures &amp; Animations</string>
     <string name="pref_category_security_title">Security &amp; Privacy</string>
+    <string name="ios_gesture_pill_title">iOS-style gesture bar in fullscreen</string>
+    <string name="ios_gesture_pill_summary">Keep the gesture pill visible and dimmed in fullscreen apps and games while hiding the status bar</string>
+    <string name="navbar_bg_opacity_title">Navigation bar background opacity</string>
+    <string name="navbar_bg_opacity_summary" formatted="false">Adjust the opacity of the background strip behind the navigation bar (0% transparent, 100% solid)</string>
+    <string name="navbar_zero_inset_title">Immersive edge-to-edge navigation bar</string>
+    <string name="navbar_zero_inset_summary">Hide navigation bar inset space from apps so content extends full-screen with adaptive luminance</string>
+    <string name="statusbar_bg_style_title">Status bar background style</string>
+    <string name="statusbar_bg_opacity_title">Status bar opacity</string>
+    <string name="statusbar_bg_opacity_summary" formatted="false">Adjust status bar background opacity when using Custom opacity (0% transparent, 100% solid)</string>
 </resources>

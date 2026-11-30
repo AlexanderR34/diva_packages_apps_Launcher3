@@ -115,6 +115,16 @@ constructor(
      * spring animation. As it passes the threshold of its settling state, its neighbors will spring
      * in response to the perceived impact of the settling task.
      */
+    private fun isTaskViewRecentsLocked(taskView: TaskView?): Boolean {
+        if (taskView == null) return false
+        return taskView.taskContainers.any { container ->
+            com.android.launcher3.Utilities.isRecentsTaskLocked(
+                recentsView.context,
+                container.task.key?.packageName,
+            )
+        }
+    }
+
     fun createTaskDismissSpringAnimation(
         dismissedTaskView: TaskView?,
         isDismissing: Boolean,
@@ -122,6 +132,10 @@ constructor(
         shouldRemoveTaskView: Boolean,
         isSplitSelection: Boolean,
     ): SpringSet? {
+        val isLocked = isTaskViewRecentsLocked(dismissedTaskView)
+        val effectiveIsDismissing = if (isLocked) false else isDismissing
+        val effectiveShouldRemove = if (isLocked) false else shouldRemoveTaskView
+        val effectiveFinalPos = if (isLocked) 0f else dismissedTaskData.finalPosition
         val isDismissingHomeTask = recentsView.homeTaskView === dismissedTaskView
         val gridEndData = getGridEndData(dismissedTaskView, isDismissingHomeTask)
         val dismissedTaskSecondaryDimension =
@@ -146,11 +160,11 @@ constructor(
             else {
                 createDismissedTaskViewSpringAnimation(
                     dismissedTaskView,
-                    isDismissing,
+                    effectiveIsDismissing,
                     DismissedTaskData(
                         startVelocity = startVelocity,
                         dismissLength = dismissedTaskData.dismissLength,
-                        finalPosition = dismissedTaskData.finalPosition,
+                        finalPosition = effectiveFinalPos,
                         dismissThreshold = dismissedTaskData.dismissThreshold,
                     ),
                 )
@@ -158,9 +172,9 @@ constructor(
 
         // SpringSet tracking all dismiss springs before running end-snapping and relayout.
         var springSet =
-            dismissedTaskViewSpring?.let { SpringSet(it, dismissedTaskData.finalPosition) }
+            dismissedTaskViewSpring?.let { SpringSet(it, effectiveFinalPos) }
 
-        if (isDismissing) {
+        if (effectiveIsDismissing) {
             val reflowSplitFromDesktopTile =
                 isSplitSelection &&
                     recentsView.showAsGrid() &&
@@ -333,30 +347,47 @@ constructor(
 
     /** Dismisses all */
     fun dismissAllTasks() {
-        val allDismissSprings =
+        val visibleTasks =
             recentsView.mUtils.taskViews
                 .reversed()
                 .filter { taskView -> recentsView.isTaskViewVisible(taskView) }
-                .mapNotNull { createDismissedTaskViewSpringAnimation(it) }
+        val unlockedTasks = visibleTasks.filter { !isTaskViewRecentsLocked(it) }
+        val hasLockedTasks = unlockedTasks.size < visibleTasks.size
+        if (unlockedTasks.isEmpty()) {
+            return
+        }
+        val allDismissSprings =
+            unlockedTasks.mapNotNull { createDismissedTaskViewSpringAnimation(it) }
         SpringSet(SpringAnimation(FloatValueHolder()).setSpring(SpringForce(1f)))
             .playTogether(allDismissSprings)
             .addEndListener {
                 with(recentsView) {
-                    // Remove desktops first, since desks can be empty (so they have no recent
-                    // tasks), and closing all tasks on a desk doesn't always necessarily mean that
-                    // the desk will be removed. So, there are no guarantees that the below call to
-                    // `ActivityManagerWrapper::removeAllRecentTasks()` will be enough.
-                    systemUiProxy.removeAllDesks(DesktopModeTransitionSource.RECENTS)
-
-                    // Remove all the task views now
-                    finishRecentsAnimation(/* toHome */ true, /* shouldPip */ false) {
-                        uiHelperExecutor.execute { activityManagerWrapper.removeAllRecentTasks() }
-                        removeAllTaskViews()
-                        if (!mUtils.isInDesktopFirstMode()) {
-                            startHome()
+                    if (hasLockedTasks) {
+                        unlockedTasks.forEach { tv ->
+                            tv.taskIds.forEach { id ->
+                                uiHelperExecutor.execute { activityManagerWrapper.removeTask(id) }
+                            }
+                            removeView(tv)
                         }
                         onDismissAnimationEnds()
                         InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_OVERVIEW_CLEAR_ALL)
+                    } else {
+                        // Remove desktops first, since desks can be empty (so they have no recent
+                        // tasks), and closing all tasks on a desk doesn't always necessarily mean that
+                        // the desk will be removed. So, there are no guarantees that the below call to
+                        // `ActivityManagerWrapper::removeAllRecentTasks()` will be enough.
+                        systemUiProxy.removeAllDesks(DesktopModeTransitionSource.RECENTS)
+
+                        // Remove all the task views now
+                        finishRecentsAnimation(/* toHome */ true, /* shouldPip */ false) {
+                            uiHelperExecutor.execute { activityManagerWrapper.removeAllRecentTasks() }
+                            removeAllTaskViews()
+                            if (!mUtils.isInDesktopFirstMode()) {
+                                startHome()
+                            }
+                            onDismissAnimationEnds()
+                            InteractionJankMonitorWrapper.end(Cuj.CUJ_LAUNCHER_OVERVIEW_CLEAR_ALL)
+                        }
                     }
                 }
             }

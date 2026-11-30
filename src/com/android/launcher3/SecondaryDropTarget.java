@@ -238,6 +238,18 @@ public class SecondaryDropTarget extends ButtonDropTarget implements OnAlarmList
     @Override
     public void completeDrop(final DragObject d) {
         ComponentName target = performDropAction(getViewUnderDrag(d.dragInfo), d.dragInfo);
+        if (target != null && d.dragView != null) {
+            android.graphics.Bitmap iconBmp =
+                    (d.dragInfo instanceof com.android.launcher3.model.data.ItemInfoWithIcon iconItem)
+                            ? iconItem.bitmap.icon
+                            : null;
+            com.android.launcher3.graphics.IconBurstEffect.trigger(
+                    Launcher.getLauncher(getContext()),
+                    d.dragView,
+                    null,
+                    null,
+                    iconBmp);
+        }
         mDropTargetHandler.onSecondaryTargetCompleteDrop(target, d);
     }
 

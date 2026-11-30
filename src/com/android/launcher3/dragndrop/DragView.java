@@ -290,7 +290,7 @@ public class DragView extends FrameLayout {
                 boolean isClone = info instanceof com.android.launcher3.model.data.ItemInfoWithIcon iiwi
                         && iiwi.bitmap != null
                         && (iiwi.bitmap.getFlags() & com.android.launcher3.icons.BitmapInfo.FLAG_CLONE) != 0;
-                FastBitmapDrawable.setBadgeBounds(mBadge, bounds, isClone);
+                FastBitmapDrawable.setBadgeBounds(mBadge, bounds);
                 Utilities.scaleRectAboutCenter(bounds, IconNormalizer.ICON_VISIBLE_AREA_FACTOR);
 
                 // Shrink very tiny bit so that the clip path is smaller than the original bitmap

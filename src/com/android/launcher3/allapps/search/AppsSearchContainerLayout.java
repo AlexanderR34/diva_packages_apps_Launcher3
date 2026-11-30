@@ -175,7 +175,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
         int shift = expectedLeft - left;
         setTranslationX(shift);
 
-        offsetTopAndBottom(mContentOverlap);
+        if (mAppsView == null || !mAppsView.isSearchBarFloating()) {
+            offsetTopAndBottom(mContentOverlap);
+        }
     }
 
     @Override
@@ -242,6 +244,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
     @Override
     public void setInsets(Rect insets) {
+        if (mAppsView != null && mAppsView.isSearchBarFloating()) {
+            return;
+        }
         MarginLayoutParams mlp = (MarginLayoutParams) getLayoutParams();
         mlp.topMargin = insets.top;
         requestLayout();

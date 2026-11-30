@@ -144,6 +144,19 @@ public class DeleteDropTarget extends ButtonDropTarget {
     public void completeDrop(DragObject d) {
         ItemInfo item = d.dragInfo;
         if (canRemove(item)) {
+            android.graphics.Bitmap iconBmp =
+                    (item instanceof com.android.launcher3.model.data.ItemInfoWithIcon iconItem)
+                            ? iconItem.bitmap.icon
+                            : null;
+            Launcher launcher = Launcher.getLauncher(getContext());
+            if (d.dragView != null) {
+                com.android.launcher3.graphics.IconBurstEffect.trigger(
+                        launcher,
+                        d.dragView,
+                        null,
+                        null,
+                        iconBmp);
+            }
             if (HomeScreenFilesUtilsKt.isFileSystemItem(item)) {
                 mStatsLogManager.logger().withItemInfo(item).log(
                         LAUNCHER_HOME_SCREEN_FILES_DELETE_VIA_DRAG_AND_DROP);

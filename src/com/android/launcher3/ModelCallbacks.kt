@@ -242,6 +242,25 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
         if (useModelRepositoryBinding()) return
         Preconditions.assertUIThread()
         val hadWorkApps = launcher.appsView.shouldShowTabs()
+        if (launcher.isInState(LauncherState.ALL_APPS)) {
+            val newKeys = HashSet<String>(apps.size)
+            for (a in apps) {
+                val pkg = a.componentName?.packageName ?: continue
+                newKeys.add("$pkg#${a.user?.hashCode() ?: 0}")
+            }
+            for (child in com.android.launcher3.graphics.IconBurstEffect.collectVisibleAppIconViews(launcher)) {
+                val app = child.tag as? AppInfo ?: continue
+                val pkg = app.componentName?.packageName ?: continue
+                val key = "$pkg#${app.user?.hashCode() ?: 0}"
+                if (!newKeys.contains(key) && child.isAttachedToWindow && child.width > 0) {
+                    com.android.launcher3.graphics.IconBurstEffect.trigger(
+                        launcher = launcher,
+                        anchorView = child,
+                        iconBitmap = app.bitmap.icon,
+                    )
+                }
+            }
+        }
         launcher.activityComponent.appsStore.setApps(apps, flags, packageUserKeytoUidMap)
         PopupContainer.dismissInvalidPopup(launcher)
         if (
@@ -300,6 +319,36 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
      * hotseat, where as package-removal should clear all items by package name.
      */
     private fun bindWorkspaceItemsRemoved(matcher: Predicate<ItemInfo?>) {
+        if (launcher.isInState(LauncherState.ALL_APPS)) {
+            for (child in com.android.launcher3.graphics.IconBurstEffect.collectVisibleAppIconViews(launcher)) {
+                val item = child.tag as? ItemInfo ?: continue
+                if (matcher.test(item) && child.isAttachedToWindow && child.width > 0) {
+                    val iconBmp = (item as? com.android.launcher3.model.data.ItemInfoWithIcon)?.bitmap?.icon
+                    com.android.launcher3.graphics.IconBurstEffect.trigger(
+                        launcher = launcher,
+                        anchorView = child,
+                        iconBitmap = iconBmp,
+                    )
+                }
+            }
+        }
+        val currentPage = launcher.workspace.currentPage
+        val hotseat = launcher.hotseat
+        launcher.workspace.mapOverItems { item, view ->
+            if (item != null && view != null && matcher.test(item)) {
+                val isVisibleOnHome = view.parent?.parent === hotseat ||
+                    launcher.workspace.getPageIndexForScreenId(item.screenId) == currentPage
+                if (isVisibleOnHome && view.isAttachedToWindow && view.width > 0) {
+                    val iconBmp = (item as? com.android.launcher3.model.data.ItemInfoWithIcon)?.bitmap?.icon
+                    com.android.launcher3.graphics.IconBurstEffect.trigger(
+                        launcher = launcher,
+                        anchorView = view,
+                        iconBitmap = iconBmp,
+                    )
+                }
+            }
+            false
+        }
         launcher.workspace.removeItemsByMatcher(matcher, true)
         launcher.dragController.onAppsRemoved(matcher)
         PopupContainer.dismissInvalidPopup(launcher)

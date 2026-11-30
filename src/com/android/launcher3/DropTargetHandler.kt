@@ -77,6 +77,9 @@ class DropTargetHandler(
     }
 
     fun onDeleteComplete(item: ItemInfo, view: View?) {
+        if (view != null) {
+            com.android.launcher3.graphics.IconBurstEffect.trigger(launcher, view)
+        }
         if (item.isFileSystemItem() && HomeScreenFilesUtils.isTrashingEnabled()) {
             onDeleteCompleteForHomeScreenFile(item)
             return
@@ -115,6 +118,44 @@ class DropTargetHandler(
         }
 
         Snackbar.show(launcher, R.string.item_removed, R.string.undo, onDismissed, onUndoClicked)
+    }
+
+    fun prepareSlingshotDelete(item: ItemInfo): IntSet {
+        if (item.isFileSystemItem() && HomeScreenFilesUtils.isTrashingEnabled()) {
+            onDeleteCompleteForHomeScreenFile(item)
+            return IntSet()
+        }
+        removeItemAndStripEmptyScreens(null, item)
+        AbstractFloatingView.closeOpenViews(
+            launcher,
+            false,
+            AbstractFloatingView.TYPE_WIDGET_RESIZE_FRAME or AbstractFloatingView.TYPE_FOLDER,
+        )
+        var pageItem: ItemInfo = item
+        if (item.container >= 0) {
+            launcher.workspace.getViewByItemId(item.container)?.let {
+                pageItem = it.tag as ItemInfo
+            }
+        }
+        return if (pageItem.container == LauncherSettings.Favorites.CONTAINER_DESKTOP) {
+            IntSet.wrap(pageItem.screenId)
+        } else {
+            launcher.workspace.currentPageScreenIds
+        }
+    }
+
+    fun commitSlingshotDelete(item: ItemInfo) {
+        if (item.isFileSystemItem()) {
+            homeScreenFilesProvider.deletePermanently(
+                requireNotNull(requireNotNull(item.intent).data)
+            )
+        }
+        undoDeleteController.commit()
+    }
+
+    fun cancelSlingshotDelete(pageIds: IntSet) {
+        launcher.setPagesToBindSynchronously(pageIds)
+        undoDeleteController.abort()
     }
 
     private fun onDeleteCompleteForHomeScreenFile(item: ItemInfo) {

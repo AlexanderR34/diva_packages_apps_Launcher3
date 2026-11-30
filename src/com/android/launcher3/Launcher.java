@@ -1391,6 +1391,7 @@ public class Launcher extends StatefulActivity<LauncherState>
 
         mItemInflater = new ItemInflater<>(this, mAppWidgetHolder, getItemOnClickListener(),
                 mFocusHandler, new CellLayout(mWorkspace.getContext(), mWorkspace));
+        com.android.launcher3.graphics.HomeWeatherOverlayHelper.attach(this);
     }
 
     /**
