@@ -23,6 +23,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -129,8 +130,8 @@ public class SmartSelectionEngine {
                     Log.d(TAG, "LiteRT: Standard GPU delegate not present, falling back to multi-core CPU");
                 }
 
-                // 2. High-performance Multi-Core CPU configuration
-                int availableCores = Math.max(2, Runtime.getRuntime().availableProcessors());
+                // 2. High-performance Multi-Core CPU configuration (4 big cores avoids little-core XNNPACK overhead)
+                int availableCores = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors()));
                 mLiteRtOptions.setNumThreads(availableCores);
                 Log.i(TAG, "LiteRT: Universal CPU multi-threading active (" + availableCores + " cores)");
 
@@ -149,6 +150,25 @@ public class SmartSelectionEngine {
     }
 
     @Nullable
+    private Interpreter loadCpuInterpreter(String assetName, boolean useXnnpack) {
+        try (AssetFileDescriptor afd = mContext.getAssets().openFd(assetName);
+             FileInputStream fis = new FileInputStream(afd.getFileDescriptor())) {
+            FileChannel channel = fis.getChannel();
+            MappedByteBuffer buffer = channel.map(
+                    FileChannel.MapMode.READ_ONLY, afd.getStartOffset(), afd.getDeclaredLength());
+            Interpreter.Options cpuOpts = new Interpreter.Options();
+            cpuOpts.setNumThreads(Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors())));
+            cpuOpts.setUseXNNPACK(useXnnpack);
+            Interpreter interp = new Interpreter(buffer, cpuOpts);
+            interp.allocateTensors();
+            return interp;
+        } catch (Throwable t) {
+            Log.w(TAG, "LiteRT: Failed to load CPU interpreter for " + assetName, t);
+            return null;
+        }
+    }
+
+    @Nullable
     private Interpreter loadInterpreter(String assetName) {
         try (AssetFileDescriptor afd = mContext.getAssets().openFd(assetName);
              FileInputStream fis = new FileInputStream(afd.getFileDescriptor())) {
@@ -156,12 +176,12 @@ public class SmartSelectionEngine {
             MappedByteBuffer buffer = channel.map(
                     FileChannel.MapMode.READ_ONLY, afd.getStartOffset(), afd.getDeclaredLength());
             try {
-                return new Interpreter(buffer, mLiteRtOptions);
+                Interpreter interp = new Interpreter(buffer, mLiteRtOptions);
+                interp.allocateTensors();
+                return interp;
             } catch (Throwable gpuErr) {
                 Log.w(TAG, "LiteRT: GPU delegate failed for " + assetName + ", retrying CPU-only", gpuErr);
-                Interpreter.Options cpuOpts = new Interpreter.Options();
-                cpuOpts.setNumThreads(Math.max(2, Runtime.getRuntime().availableProcessors()));
-                return new Interpreter(buffer, cpuOpts);
+                return loadCpuInterpreter(assetName, true);
             }
         } catch (Throwable t) {
             Log.w(TAG, "LiteRT: Failed to load " + assetName, t);
@@ -195,8 +215,12 @@ public class SmartSelectionEngine {
         return sInstance;
     }
 
+    @Nullable private Bitmap mCachedSnapshot;
+
     /**
      * Analyzes snapshot bitmap asynchronously to extract text and image tokens.
+     * Phase 1 delivers bounding boxes immediately after fast detection + image segmentation;
+     * Phase 2 populates OCR text strings in the background (or on demand when tapped).
      */
     public void analyzeSnapshot(@Nullable Bitmap sourceBitmap, @NonNull AnalysisCallback callback) {
         if (sourceBitmap == null || sourceBitmap.isRecycled()) {
@@ -207,8 +231,6 @@ public class SmartSelectionEngine {
         mExecutor.execute(() -> {
             List<SmartToken> tokens = new ArrayList<>();
             Bitmap softwareBitmap = sourceBitmap;
-            boolean createdSoftwareCopy = false;
-            Bitmap scaled = null;
             try {
                 if (softwareBitmap.getConfig() == Bitmap.Config.HARDWARE) {
                     softwareBitmap = softwareBitmap.copy(Bitmap.Config.ARGB_8888, false);
@@ -216,171 +238,628 @@ public class SmartSelectionEngine {
                         mMainHandler.post(() -> callback.onTokensAvailable(tokens));
                         return;
                     }
-                    createdSoftwareCopy = true;
+                } else {
+                    softwareBitmap = softwareBitmap.copy(Bitmap.Config.ARGB_8888, false);
                 }
                 int width = softwareBitmap.getWidth();
                 int height = softwareBitmap.getHeight();
                 if (width <= 0 || height <= 0) {
+                    softwareBitmap.recycle();
                     mMainHandler.post(() -> callback.onTokensAvailable(tokens));
                     return;
                 }
 
-                // 1. Run PP-OCRv5 TFLite detection + recognition if loaded
-                boolean usedTfliteOcr = runTfliteOcr(softwareBitmap, tokens);
-
-                // Downscale for ultra-fast <30ms edge/image analysis (and text fallback)
-                int sampleW = Math.min(width, 480);
-                int sampleH = (int) (((float) sampleW / width) * height);
-                scaled = Bitmap.createScaledBitmap(softwareBitmap, sampleW, sampleH, false);
-
-                int[] pixels = new int[sampleW * sampleH];
-                scaled.getPixels(pixels, 0, sampleW, 0, 0, sampleW, sampleH);
-
-                if (!usedTfliteOcr) {
-                // Fallback: Text row energy scanning (Sobel gradient magnitude across rows)
-                int[] rowEnergy = new int[sampleH];
-                for (int y = 1; y < sampleH - 1; y++) {
-                    int rowOffset = y * sampleW;
-                    int prevRow = (y - 1) * sampleW;
-                    int nextRow = (y + 1) * sampleW;
-                    int transitions = 0;
-                    for (int x = 1; x < sampleW - 1; x++) {
-                        int c = pixels[rowOffset + x];
-                        int cRight = pixels[rowOffset + x + 1];
-                        int cDown = pixels[nextRow + x];
-                        int lum = (Color.red(c) * 2 + Color.green(c) * 5 + Color.blue(c)) >> 3;
-                        int lumR = (Color.red(cRight) * 2 + Color.green(cRight) * 5 + Color.blue(cRight)) >> 3;
-                        int lumD = (Color.red(cDown) * 2 + Color.green(cDown) * 5 + Color.blue(cDown)) >> 3;
-
-                        if (Math.abs(lum - lumR) > 28 || Math.abs(lum - lumD) > 28) {
-                            transitions++;
-                        }
-                    }
-                    rowEnergy[y] = transitions;
+                if (mCachedSnapshot != null && !mCachedSnapshot.isRecycled() && mCachedSnapshot != softwareBitmap) {
+                    mCachedSnapshot.recycle();
                 }
+                mCachedSnapshot = softwareBitmap;
 
-                // 2. Cluster rows into lines with text-like density
-                int minTextHeight = Math.max(8, sampleH / 85);
-                int maxTextHeight = Math.max(16, sampleH / 22);
-                int energyThreshold = sampleW / 18;
+                // 1. Run fast PP-OCRv5 detection-only pass first
+                runTfliteOcr(softwareBitmap, tokens);
 
-                int startY = -1;
-                for (int y = 0; y < sampleH; y++) {
-                    if (rowEnergy[y] >= energyThreshold) {
-                        if (startY == -1) startY = y;
-                    } else {
-                        if (startY != -1) {
-                            int lineH = y - startY;
-                            if (lineH >= minTextHeight && lineH <= maxTextHeight) {
-                                // Scan horizontal bounds
-                                int minX = sampleW;
-                                int maxX = 0;
-                                for (int scanY = startY; scanY < y; scanY++) {
-                                    int rOff = scanY * sampleW;
-                                    for (int x = 0; x < sampleW; x++) {
-                                        int c = pixels[rOff + x];
-                                        if (x < minX && (Color.red(c) + Color.green(c) + Color.blue(c) > 60)) {
-                                            minX = Math.min(minX, x);
-                                        }
-                                        if (x > maxX && (Color.red(c) + Color.green(c) + Color.blue(c) > 60)) {
-                                            maxX = Math.max(maxX, x);
-                                        }
-                                    }
-                                }
-                                if (maxX > minX && (maxX - minX) > sampleW / 8) {
-                                    float left = Math.max(0.04f, (float) minX / sampleW);
-                                    float top = (float) startY / sampleH;
-                                    float right = Math.min(0.96f, (float) maxX / sampleW);
-                                    float bottom = (float) y / sampleH;
-                                    tokens.add(new SmartToken(
-                                            SmartToken.TYPE_TEXT,
-                                            new RectF(left, top, right, bottom),
-                                            null,
-                                            null));
-                                }
-                            }
-                            startY = -1;
-                        }
+                // 2. Detect rectangular image blocks (photos, memes, thumbnails) excluding text regions
+                detectImageRegions(softwareBitmap, tokens);
+
+                // Sort text tokens top-to-bottom, left-to-right
+                Collections.sort(tokens, (a, b) -> {
+                    if (a.type != b.type) {
+                        return Integer.compare(a.type, b.type);
+                    }
+                    int yCmp = Float.compare(Math.round(a.normalizedBounds.top * 50f),
+                            Math.round(b.normalizedBounds.top * 50f));
+                    return yCmp != 0 ? yCmp : Float.compare(a.normalizedBounds.left, b.normalizedBounds.left);
+                });
+
+                final List<SmartToken> snapshotTokens = new ArrayList<>(tokens);
+                mMainHandler.post(() -> callback.onTokensAvailable(snapshotTokens));
+
+                // 3. Recognize text strings lazily in background so boxes appear immediately
+                final Bitmap recSource = softwareBitmap;
+                for (SmartToken token : snapshotTokens) {
+                    if (token.type == SmartToken.TYPE_TEXT && token.text == null && recSource == mCachedSnapshot && !recSource.isRecycled()) {
+                        recognizeTokenSync(recSource, token);
                     }
                 }
-                } // end fallback !usedTfliteOcr
-
-                // 3. Detect dominant rectangular image blocks (media content, memes, photos)
-                int minImageSize = sampleW / 3;
-                int gridStep = sampleW / 12;
-                int imageTop = -1;
-                int imageBottom = -1;
-                for (int y = sampleH / 6; y < sampleH * 5 / 6; y += gridStep) {
-                    int colorfulCount = 0;
-                    for (int x = sampleW / 5; x < sampleW * 4 / 5; x += gridStep) {
-                        int c = pixels[y * sampleW + x];
-                        int r = Color.red(c);
-                        int g = Color.green(c);
-                        int b = Color.blue(c);
-                        int maxDiff = Math.max(Math.abs(r - g), Math.max(Math.abs(r - b), Math.abs(g - b)));
-                        if (maxDiff > 35) {
-                            colorfulCount++;
-                        }
-                    }
-                    if (colorfulCount >= 4) {
-                        if (imageTop == -1) imageTop = y;
-                        imageBottom = y + gridStep;
-                    }
-                }
-
-                if (imageTop != -1 && (imageBottom - imageTop) >= minImageSize) {
-                    float left = 0.12f;
-                    float top = Math.max(0.08f, (float) (imageTop - gridStep) / sampleH);
-                    float right = 0.88f;
-                    float bottom = Math.min(0.92f, (float) (imageBottom + gridStep) / sampleH);
-
-                    // Crop sub-bitmap for image token
-                    int cropX = (int) (left * width);
-                    int cropY = (int) (top * height);
-                    int cropW = Math.min((int) ((right - left) * width), width - cropX);
-                    int cropH = Math.min((int) ((bottom - top) * height), height - cropY);
-                    Bitmap cropped = null;
-                    if (cropW > 10 && cropH > 10) {
-                        try {
-                            cropped = Bitmap.createBitmap(softwareBitmap, cropX, cropY, cropW, cropH);
-                        } catch (Throwable ignored) {}
-                    }
-
-                    tokens.add(new SmartToken(
-                            SmartToken.TYPE_IMAGE,
-                            new RectF(left, top, right, bottom),
-                            null,
-                            cropped));
-                }
-
+                return;
             } catch (Throwable t) {
                 Log.e(TAG, "Error executing smart selection vision pipeline", t);
-            } finally {
-                if (scaled != null && !scaled.isRecycled()) {
-                    scaled.recycle();
-                }
-                if (createdSoftwareCopy && softwareBitmap != null && !softwareBitmap.isRecycled()) {
-                    softwareBitmap.recycle();
-                }
             }
 
             mMainHandler.post(() -> callback.onTokensAvailable(tokens));
         });
     }
 
+    public void ensureTokenText(@NonNull SmartToken token, @NonNull Runnable onReady) {
+        if (token.type != SmartToken.TYPE_TEXT || (token.text != null && !token.text.isEmpty())) {
+            onReady.run();
+            return;
+        }
+        mExecutor.execute(() -> {
+            Bitmap src = mCachedSnapshot;
+            if (src != null && !src.isRecycled() && token.text == null) {
+                recognizeTokenSync(src, token);
+            }
+            mMainHandler.post(onReady);
+        });
+    }
+
+    public void ensureTokensText(@NonNull List<SmartToken> tokens, @NonNull Runnable onReady) {
+        boolean allReady = true;
+        for (SmartToken t : tokens) {
+            if (t.type == SmartToken.TYPE_TEXT && t.text == null) {
+                allReady = false;
+                break;
+            }
+        }
+        if (allReady) {
+            onReady.run();
+            return;
+        }
+        mExecutor.execute(() -> {
+            Bitmap src = mCachedSnapshot;
+            if (src != null && !src.isRecycled()) {
+                for (SmartToken t : tokens) {
+                    if (t.type == SmartToken.TYPE_TEXT && t.text == null) {
+                        recognizeTokenSync(src, t);
+                    }
+                }
+            }
+            mMainHandler.post(onReady);
+        });
+    }
+
+    private void recognizeTokenSync(@NonNull Bitmap source, @NonNull SmartToken token) {
+        int srcW = source.getWidth();
+        int srcH = source.getHeight();
+        int cropX = Math.max(0, Math.round(token.normalizedBounds.left * srcW));
+        int cropY = Math.max(0, Math.round(token.normalizedBounds.top * srcH));
+        int cropW = Math.min(Math.max(1, Math.round(token.normalizedBounds.width() * srcW)), srcW - cropX);
+        int cropH = Math.min(Math.max(1, Math.round(token.normalizedBounds.height() * srcH)), srcH - cropY);
+        String text = recognizeLine(source, cropX, cropY, cropW, cropH);
+        token.text = text != null ? text : "";
+    }
+
+    /**
+     * Detects multiple rectangular image regions using local pixel variance and color richness,
+     * excluding regions already covered by detected text boxes.
+     */
+    private void detectImageRegions(@NonNull Bitmap source, @NonNull List<SmartToken> tokens) {
+        int srcW = source.getWidth();
+        int srcH = source.getHeight();
+        int sampleW = Math.min(srcW, 256);
+        int sampleH = Math.max(1, Math.round((float) sampleW * srcH / srcW));
+        Bitmap thumb = null;
+        try {
+            thumb = Bitmap.createScaledBitmap(source, sampleW, sampleH, true);
+            int[] pixels = new int[sampleW * sampleH];
+            thumb.getPixels(pixels, 0, sampleW, 0, 0, sampleW, sampleH);
+
+            int cellSize = Math.max(6, sampleW / 32);
+            int cols = Math.max(1, sampleW / cellSize);
+            int rows = Math.max(1, sampleH / cellSize);
+            boolean[][] isImageCell = new boolean[rows][cols];
+
+            for (int r = 0; r < rows; r++) {
+                float cellTop = (float) (r * cellSize) / sampleH;
+                float cellBottom = (float) Math.min(sampleH, (r + 1) * cellSize) / sampleH;
+                // Skip status bar & nav bar edges
+                if (cellTop < 0.04f || cellBottom > 0.96f) continue;
+
+                for (int c = 0; c < cols; c++) {
+                    float cellLeft = (float) (c * cellSize) / sampleW;
+                    float cellRight = (float) Math.min(sampleW, (c + 1) * cellSize) / sampleW;
+                    float cx = (cellLeft + cellRight) * 0.5f;
+                    float cy = (cellTop + cellBottom) * 0.5f;
+
+                    // Skip cells whose center lies inside an existing text token
+                    boolean insideText = false;
+                    for (SmartToken t : tokens) {
+                        if (t.type == SmartToken.TYPE_TEXT && t.normalizedBounds.contains(cx, cy)) {
+                            insideText = true;
+                            break;
+                        }
+                    }
+                    if (insideText) continue;
+
+                    int startX = c * cellSize;
+                    int startY = r * cellSize;
+                    int endX = Math.min(sampleW, startX + cellSize);
+                    int endY = Math.min(sampleH, startY + cellSize);
+
+                    long sumLum = 0;
+                    long sumLumSq = 0;
+                    int count = 0;
+                    int colorful = 0;
+                    int lumBucketMask = 0;
+
+                    for (int y = startY; y < endY; y += 2) {
+                        int rowOff = y * sampleW;
+                        for (int x = startX; x < endX; x += 2) {
+                            int px = pixels[rowOff + x];
+                            int red = Color.red(px);
+                            int green = Color.green(px);
+                            int blue = Color.blue(px);
+                            int lum = (red * 2 + green * 5 + blue) >> 3;
+                            sumLum += lum;
+                            sumLumSq += (long) lum * lum;
+                            lumBucketMask |= (1 << ((lum >> 4) & 0xF));
+                            int sat = Math.max(red, Math.max(green, blue))
+                                    - Math.min(red, Math.min(green, blue));
+                            if (sat > 26) colorful++;
+                            count++;
+                        }
+                    }
+                    if (count == 0) continue;
+                    float mean = (float) sumLum / count;
+                    float variance = ((float) sumLumSq / count) - (mean * mean);
+                    int distinctLumBuckets = Integer.bitCount(lumBucketMask);
+                    // Photos have either rich color or many continuous shading levels (unlike bimodal text)
+                    if ((variance > 95f && (colorful * 5 >= count || distinctLumBuckets >= 5))
+                            || (colorful * 4 >= count && variance > 65f)) {
+                        isImageCell[r][c] = true;
+                    }
+                }
+            }
+
+            // Bridge 1-cell uniform gaps inside a photo/meme so it forms a single unified region
+            boolean[][] bridged = new boolean[rows][cols];
+            for (int r = 0; r < rows; r++) {
+                for (int c = 0; c < cols; c++) {
+                    if (isImageCell[r][c]) {
+                        bridged[r][c] = true;
+                        continue;
+                    }
+                    boolean horiz = c > 0 && c + 1 < cols && isImageCell[r][c - 1] && isImageCell[r][c + 1];
+                    boolean vert = r > 0 && r + 1 < rows && isImageCell[r - 1][c] && isImageCell[r + 1][c];
+                    if (horiz || vert) {
+                        bridged[r][c] = true;
+                    }
+                }
+            }
+            isImageCell = bridged;
+
+            boolean[][] visited = new boolean[rows][cols];
+            int[] qR = new int[rows * cols];
+            int[] qC = new int[rows * cols];
+            int imageCount = 0;
+
+            for (int r = 0; r < rows && imageCount < 4; r++) {
+                for (int c = 0; c < cols && imageCount < 4; c++) {
+                    if (!isImageCell[r][c] || visited[r][c]) continue;
+                    int head = 0, tail = 0;
+                    qR[tail] = r;
+                    qC[tail] = c;
+                    tail++;
+                    visited[r][c] = true;
+
+                    int minR = r, maxR = r, minC = c, maxC = c;
+                    int cellCount = 0;
+
+                    while (head < tail) {
+                        int cr = qR[head];
+                        int cc = qC[head];
+                        head++;
+                        cellCount++;
+                        if (cr < minR) minR = cr;
+                        if (cr > maxR) maxR = cr;
+                        if (cc < minC) minC = cc;
+                        if (cc > maxC) maxC = cc;
+
+                        final int[] dr = {-1, 1, 0, 0};
+                        final int[] dc = {0, 0, -1, 1};
+                        for (int k = 0; k < 4; k++) {
+                            int nr = cr + dr[k];
+                            int nc = cc + dc[k];
+                            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols
+                                    && !visited[nr][nc] && isImageCell[nr][nc]) {
+                                visited[nr][nc] = true;
+                                qR[tail] = nr;
+                                qC[tail] = nc;
+                                tail++;
+                            }
+                        }
+                    }
+
+                    // Expand top/bottom to include uniform dark/solid edges inside the photo/album card
+                    // (stop once we match the surrounding app background or hit a text token)
+                    int refRow = Math.max(0, minR - 5);
+                    if (minR >= 5) {
+                        int bgR = 0, bgG = 0, bgB = 0, bgCnt = 0;
+                        int bgStartY = refRow * cellSize;
+                        int bgEndY = Math.min(sampleH, bgStartY + cellSize);
+                        int bgStartX = minC * cellSize;
+                        int bgEndX = Math.min(sampleW, (maxC + 1) * cellSize);
+                        for (int y = bgStartY; y < bgEndY; y += 2) {
+                            int ro = y * sampleW;
+                            for (int x = bgStartX; x < bgEndX; x += 2) {
+                                int px = pixels[ro + x];
+                                bgR += Color.red(px);
+                                bgG += Color.green(px);
+                                bgB += Color.blue(px);
+                                bgCnt++;
+                            }
+                        }
+                        if (bgCnt > 0) {
+                            bgR /= bgCnt;
+                            bgG /= bgCnt;
+                            bgB /= bgCnt;
+                            for (int step = 0; step < 4 && minR > 1; step++) {
+                                int candR = minR - 1;
+                                float candTop = (float) (candR * cellSize) / sampleH;
+                                if (candTop < 0.04f) break;
+                                int rStartY = candR * cellSize;
+                                int rEndY = Math.min(sampleH, rStartY + cellSize);
+                                int cr = 0, cg = 0, cb = 0, cc = 0;
+                                for (int y = rStartY; y < rEndY; y += 2) {
+                                    int ro = y * sampleW;
+                                    for (int x = bgStartX; x < bgEndX; x += 2) {
+                                        int px = pixels[ro + x];
+                                        cr += Color.red(px);
+                                        cg += Color.green(px);
+                                        cb += Color.blue(px);
+                                        cc++;
+                                    }
+                                }
+                                if (cc == 0) break;
+                                int diff = Math.abs(cr / cc - bgR) + Math.abs(cg / cc - bgG) + Math.abs(cb / cc - bgB);
+                                if (diff > 18) {
+                                    minR = candR;
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    int leftPx = minC * cellSize;
+                    int rightPx = Math.min(sampleW, (maxC + 1) * cellSize);
+                    int topPx = minR * cellSize;
+                    int bottomPx = Math.min(sampleH, (maxR + 1) * cellSize);
+
+                    // Pixel-level edge trimming against the surrounding app background so corners don't overshoot
+                    if (leftPx >= 4 && rightPx - leftPx > cellSize * 2) {
+                        int refX = leftPx - 4;
+                        int bgR = 0, bgG = 0, bgB = 0, bgCnt = 0;
+                        for (int y = topPx + cellSize; y < bottomPx - cellSize; y += 2) {
+                            int px = pixels[y * sampleW + refX];
+                            bgR += Color.red(px);
+                            bgG += Color.green(px);
+                            bgB += Color.blue(px);
+                            bgCnt++;
+                        }
+                        if (bgCnt > 0) {
+                            bgR /= bgCnt;
+                            bgG /= bgCnt;
+                            bgB /= bgCnt;
+                            for (int step = 0; step < cellSize + 2 && leftPx < rightPx - cellSize; step++) {
+                                int cr = 0, cg = 0, cb = 0, cc = 0;
+                                for (int y = topPx + cellSize; y < bottomPx - cellSize; y += 2) {
+                                    int px = pixels[y * sampleW + leftPx];
+                                    cr += Color.red(px);
+                                    cg += Color.green(px);
+                                    cb += Color.blue(px);
+                                    cc++;
+                                }
+                                if (cc > 0 && (Math.abs(cr / cc - bgR) + Math.abs(cg / cc - bgG) + Math.abs(cb / cc - bgB)) <= 18) {
+                                    leftPx++;
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (rightPx <= sampleW - 4 && rightPx - leftPx > cellSize * 2) {
+                        int refX = rightPx + 3;
+                        int bgR = 0, bgG = 0, bgB = 0, bgCnt = 0;
+                        for (int y = topPx + cellSize; y < bottomPx - cellSize; y += 2) {
+                            int px = pixels[y * sampleW + refX];
+                            bgR += Color.red(px);
+                            bgG += Color.green(px);
+                            bgB += Color.blue(px);
+                            bgCnt++;
+                        }
+                        if (bgCnt > 0) {
+                            bgR /= bgCnt;
+                            bgG /= bgCnt;
+                            bgB /= bgCnt;
+                            for (int step = 0; step < cellSize + 2 && rightPx > leftPx + cellSize; step++) {
+                                int cr = 0, cg = 0, cb = 0, cc = 0;
+                                for (int y = topPx + cellSize; y < bottomPx - cellSize; y += 2) {
+                                    int px = pixels[y * sampleW + (rightPx - 1)];
+                                    cr += Color.red(px);
+                                    cg += Color.green(px);
+                                    cb += Color.blue(px);
+                                    cc++;
+                                }
+                                if (cc > 0 && (Math.abs(cr / cc - bgR) + Math.abs(cg / cc - bgG) + Math.abs(cb / cc - bgB)) <= 18) {
+                                    rightPx--;
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (bottomPx <= sampleH - 4 && bottomPx - topPx > cellSize * 2) {
+                        int refY = bottomPx + 3;
+                        int bgR = 0, bgG = 0, bgB = 0, bgCnt = 0;
+                        int roRef = refY * sampleW;
+                        for (int x = leftPx + cellSize; x < rightPx - cellSize; x += 2) {
+                            int px = pixels[roRef + x];
+                            bgR += Color.red(px);
+                            bgG += Color.green(px);
+                            bgB += Color.blue(px);
+                            bgCnt++;
+                        }
+                        if (bgCnt > 0) {
+                            bgR /= bgCnt;
+                            bgG /= bgCnt;
+                            bgB /= bgCnt;
+                            for (int step = 0; step < cellSize + 2 && bottomPx > topPx + cellSize; step++) {
+                                int cr = 0, cg = 0, cb = 0, cc = 0;
+                                int ro = (bottomPx - 1) * sampleW;
+                                for (int x = leftPx + cellSize; x < rightPx - cellSize; x += 2) {
+                                    int px = pixels[ro + x];
+                                    cr += Color.red(px);
+                                    cg += Color.green(px);
+                                    cb += Color.blue(px);
+                                    cc++;
+                                }
+                                if (cc > 0 && (Math.abs(cr / cc - bgR) + Math.abs(cg / cc - bgG) + Math.abs(cb / cc - bgB)) <= 18) {
+                                    bottomPx--;
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    float left = (float) leftPx / sampleW;
+                    float top = (float) topPx / sampleH;
+                    float right = Math.min(1f, (float) rightPx / sampleW);
+                    float bottom = Math.min(1f, (float) bottomPx / sampleH);
+                    float bw = right - left;
+                    float bh = bottom - top;
+                    int boxCells = (maxR - minR + 1) * (maxC - minC + 1);
+
+                    // Collect candidate TYPE_IMAGE rects first so we can merge/deduplicate overlapping boxes
+                    int boundedEdges = countBoundedEdges(pixels, sampleW, sampleH, leftPx, topPx, rightPx, bottomPx);
+                    if (bw >= 0.20f && bh >= 0.12f && cellCount >= 14 && cellCount * 3 >= boxCells && boundedEdges >= 3) {
+                        RectF candidateRect = new RectF(left, top, right, bottom);
+                        float candidateArea = bw * bh;
+                        float textOverlapArea = 0f;
+                        for (SmartToken t : tokens) {
+                            if (t.type == SmartToken.TYPE_TEXT && RectF.intersects(candidateRect, t.normalizedBounds)) {
+                                float ol = Math.max(candidateRect.left, t.normalizedBounds.left);
+                                float ot = Math.max(candidateRect.top, t.normalizedBounds.top);
+                                float orr = Math.min(candidateRect.right, t.normalizedBounds.right);
+                                float ob = Math.min(candidateRect.bottom, t.normalizedBounds.bottom);
+                                if (orr > ol && ob > ot) {
+                                    textOverlapArea += (orr - ol) * (ob - ot);
+                                }
+                            }
+                        }
+                        if (candidateArea > 0f && textOverlapArea / candidateArea >= 0.30f) {
+                            continue;
+                        }
+                        // Deduplicate/merge with existing TYPE_IMAGE tokens so boxes never stack on top of each other
+                        boolean merged = false;
+                        for (int ti = 0; ti < tokens.size(); ti++) {
+                            SmartToken existing = tokens.get(ti);
+                            if (existing.type != SmartToken.TYPE_IMAGE) continue;
+                            RectF eb = existing.normalizedBounds;
+                            if (RectF.intersects(candidateRect, eb)) {
+                                float ol = Math.max(candidateRect.left, eb.left);
+                                float ot = Math.max(candidateRect.top, eb.top);
+                                float orr = Math.min(candidateRect.right, eb.right);
+                                float ob = Math.min(candidateRect.bottom, eb.bottom);
+                                float interArea = Math.max(0f, orr - ol) * Math.max(0f, ob - ot);
+                                float existingArea = eb.width() * eb.height();
+                                float minArea = Math.min(candidateArea, existingArea);
+                                if (minArea > 0f && interArea / minArea >= 0.20f) {
+                                    if (candidateArea > existingArea) {
+                                        int cropX = Math.max(0, Math.round(left * srcW));
+                                        int cropY = Math.max(0, Math.round(top * srcH));
+                                        int cropW = Math.min(Math.round(bw * srcW), srcW - cropX);
+                                        int cropH = Math.min(Math.round(bh * srcH), srcH - cropY);
+                                        if (cropW > 16 && cropH > 16) {
+                                            try {
+                                                Bitmap cropped = Bitmap.createBitmap(source, cropX, cropY, cropW, cropH);
+                                                if (existing.croppedBitmap != null && !existing.croppedBitmap.isRecycled()) {
+                                                    existing.croppedBitmap.recycle();
+                                                }
+                                                tokens.set(ti, new SmartToken(
+                                                        SmartToken.TYPE_IMAGE,
+                                                        candidateRect,
+                                                        null,
+                                                        cropped));
+                                            } catch (Throwable ignored) {}
+                                        }
+                                    }
+                                    merged = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (merged) continue;
+
+                        int cropX = Math.max(0, Math.round(left * srcW));
+                        int cropY = Math.max(0, Math.round(top * srcH));
+                        int cropW = Math.min(Math.round(bw * srcW), srcW - cropX);
+                        int cropH = Math.min(Math.round(bh * srcH), srcH - cropY);
+                        Bitmap cropped = null;
+                        if (cropW > 16 && cropH > 16) {
+                            try {
+                                cropped = Bitmap.createBitmap(source, cropX, cropY, cropW, cropH);
+                            } catch (Throwable ignored) {}
+                        }
+                        if (cropped != null) {
+                            tokens.add(new SmartToken(
+                                    SmartToken.TYPE_IMAGE,
+                                    candidateRect,
+                                    null,
+                                    cropped));
+                            imageCount++;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Error detecting image regions", t);
+        } finally {
+            if (thumb != null && !thumb.isRecycled()) {
+                thumb.recycle();
+            }
+        }
+    }
+
+    /**
+     * Counts how many of the 4 candidate edges (left, right, top, bottom) border either
+     * the screen edge or a uniform exterior app background (low luminance variance).
+     */
+    private int countBoundedEdges(
+            int[] pixels, int w, int h, int left, int top, int right, int bottom) {
+        int bounded = 0;
+        // Left edge
+        if (left <= Math.max(4, w / 25)) {
+            bounded++;
+        } else {
+            int sx = Math.max(0, left - 4);
+            if (isVerticalStripUniform(pixels, w, sx, top, bottom)) bounded++;
+        }
+        // Right edge
+        if (right >= w - Math.max(4, w / 25)) {
+            bounded++;
+        } else {
+            int sx = Math.min(w - 1, right + 3);
+            if (isVerticalStripUniform(pixels, w, sx, top, bottom)) bounded++;
+        }
+        // Top edge
+        if (top <= Math.max(6, h / 16)) {
+            bounded++;
+        } else {
+            int sy = Math.max(0, top - 4);
+            if (isHorizontalStripUniform(pixels, w, sy, left, right)) bounded++;
+        }
+        // Bottom edge
+        if (bottom >= h - Math.max(6, h / 16)) {
+            bounded++;
+        } else {
+            int sy = Math.min(h - 1, bottom + 3);
+            if (isHorizontalStripUniform(pixels, w, sy, left, right)) bounded++;
+        }
+        return bounded;
+    }
+
+    private boolean isVerticalStripUniform(int[] pixels, int w, int x, int top, int bottom) {
+        long sum = 0, sumSq = 0;
+        int cnt = 0;
+        for (int y = top; y < bottom; y += 2) {
+            int px = pixels[y * w + x];
+            int lum = (Color.red(px) * 2 + Color.green(px) * 5 + Color.blue(px)) >> 3;
+            sum += lum;
+            sumSq += (long) lum * lum;
+            cnt++;
+        }
+        if (cnt < 3) return false;
+        float mean = (float) sum / cnt;
+        float var = ((float) sumSq / cnt) - mean * mean;
+        return var < 220f;
+    }
+
+    private boolean isHorizontalStripUniform(int[] pixels, int w, int y, int left, int right) {
+        long sum = 0, sumSq = 0;
+        int cnt = 0;
+        int ro = y * w;
+        for (int x = left; x < right; x += 2) {
+            int px = pixels[ro + x];
+            int lum = (Color.red(px) * 2 + Color.green(px) * 5 + Color.blue(px)) >> 3;
+            sum += lum;
+            sumSq += (long) lum * lum;
+            cnt++;
+        }
+        if (cnt < 3) return false;
+        float mean = (float) sum / cnt;
+        float var = ((float) sumSq / cnt) - mean * mean;
+        return var < 220f;
+    }
+
+    private void runDetInference(
+            @NonNull Interpreter det,
+            @NonNull int[] detOutShape,
+            @NonNull Object detInputObj,
+            @NonNull float[][] prob) {
+        if (detOutShape.length == 3) {
+            float[][][] detOut = new float[1][DET_SIZE][DET_SIZE];
+            det.run(detInputObj, detOut);
+            for (int y = 0; y < DET_SIZE; y++) {
+                System.arraycopy(detOut[0][y], 0, prob[y], 0, DET_SIZE);
+            }
+        } else if (detOutShape.length == 4 && detOutShape[1] == 1) {
+            float[][][][] detOut = new float[1][1][DET_SIZE][DET_SIZE];
+            det.run(detInputObj, detOut);
+            for (int y = 0; y < DET_SIZE; y++) {
+                System.arraycopy(detOut[0][0][y], 0, prob[y], 0, DET_SIZE);
+            }
+        } else {
+            float[][][][] detOut = new float[1][DET_SIZE][DET_SIZE][1];
+            det.run(detInputObj, detOut);
+            for (int y = 0; y < DET_SIZE; y++) {
+                for (int x = 0; x < DET_SIZE; x++) {
+                    prob[y][x] = detOut[0][y][x][0];
+                }
+            }
+        }
+    }
+
     private boolean runTfliteOcr(@NonNull Bitmap source, @NonNull List<SmartToken> outTokens) {
         if (mDetInterpreter == null || mRecInterpreter == null || mDict.isEmpty()) {
             return false;
         }
+        Bitmap scaledBmp = null;
         Bitmap detBmp = null;
         try {
-            detBmp = Bitmap.createScaledBitmap(source, DET_SIZE, DET_SIZE, true);
+            int srcW = source.getWidth();
+            int srcH = source.getHeight();
+            float scale = Math.min((float) DET_SIZE / srcW, (float) DET_SIZE / srcH);
+            int scaledW = Math.max(1, Math.round(srcW * scale));
+            int scaledH = Math.max(1, Math.round(srcH * scale));
+
+            scaledBmp = Bitmap.createScaledBitmap(source, scaledW, scaledH, true);
+            detBmp = Bitmap.createBitmap(DET_SIZE, DET_SIZE, Bitmap.Config.ARGB_8888);
+            Canvas detCanvas = new Canvas(detBmp);
+            detCanvas.drawColor(Color.BLACK);
+            detCanvas.drawBitmap(scaledBmp, 0f, 0f, null);
+            scaledBmp.recycle();
+            scaledBmp = null;
+
             int[] detPixels = new int[DET_SIZE * DET_SIZE];
             detBmp.getPixels(detPixels, 0, DET_SIZE, 0, 0, DET_SIZE, DET_SIZE);
 
             int[] detInShape = mDetInterpreter.getInputTensor(0).shape();
-            boolean detNhwc = detInShape.length == 4 && detInShape[3] == 3;
-            if (detInShape.length == 4 && (detInShape[1] <= 0 || detInShape[2] <= 0 || detInShape[3] <= 0)) {
+            boolean detNhwc = !(detInShape.length == 4 && detInShape[1] == 3);
+            if (detInShape.length == 4 && (detInShape[1] != (detNhwc ? DET_SIZE : 3)
+                    || detInShape[2] != DET_SIZE
+                    || detInShape[3] != (detNhwc ? 3 : DET_SIZE))) {
                 mDetInterpreter.resizeInput(0, detNhwc
                         ? new int[]{1, DET_SIZE, DET_SIZE, 3}
                         : new int[]{1, 3, DET_SIZE, DET_SIZE});
@@ -415,33 +894,40 @@ public class SmartSelectionEngine {
             }
 
             int[] detOutShape = mDetInterpreter.getOutputTensor(0).shape();
-            boolean detOutNhwc = detOutShape.length == 4 && detOutShape[3] == 1;
             float[][] prob = new float[DET_SIZE][DET_SIZE];
-            if (detOutNhwc) {
-                float[][][][] detOut = new float[1][DET_SIZE][DET_SIZE][1];
-                mDetInterpreter.run(detInputObj, detOut);
-                for (int y = 0; y < DET_SIZE; y++) {
-                    for (int x = 0; x < DET_SIZE; x++) {
-                        prob[y][x] = detOut[0][y][x][0];
+            try {
+                runDetInference(mDetInterpreter, detOutShape, detInputObj, prob);
+            } catch (Throwable runErr) {
+                Log.w(TAG, "LiteRT: Det run failed, falling back to CPU (no XNNPACK)", runErr);
+                Interpreter fallbackDet = loadCpuInterpreter(MODEL_DET, false);
+                if (fallbackDet != null) {
+                    mDetInterpreter.close();
+                    mDetInterpreter = fallbackDet;
+                    int[] fbShape = mDetInterpreter.getInputTensor(0).shape();
+                    boolean fbNhwc = !(fbShape.length == 4 && fbShape[1] == 3);
+                    if (fbShape.length == 4 && (fbShape[1] != (fbNhwc ? DET_SIZE : 3)
+                            || fbShape[2] != DET_SIZE
+                            || fbShape[3] != (fbNhwc ? 3 : DET_SIZE))) {
+                        mDetInterpreter.resizeInput(0, fbNhwc
+                                ? new int[]{1, DET_SIZE, DET_SIZE, 3}
+                                : new int[]{1, 3, DET_SIZE, DET_SIZE});
+                        mDetInterpreter.allocateTensors();
                     }
+                    detOutShape = mDetInterpreter.getOutputTensor(0).shape();
+                    runDetInference(mDetInterpreter, detOutShape, detInputObj, prob);
+                } else {
+                    throw runErr;
                 }
-            } else {
-                float[][][][] detOut = new float[1][1][DET_SIZE][DET_SIZE];
-                mDetInterpreter.run(detInputObj, detOut);
-                prob = detOut[0][0];
             }
 
-            boolean[] visited = new boolean[DET_SIZE * DET_SIZE];
-            int[] queue = new int[DET_SIZE * DET_SIZE];
-            int[] recShape = mRecInterpreter.getOutputTensor(0).shape();
-            int timeSteps = recShape.length >= 2 ? recShape[1] : 40;
-            int vocabSize = recShape.length >= 3 ? recShape[2] : 18385;
+            boolean[] visited = new boolean[scaledH * scaledW];
+            int[] queue = new int[scaledH * scaledW];
 
             int detectedCount = 0;
-            for (int sy = 0; sy < DET_SIZE && detectedCount < 40; sy++) {
-                for (int sx = 0; sx < DET_SIZE && detectedCount < 40; sx++) {
-                    int startIdx = sy * DET_SIZE + sx;
-                    if (visited[startIdx] || prob[sy][sx] <= 0.3f) continue;
+            for (int sy = 0; sy < scaledH && detectedCount < 60; sy++) {
+                for (int sx = 0; sx < scaledW && detectedCount < 60; sx++) {
+                    int startIdx = sy * scaledW + sx;
+                    if (visited[startIdx] || prob[sy][sx] <= 0.26f) continue;
 
                     int head = 0;
                     int tail = 0;
@@ -454,8 +940,8 @@ public class SmartSelectionEngine {
 
                     while (head < tail) {
                         int idx = queue[head++];
-                        int cy = idx / DET_SIZE;
-                        int cx = idx % DET_SIZE;
+                        int cy = idx / scaledW;
+                        int cx = idx % scaledW;
                         probSum += prob[cy][cx];
                         count++;
                         if (cx < minX) minX = cx;
@@ -463,54 +949,55 @@ public class SmartSelectionEngine {
                         if (cy < minY) minY = cy;
                         if (cy > maxY) maxY = cy;
 
-                        if (cx + 1 < DET_SIZE && !visited[idx + 1] && prob[cy][cx + 1] > 0.3f) {
+                        if (cx + 1 < scaledW && !visited[idx + 1] && prob[cy][cx + 1] > 0.26f) {
                             visited[idx + 1] = true;
                             queue[tail++] = idx + 1;
                         }
-                        if (cx - 1 >= 0 && !visited[idx - 1] && prob[cy][cx - 1] > 0.3f) {
+                        if (cx - 1 >= 0 && !visited[idx - 1] && prob[cy][cx - 1] > 0.26f) {
                             visited[idx - 1] = true;
                             queue[tail++] = idx - 1;
                         }
-                        if (cy + 1 < DET_SIZE && !visited[idx + DET_SIZE] && prob[cy + 1][cx] > 0.3f) {
-                            visited[idx + DET_SIZE] = true;
-                            queue[tail++] = idx + DET_SIZE;
+                        if (cy + 1 < scaledH && !visited[idx + scaledW] && prob[cy + 1][cx] > 0.26f) {
+                            visited[idx + scaledW] = true;
+                            queue[tail++] = idx + scaledW;
                         }
-                        if (cy - 1 >= 0 && !visited[idx - DET_SIZE] && prob[cy - 1][cx] > 0.3f) {
-                            visited[idx - DET_SIZE] = true;
-                            queue[tail++] = idx - DET_SIZE;
+                        if (cy - 1 >= 0 && !visited[idx - scaledW] && prob[cy - 1][cx] > 0.26f) {
+                            visited[idx - scaledW] = true;
+                            queue[tail++] = idx - scaledW;
                         }
                     }
 
                     int bw = maxX - minX + 1;
                     int bh = maxY - minY + 1;
-                    if (bw < 6 || bh < 6 || (probSum / count) < 0.45f) continue;
+                    if (bw < 4 || bh < 3 || (probSum / count) < 0.40f) continue;
+                    // Skip tall/square non-text shapes (icons, stickers, drawings like a shark fin)
+                    if (bh > scaledH * 0.055f && bw < bh * 1.15f) continue;
 
-                    int pad = Math.max(2, Math.min(24, (int) (0.35f * Math.min(bw, bh))));
-                    int x0 = Math.max(0, minX - pad);
-                    int y0 = Math.max(0, minY - pad);
-                    int x1 = Math.min(DET_SIZE, maxX + 1 + pad);
-                    int y1 = Math.min(DET_SIZE, maxY + 1 + pad);
+                    // Unshrink DBNet box & map back to full-resolution source bitmap
+                    int padX = Math.max(3, Math.round(0.45f * bh));
+                    int padY = Math.max(2, Math.round(0.35f * bh));
+                    float normL = Math.max(0f, (float) (minX - padX) / scaledW);
+                    float normT = Math.max(0f, (float) (minY - padY) / scaledH);
+                    float normR = Math.min(1f, (float) (maxX + 1 + padX) / scaledW);
+                    float normB = Math.min(1f, (float) (maxY + 1 + padY) / scaledH);
+                    if (normT < 0.035f || normB > 0.95f) continue;
 
-                    String text = recognizeLine(detBmp, x0, y0, x1 - x0, y1 - y0, timeSteps, vocabSize);
-                    if (text != null && !text.isEmpty()) {
-                        outTokens.add(new SmartToken(
-                                SmartToken.TYPE_TEXT,
-                                new RectF(
-                                        (float) x0 / DET_SIZE,
-                                        (float) y0 / DET_SIZE,
-                                        (float) x1 / DET_SIZE,
-                                        (float) y1 / DET_SIZE),
-                                text,
-                                null));
-                        detectedCount++;
-                    }
+                    outTokens.add(new SmartToken(
+                            SmartToken.TYPE_TEXT,
+                            new RectF(normL, normT, normR, normB),
+                            null,
+                            null));
+                    detectedCount++;
                 }
             }
             return detectedCount > 0;
         } catch (Throwable t) {
-            Log.w(TAG, "LiteRT: PP-OCRv5 inference failed, using heuristic fallback", t);
+            Log.w(TAG, "LiteRT: PP-OCRv5 inference failed", t);
             return false;
         } finally {
+            if (scaledBmp != null && !scaledBmp.isRecycled()) {
+                scaledBmp.recycle();
+            }
             if (detBmp != null && !detBmp.isRecycled()) {
                 detBmp.recycle();
             }
@@ -518,13 +1005,12 @@ public class SmartSelectionEngine {
     }
 
     @Nullable
-    private String recognizeLine(
-            @NonNull Bitmap detBmp, int x, int y, int w, int h, int timeSteps, int vocabSize) {
+    private String recognizeLine(@NonNull Bitmap sourceBmp, int x, int y, int w, int h) {
         if (mRecInterpreter == null || w <= 0 || h <= 0) return null;
         Bitmap crop = null;
         Bitmap resized = null;
         try {
-            crop = Bitmap.createBitmap(detBmp, x, y, w, h);
+            crop = Bitmap.createBitmap(sourceBmp, x, y, w, h);
             int rw = Math.max(1, Math.min(REC_W, Math.round((float) REC_H * w / h)));
             resized = Bitmap.createScaledBitmap(crop, rw, REC_H, true);
 
@@ -532,8 +1018,10 @@ public class SmartSelectionEngine {
             resized.getPixels(pixels, 0, rw, 0, 0, rw, REC_H);
 
             int[] recInShape = mRecInterpreter.getInputTensor(0).shape();
-            boolean recNhwc = recInShape.length == 4 && recInShape[3] == 3;
-            if (recInShape.length == 4 && (recInShape[1] <= 0 || recInShape[2] <= 0 || recInShape[3] <= 0)) {
+            boolean recNhwc = !(recInShape.length == 4 && recInShape[1] == 3);
+            if (recInShape.length == 4 && (recInShape[1] != (recNhwc ? REC_H : 3)
+                    || recInShape[2] != (recNhwc ? REC_W : REC_H)
+                    || recInShape[3] != (recNhwc ? 3 : REC_W))) {
                 mRecInterpreter.resizeInput(0, recNhwc
                         ? new int[]{1, REC_H, REC_W, 3}
                         : new int[]{1, 3, REC_H, REC_W});
@@ -568,10 +1056,36 @@ public class SmartSelectionEngine {
             }
 
             int[] actualRecOutShape = mRecInterpreter.getOutputTensor(0).shape();
-            int actualTimeSteps = actualRecOutShape.length >= 2 && actualRecOutShape[1] > 0 ? actualRecOutShape[1] : timeSteps;
-            int actualVocabSize = actualRecOutShape.length >= 3 && actualRecOutShape[2] > 0 ? actualRecOutShape[2] : vocabSize;
+            int actualTimeSteps = actualRecOutShape.length >= 2 && actualRecOutShape[1] > 0 ? actualRecOutShape[1] : 40;
+            int actualVocabSize = actualRecOutShape.length >= 3 && actualRecOutShape[2] > 0 ? actualRecOutShape[2] : 18385;
             float[][][] recOutput = new float[1][actualTimeSteps][actualVocabSize];
-            mRecInterpreter.run(recInputObj, recOutput);
+            try {
+                mRecInterpreter.run(recInputObj, recOutput);
+            } catch (Throwable recRunErr) {
+                Log.w(TAG, "LiteRT: Rec run failed, falling back to CPU (no XNNPACK)", recRunErr);
+                Interpreter fallbackRec = loadCpuInterpreter(MODEL_REC, false);
+                if (fallbackRec != null) {
+                    mRecInterpreter.close();
+                    mRecInterpreter = fallbackRec;
+                    int[] fbIn = mRecInterpreter.getInputTensor(0).shape();
+                    boolean fbNhwc = !(fbIn.length == 4 && fbIn[1] == 3);
+                    if (fbIn.length == 4 && (fbIn[1] != (fbNhwc ? REC_H : 3)
+                            || fbIn[2] != (fbNhwc ? REC_W : REC_H)
+                            || fbIn[3] != (fbNhwc ? 3 : REC_W))) {
+                        mRecInterpreter.resizeInput(0, fbNhwc
+                                ? new int[]{1, REC_H, REC_W, 3}
+                                : new int[]{1, 3, REC_H, REC_W});
+                        mRecInterpreter.allocateTensors();
+                    }
+                    actualRecOutShape = mRecInterpreter.getOutputTensor(0).shape();
+                    actualTimeSteps = actualRecOutShape.length >= 2 && actualRecOutShape[1] > 0 ? actualRecOutShape[1] : 40;
+                    actualVocabSize = actualRecOutShape.length >= 3 && actualRecOutShape[2] > 0 ? actualRecOutShape[2] : 18385;
+                    recOutput = new float[1][actualTimeSteps][actualVocabSize];
+                    mRecInterpreter.run(recInputObj, recOutput);
+                } else {
+                    throw recRunErr;
+                }
+            }
 
             StringBuilder sb = new StringBuilder();
             int prevId = 0;
@@ -586,15 +1100,33 @@ public class SmartSelectionEngine {
                     }
                 }
                 if (bestId != 0 && bestId != prevId && bestId < mDict.size()) {
-                    sb.append(mDict.get(bestId));
+                    String ch = mDict.get(bestId);
+                    if (isBasicTextChar(ch)) {
+                        sb.append(ch);
+                    }
                 }
                 prevId = bestId;
             }
-            return sb.toString().trim();
+            String result = sb.toString().trim();
+            return hasAlphaNumeric(result) ? result : "";
         } finally {
             if (resized != null && !resized.isRecycled()) resized.recycle();
             if (crop != null && !crop.isRecycled()) crop.recycle();
         }
+    }
+
+    private static boolean isBasicTextChar(@Nullable String s) {
+        if (s == null || s.isEmpty()) return false;
+        int cp = s.codePointAt(0);
+        // Basic ASCII printable (letters, digits, punctuation, space) + Latin-1 Supplement (accents, ñ, ¿, ¡)
+        return (cp >= 0x20 && cp <= 0x7E) || (cp >= 0xA0 && cp <= 0xFF);
+    }
+
+    private static boolean hasAlphaNumeric(@NonNull String s) {
+        for (int i = 0; i < s.length(); i++) {
+            if (Character.isLetterOrDigit(s.charAt(i))) return true;
+        }
+        return false;
     }
 
     /**
@@ -688,13 +1220,18 @@ public class SmartSelectionEngine {
 
                 Uri contentUri = FileProvider.getUriForFile(mContext, mContext.getPackageName() + ".overview.fileprovider", imageFile);
                 if (contentUri != null) {
+                    ClipData clipData = new ClipData(
+                            new android.content.ClipDescription("content", new String[]{"image/png"}),
+                            new ClipData.Item(contentUri));
                     Intent shareIntent = new Intent(Intent.ACTION_SEND);
                     shareIntent.setType("image/png");
                     shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                    shareIntent.setClipData(clipData);
                     shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    mMainHandler.post(() -> {
-                        mContext.startActivity(Intent.createChooser(shareIntent, "Compartir imagen").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                    });
+                    Intent chooser = Intent.createChooser(shareIntent, "Compartir imagen");
+                    chooser.setClipData(clipData);
+                    chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    mMainHandler.post(() -> mContext.startActivity(chooser));
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "Error sharing image token", t);

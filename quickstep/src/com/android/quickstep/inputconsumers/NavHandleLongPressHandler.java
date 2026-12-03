@@ -97,6 +97,9 @@ public class NavHandleLongPressHandler {
     @Nullable
     @VisibleForTesting
     final Runnable getLongPressRunnable(NavHandle navHandle, int displayId) {
+        if (!mContextualSearchStateManager.isContextualSearchSettingEnabled()) {
+            return null;
+        }
         boolean canInvokeCS = mContextualSearchInvoker.runContextualSearchInvocationChecksAndLogFailures();
         mPendingInvocation = true;
         Log.i(TAG, "Contextual Search invocation: invocation runnable created (canInvokeCS=" + canInvokeCS + ")");
@@ -154,6 +157,9 @@ public class NavHandleLongPressHandler {
     @VisibleForTesting
     final void onTouchStarted(NavHandle navHandle) {
         mPendingInvocation = false;
+        if (!mContextualSearchStateManager.isContextualSearchSettingEnabled()) {
+            return;
+        }
         Log.i(TAG, "Contextual Search invocation: touch started");
         startNavBarAnimation(navHandle);
     }

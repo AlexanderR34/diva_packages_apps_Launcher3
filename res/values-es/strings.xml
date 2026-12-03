@@ -284,6 +284,13 @@
 
     <!-- Visuals and blur customization -->
     <string name="interface_customization_title">Interfaz y efectos visuales</string>
+    <string name="allapps_bg_mode_title">Fondo del cajón de apps</string>
+    <string-array name="allapps_bg_mode_entries">
+        <item>Predeterminado</item>
+        <item>Claro</item>
+        <item>Oscuro</item>
+        <item>Desenfoque</item>
+    </string-array>
     <string name="allapps_opacity_title">Opacidad del cajón de apps</string>
     <string name="allapps_opacity_summary">Regula el nivel de opacidad y translucidez del fondo del cajón (100% sólido, valores menores aumentan la translucidez)</string>
     <string name="allapps_blur_intensity_title">Opacidad del cajón de apps</string>
@@ -346,6 +353,8 @@
     <string name="all_apps_search_bottom_summary">Colocar la barra de búsqueda flotando arriba de la barra de navegación en lugar de arriba</string>
     <string name="all_apps_categories_title">Categorías en el cajón (HyperOS)</string>
     <string name="all_apps_categories_summary">Organiza las apps por pestañas de categoría en la parte superior del cajón</string>
+    <string name="all_apps_color_filter_title">Barra de filtro por color (HyperOS)</string>
+    <string name="all_apps_color_filter_summary">Muestra la barra flotante de colores para agrupar apps por color de ícono</string>
     <string name="all_apps_cat_all">Todas</string>
     <string name="all_apps_cat_communication">Comunicación</string>
     <string name="all_apps_cat_entertainment">Entretenimiento</string>

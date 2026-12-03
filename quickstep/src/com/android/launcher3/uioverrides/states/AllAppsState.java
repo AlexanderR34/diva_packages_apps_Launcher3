@@ -124,6 +124,9 @@ public class AllAppsState extends LauncherState {
 
     @Override
     protected float getDepthUnchecked(ActivityContext context) {
+        if ("blur".equals(com.android.launcher3.Utilities.getAllAppsBgMode(context.asContext()))) {
+            return 1.0f;
+        }
         return shouldReduceWorkspaceBlurUsage(context.asContext())
                 ? 0f
                 : context.getDeviceProfile().getBottomSheetProfile().getBottomSheetDepth();
@@ -131,6 +134,9 @@ public class AllAppsState extends LauncherState {
 
     @Override
     public boolean shouldBlurWorkspace(Launcher launcher, LauncherState targetState) {
+        if ("blur".equals(com.android.launcher3.Utilities.getAllAppsBgMode(launcher))) {
+            return targetState == ALL_APPS || targetState == NORMAL;
+        }
         return !shouldReduceWorkspaceBlurUsage(launcher) && (targetState == ALL_APPS
                 || targetState == NORMAL);
     }

@@ -249,6 +249,25 @@ public class SettingsActivity extends FragmentActivity
 
             setPreferencesFromResource(R.xml.launcher_preferences, rootKey);
 
+            androidx.preference.SwitchPreference navHandleCirclePref =
+                    findPreference("pref_nav_handle_circle_search");
+            if (navHandleCirclePref != null) {
+                final String searchKey = "search_all_entrypoints_enabled";
+                boolean enabled = android.provider.Settings.Secure.getInt(
+                        requireContext().getContentResolver(),
+                        searchKey, 1) == 1;
+                navHandleCirclePref.setChecked(enabled);
+                navHandleCirclePref.setSummary(enabled ? "Rodea para buscar" : "Ninguno");
+                navHandleCirclePref.setOnPreferenceChangeListener((pref, newValue) -> {
+                    boolean val = Boolean.TRUE.equals(newValue);
+                    android.provider.Settings.Secure.putInt(
+                            requireContext().getContentResolver(),
+                            searchKey, val ? 1 : 0);
+                    pref.setSummary(val ? "Rodea para buscar" : "Ninguno");
+                    return true;
+                });
+            }
+
             PreferenceScreen screen = getPreferenceScreen();
             String[] customSubScreens = new String[] {
                 "pref_blur_apps_screen",
@@ -1225,6 +1244,14 @@ public class SettingsActivity extends FragmentActivity
                         });
                     }
                     return true;
+                case com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_BG_MODE:
+                    updateAllAppsBgSummary(preference);
+                    preference.setOnPreferenceClickListener(pref -> {
+                        getContext().startActivity(new android.content.Intent(
+                                getContext(), AllAppsBackgroundActivity.class));
+                        return true;
+                    });
+                    return true;
                 case com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_OPACITY:
                     if (preference instanceof androidx.preference.SeekBarPreference) {
                         ((androidx.preference.SeekBarPreference) preference).setValue(
@@ -1236,6 +1263,15 @@ public class SettingsActivity extends FragmentActivity
                             return true;
                         });
                     }
+                    return true;
+                case "nav_button_long_press_recents":
+                    setupNavQuickActionPref(preference, "nav_button_long_press_recents", "none");
+                    return true;
+                case "nav_button_long_press_home":
+                    setupNavQuickActionPref(preference, "nav_button_long_press_home", "assist");
+                    return true;
+                case "nav_button_long_press_back":
+                    setupNavQuickActionPref(preference, "nav_button_long_press_back", "none");
                     return true;
                 case "pref_navbar_zero_inset":
                     if (preference instanceof androidx.preference.TwoStatePreference) {
@@ -1300,9 +1336,74 @@ public class SettingsActivity extends FragmentActivity
                 }
             }
 
+            Preference bgPref = findPreference(com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_BG_MODE);
+            if (bgPref != null) {
+                updateAllAppsBgSummary(bgPref);
+            }
+            Preference opPref = findPreference(com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_OPACITY);
+            if (opPref instanceof androidx.preference.SeekBarPreference seekPref && getContext() != null) {
+                seekPref.setValue(com.android.launcher3.Utilities.getAllAppsOpacity(getContext()));
+            }
+
             if (mRestartOnResume) {
                 recreateActivityNow();
             }
+        }
+
+        private void setupNavQuickActionPref(Preference preference, String key, String defaultVal) {
+            if (!(preference instanceof androidx.preference.ListPreference listPref) || getContext() == null) {
+                return;
+            }
+            final String[] entries = {
+                    "Ninguno",
+                    "Rodea para buscar",
+                    "Abrir cámara",
+                    "Tomar una captura de pantalla",
+                    "Captura de pantalla parcial",
+                    "Ejecutar el asistente digital",
+                    "Cerrar aplicación actual",
+                    "Encender linterna",
+                    "Apagar pantalla"
+            };
+            final String[] values = {
+                    "none",
+                    "circle_to_search",
+                    "camera",
+                    "screenshot",
+                    "partial_screenshot",
+                    "assist",
+                    "kill_app",
+                    "torch",
+                    "power_off"
+            };
+            listPref.setEntries(entries);
+            listPref.setEntryValues(values);
+            final android.content.ContentResolver cr = getContext().getContentResolver();
+            String current = android.provider.Settings.Secure.getString(cr, key);
+            if (current == null || current.isEmpty()) current = defaultVal;
+            listPref.setValue(current);
+            int idx = listPref.findIndexOfValue(current);
+            listPref.setSummary(idx >= 0 ? entries[idx] : entries[0]);
+            listPref.setOnPreferenceChangeListener((p, newVal) -> {
+                String val = (String) newVal;
+                android.provider.Settings.Secure.putString(cr, key, val);
+                int newIdx = listPref.findIndexOfValue(val);
+                listPref.setSummary(newIdx >= 0 ? entries[newIdx] : entries[0]);
+                return true;
+            });
+        }
+
+        private void updateAllAppsBgSummary(Preference preference) {
+            if (preference == null || getContext() == null) return;
+            String mode = com.android.launcher3.Utilities.getAllAppsBgMode(getContext());
+            int opacity = com.android.launcher3.Utilities.getAllAppsOpacity(getContext());
+            String label = switch (mode) {
+                case "light" -> "Claro (" + opacity + "%)";
+                case "dark" -> "Oscuro (" + opacity + "%)";
+                case "blur" -> "Desenfoque";
+                default -> "Nativo (" + opacity + "%)";
+            };
+            preference.setSummary(label);
         }
 
         @Override

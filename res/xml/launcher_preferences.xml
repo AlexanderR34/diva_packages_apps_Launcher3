@@ -96,6 +96,13 @@
             android:defaultValue="true"
             android:persistent="true" />
 
+        <SwitchPreference
+            android:key="pref_nav_handle_circle_search"
+            android:title="Mantener pulsado el indicador de pantalla completa"
+            android:summary="Rodea para buscar"
+            android:defaultValue="true"
+            android:persistent="false" />
+
     </PreferenceCategory>
 
     <!-- Categoría: Cajón de aplicaciones -->
@@ -127,11 +134,24 @@
             android:persistent="true" />
 
         <SwitchPreference
+            android:key="pref_all_apps_color_filter"
+            android:title="@string/all_apps_color_filter_title"
+            android:summary="@string/all_apps_color_filter_summary"
+            android:dependency="pref_all_apps_categories"
+            android:defaultValue="true"
+            android:persistent="true" />
+
+        <SwitchPreference
             android:key="pref_allapps_items_label_hidden"
             android:title="@string/allapps_hide_labels_title"
             android:summary="@string/allapps_hide_labels_summary"
             android:defaultValue="false"
             android:persistent="true" />
+
+        <Preference
+            android:key="pref_allapps_bg_mode"
+            android:title="@string/allapps_bg_mode_title"
+            android:persistent="false" />
 
         <SeekBarPreference
             android:key="pref_allapps_opacity"
@@ -193,6 +213,21 @@
             android:title="@string/navbar_zero_inset_title"
             android:summary="@string/navbar_zero_inset_summary"
             android:defaultValue="false"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="nav_button_long_press_recents"
+            android:title="Mantener pulsado botón de Menú"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="nav_button_long_press_home"
+            android:title="Mantener pulsado el Botón de Inicio"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="nav_button_long_press_back"
+            android:title="Mantener pulsado el Botón de Atrás"
             android:persistent="false" />
 
         <ListPreference

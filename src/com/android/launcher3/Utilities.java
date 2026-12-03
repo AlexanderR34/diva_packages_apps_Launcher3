@@ -964,6 +964,20 @@ public final class Utilities {
     }
 
     /**
+     * Returns the user configured app drawer background mode:
+     * "default", "light", "dark", or "blur".
+     */
+    public static String getAllAppsBgMode(Context context) {
+        if (context == null) return "default";
+        try {
+            String mode = LauncherPrefs.get(context).get(LauncherPrefs.ALLAPPS_BG_MODE);
+            return mode != null ? mode : "default";
+        } catch (Exception e) {
+            return "default";
+        }
+    }
+
+    /**
      * Returns the user configured app drawer background blur intensity (0 to 100 percent).
      * Kept for backwards compatibility.
      */
@@ -1443,6 +1457,27 @@ public final class Utilities {
         if (context == null) return false;
         try {
             return LauncherPrefs.get(context).get(LauncherPrefs.ALL_APPS_CATEGORIES);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Checks if the HyperOS-style color filter bar in the app drawer is enabled.
+     */
+    public static boolean isAllAppsColorFilterEnabled(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.get(context).get(LauncherPrefs.ALL_APPS_COLOR_FILTER);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static boolean isRecentsVerticalEnabled(Context context) {
+        if (context == null) return false;
+        try {
+            return LauncherPrefs.getPrefs(context).getBoolean("pref_recents_vertical", false);
         } catch (Exception e) {
             return false;
         }

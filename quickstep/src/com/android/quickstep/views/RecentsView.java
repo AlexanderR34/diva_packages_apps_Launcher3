@@ -1661,6 +1661,9 @@ public abstract class RecentsView<
                         mVerticalGridScrollY = Utilities.boundToRange(
                                 mVerticalGridScrollY + dy, 0f, mMaxVerticalGridScrollY);
                         updatePageOffsets();
+        if (Utilities.isRecentsVerticalEnabled(getContext())) {
+            layoutVerticalTwoColumnGrid();
+        }
                         return true;
                     }
                     break;
@@ -2527,8 +2530,20 @@ public abstract class RecentsView<
                 int childCenter = child.getLeft() + child.getWidth() / 2;
                 float distanceFromCenter = (float) (childCenter - screenCenter) / Math.max(1, child.getWidth());
 
-                // Avoid fighting live-tile / window-to-card entrance animation on the centered running task
+                // Avoid fighting live-tile / window-to-card entrance animation on the centered running task,
+                // but still ensure its Z-order stays above neighboring stacked cards.
                 if (i == runningIdx && Math.abs(distanceFromCenter) < 0.02f && style != 0) {
+                    if (style == 2) {
+                        float runningZ = Math.max(0.5f, 20f + (distanceFromCenter * 4f));
+                        if (Math.abs(child.getTranslationZ() - runningZ) > 0.05f) {
+                            child.setTranslationZ(runningZ);
+                        }
+                    } else if (style == 3 || style == 4) {
+                        float runningZ = Math.max(0f, 12f - (Math.abs(distanceFromCenter) * 4f));
+                        if (Math.abs(child.getTranslationZ() - runningZ) > 0.05f) {
+                            child.setTranslationZ(runningZ);
+                        }
+                    }
                     continue;
                 }
 
@@ -4120,6 +4135,38 @@ public abstract class RecentsView<
         mEmptyRecentsMessageView.setLayoutParams(layoutParams);
     }
 
+    private void layoutVerticalTwoColumnGrid() {
+        int count = getTaskViewCount();
+        if (count == 0) return;
+
+        int viewW = getWidth();
+        int gap = Utilities.dpToPx(14);
+        int sidePad = Utilities.dpToPx(16);
+        int topPad = Utilities.dpToPx(96);
+        float targetCardW = (viewW - sidePad * 2 - gap) / 2f;
+
+        for (int i = 0; i < count; i++) {
+            TaskView tv = getTaskViewAt(i);
+            if (tv == null) continue;
+            int tvW = tv.getWidth();
+            int tvH = tv.getHeight();
+            if (tvW <= 0 || tvH <= 0) continue;
+
+            float scale = targetCardW / tvW;
+            int col = i % 2;
+            int row = i / 2;
+            float targetX = sidePad + col * (targetCardW + gap) - tv.getLeft();
+            float targetY = topPad + row * (tvH * scale + gap) - tv.getTop();
+
+            tv.setPivotX(0f);
+            tv.setPivotY(0f);
+            tv.setScaleX(scale);
+            tv.setScaleY(scale);
+            tv.setTranslationX(targetX);
+            tv.setTranslationY(targetY);
+        }
+    }
+
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         // If we're going to a state without overview panel, avoid unnecessary onLayout that
@@ -4138,6 +4185,9 @@ public abstract class RecentsView<
         mLastComputedTaskStartPushOutDistance = null;
         mLastComputedTaskEndPushOutDistance = null;
         updatePageOffsets();
+        if (Utilities.isRecentsVerticalEnabled(getContext())) {
+            layoutVerticalTwoColumnGrid();
+        }
         runActionOnRemoteHandles(
                 remoteTargetHandle -> remoteTargetHandle.getTaskViewSimulator()
                         .setScroll(getScrollOffset()));
@@ -4163,6 +4213,9 @@ public abstract class RecentsView<
     public void setOffsetMidpointIndexOverride(int offsetMidpointIndexOverride) {
         mOffsetMidpointIndexOverride = offsetMidpointIndexOverride;
         updatePageOffsets();
+        if (Utilities.isRecentsVerticalEnabled(getContext())) {
+            layoutVerticalTwoColumnGrid();
+        }
     }
 
     private void updatePageOffsets() {
@@ -5823,6 +5876,9 @@ public abstract class RecentsView<
     private void setTaskModalness(float modalness) {
         mTaskModalness = modalness;
         updatePageOffsets();
+        if (Utilities.isRecentsVerticalEnabled(getContext())) {
+            layoutVerticalTwoColumnGrid();
+        }
         if (getSelectedTaskView() != null) {
             for (TaskView taskView : getTaskViews()) {
                 taskView.setModalness(modalness);

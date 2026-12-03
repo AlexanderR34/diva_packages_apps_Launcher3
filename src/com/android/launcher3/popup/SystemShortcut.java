@@ -510,6 +510,33 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                 return new RenameApp(activityContext, itemInfo, originalView, cn);
             };
 
+    public static final Factory<ActivityContext> EDIT_FOLDER =
+            (activityContext, itemInfo, originalView) -> {
+                if (!(itemInfo instanceof com.android.launcher3.model.data.FolderInfo folderInfo)) {
+                    return null;
+                }
+                return new EditFolder<>(activityContext, folderInfo, originalView);
+            };
+
+    public static class EditFolder<T extends ActivityContext> extends SystemShortcut<T> {
+        private final com.android.launcher3.model.data.FolderInfo mFolderInfo;
+
+        EditFolder(T target, com.android.launcher3.model.data.FolderInfo folderInfo,
+                @NonNull View originalView) {
+            super(R.drawable.gm_edit_24,
+                    R.string.rename_app_shortcut_label, target,
+                    folderInfo, originalView);
+            mFolderInfo = folderInfo;
+        }
+
+        @Override
+        public void onClick(View view) {
+            dismissTaskMenuView();
+            com.android.launcher3.folder.HyperFolderEditorDialog.show(
+                    view.getContext(), mFolderInfo, mOriginalView);
+        }
+    }
+
     public static class RenameApp<T extends ActivityContext> extends SystemShortcut<T> {
         @NonNull
         final ComponentName mComponentName;

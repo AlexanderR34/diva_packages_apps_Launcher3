@@ -17,8 +17,10 @@
 package com.android.launcher3.widget;
 
 import android.app.WallpaperColors;
+import android.appwidget.AppWidgetHostView;
 import android.content.Context;
 import android.util.SparseIntArray;
+import android.widget.RemoteViews;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -53,7 +55,30 @@ public class LocalColorExtractor {
      */
     @Nullable
     public ColorsOverride applyColorsOverride(Context base, SparseIntArray override) {
-        return null;
+        if (base == null || override == null || override.size() == 0) {
+            return null;
+        }
+        final RemoteViews.ColorResources colorResources =
+                RemoteViews.ColorResources.create(base, override);
+        if (colorResources == null) {
+            return null;
+        }
+        colorResources.apply(base);
+        return new ColorsOverride() {
+            @Override
+            public void applyTo(Context context) {
+                if (context != null) {
+                    colorResources.apply(context);
+                }
+            }
+
+            @Override
+            public void applyTo(AppWidgetHostView widget) {
+                if (widget != null) {
+                    widget.setColorResources(override);
+                }
+            }
+        };
     }
 
     /**

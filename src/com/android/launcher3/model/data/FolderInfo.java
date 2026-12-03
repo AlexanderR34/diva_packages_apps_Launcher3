@@ -58,6 +58,16 @@ public class FolderInfo extends CollectionInfo {
 
     public static final int FLAG_MANUAL_FOLDER_NAME = 0x00000008;
 
+    public static final int LAYOUT_1X1 = 0;
+    public static final int LAYOUT_3X1 = 1;
+    public static final int LAYOUT_1X3 = 2;
+    public static final int LAYOUT_2X2 = 3;
+    public static final int LAYOUT_3X3 = 4;
+    public static final int LAYOUT_4X2 = 5;
+    public static final int LAYOUT_4X3 = 6;
+    private static final int LAYOUT_SHIFT = 8;
+    private static final int LAYOUT_MASK = 0x7 << LAYOUT_SHIFT;
+
     /**
      * Different states of folder label.
      */
@@ -83,6 +93,24 @@ public class FolderInfo extends CollectionInfo {
     }
 
     public int options;
+
+    public int getFolderLayout() {
+        return (options & LAYOUT_MASK) >>> LAYOUT_SHIFT;
+    }
+
+    public void setFolderLayout(int layout) {
+        int clamped = Math.max(LAYOUT_1X1, Math.min(LAYOUT_4X3, layout));
+        options = (options & ~LAYOUT_MASK) | (clamped << LAYOUT_SHIFT);
+        switch (clamped) {
+            case LAYOUT_3X1 -> { spanX = 3; spanY = 1; }
+            case LAYOUT_1X3 -> { spanX = 1; spanY = 3; }
+            case LAYOUT_2X2 -> { spanX = 2; spanY = 2; }
+            case LAYOUT_3X3 -> { spanX = 3; spanY = 3; }
+            case LAYOUT_4X2 -> { spanX = 4; spanY = 2; }
+            case LAYOUT_4X3 -> { spanX = 4; spanY = 3; }
+            default -> { spanX = 1; spanY = 1; }
+        }
+    }
 
     public FolderNameInfos suggestedFolderNames;
 

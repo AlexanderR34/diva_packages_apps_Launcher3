@@ -134,6 +134,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     FolderGridOrganizer mPreviewVerifier;
     final ClippedFolderIconLayoutRule mPreviewLayoutRule;
     private final PreviewItemManager mPreviewItemManager;
+    private final HyperFolderRenderer mHyperRenderer = new HyperFolderRenderer();
     private PreviewItemDrawingParams mTmpParams = new PreviewItemDrawingParams(0, 0, 0);
     private final List<ItemInfo> mCurrentPreviewItems = new ArrayList<>();
 
@@ -626,6 +627,12 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
         if (!mBackgroundIsVisible) return;
 
+        if (mInfo != null && mInfo.getFolderLayout() != FolderInfo.LAYOUT_1X1) {
+            mHyperRenderer.draw(canvas, this, mInfo);
+            drawDot(canvas);
+            return;
+        }
+
         mPreviewItemManager.recomputePreviewDrawingParams();
 
         if (!mBackground.drawingDelegated()) {
@@ -768,6 +775,13 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (event.getAction() == MotionEvent.ACTION_UP
+                && mInfo != null
+                && mInfo.getFolderLayout() != FolderInfo.LAYOUT_1X1
+                && !mLongPressHelper.hasPerformedLongPress()
+                && mHyperRenderer.handleTap(event.getX(), event.getY(), this, mActivity)) {
+            return true;
+        }
         return onDelegateTouchEvent(event);
     }
 

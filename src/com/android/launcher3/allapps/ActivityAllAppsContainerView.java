@@ -164,6 +164,17 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private com.android.launcher3.pageindicators.PageIndicatorDots mHorizontalPageIndicator;
     private android.widget.LinearLayout mCategoryBarContainer;
     private int mSelectedCategory = 0;
+    private int mSelectedColorBucket = HyperColorGroupHelper.COLOR_NONE;
+    private android.widget.LinearLayout mColorBarContainer;
+    private float mColorWaveProgress = 1f;
+    private float mColorWaveCx = 0f;
+    private float mColorWaveCy = 0f;
+    private int mColorWaveColor = 0;
+    private android.animation.ValueAnimator mColorWaveAnimator;
+    private final Path mColorWaveClipPath = new Path();
+    private final RectF mColorWaveRect = new RectF();
+    private final Paint mColorWavePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final java.util.List<View> mColorDotViews = new java.util.ArrayList<>();
     private final java.util.Map<String, Integer> mAppCategoryCache = new java.util.HashMap<>();
     private final java.util.List<android.widget.TextView> mCategoryTabViews = new java.util.ArrayList<>();
     private final java.util.List<View> mCategoryIndicatorViews = new java.util.ArrayList<>();
@@ -317,6 +328,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mAH.get(SEARCH).setup(mSearchRecyclerView,
                 /* Filter out A-Z apps */ itemInfo -> false);
         initCategoryBar();
+        initColorBar();
         initHorizontalPagedViews();
         rebindAdapters(true /* force */);
         float cornerRadius = Themes.getDialogCornerRadius(getContext());
@@ -400,9 +412,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     private final com.android.launcher3.LauncherPrefChangeListener mOpacityChangeListener = key -> {
         if (com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_OPACITY.equals(key)
+                || com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_BG_MODE.equals(key)
                 || com.android.launcher3.LauncherPrefs.KEY_TASKBAR_ALLAPPS_OPACITY.equals(key)
                 || com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_BLUR_INTENSITY.equals(key)
                 || com.android.launcher3.LauncherPrefs.KEY_TASKBAR_ALLAPPS_BLUR_INTENSITY.equals(key)) {
+            if (com.android.launcher3.LauncherPrefs.KEY_ALLAPPS_BG_MODE.equals(key)) {
+                setInsets(mInsets);
+                updateCategoryBar();
+            }
             invalidateHeader();
             if (mScrimView != null) {
                 mScrimView.invalidate();
@@ -412,7 +429,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 || com.android.launcher3.LauncherPrefs.KEY_ALL_APPS_SEARCH_BOTTOM.equals(key)) {
             updateAllAppsSearchVisibility();
         } else if (com.android.launcher3.LauncherPrefs.KEY_DRAWER_PAGED.equals(key)
-                || com.android.launcher3.LauncherPrefs.KEY_ALL_APPS_CATEGORIES.equals(key)) {
+                || com.android.launcher3.LauncherPrefs.KEY_ALL_APPS_CATEGORIES.equals(key)
+                || com.android.launcher3.LauncherPrefs.KEY_ALL_APPS_COLOR_FILTER.equals(key)) {
             updateHorizontalPagedMode();
         }
     };
@@ -433,11 +451,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mActivityContext.addOnDeviceProfileChangeListener(this);
         com.android.launcher3.LauncherPrefs.get(getContext()).addListener(mOpacityChangeListener,
                 com.android.launcher3.LauncherPrefs.ALLAPPS_OPACITY,
+                com.android.launcher3.LauncherPrefs.ALLAPPS_BG_MODE,
                 com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_OPACITY,
                 com.android.launcher3.LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
                 com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY,
                 com.android.launcher3.LauncherPrefs.DRAWER_PAGED,
                 com.android.launcher3.LauncherPrefs.ALL_APPS_CATEGORIES,
+                com.android.launcher3.LauncherPrefs.ALL_APPS_COLOR_FILTER,
                 com.android.launcher3.LauncherPrefs.ALL_APPS_SEARCH_BOTTOM,
                 com.android.launcher3.LauncherPrefs.SHOW_ALL_APPS_SEARCH);
     }
@@ -448,11 +468,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mActivityContext.removeOnDeviceProfileChangeListener(this);
         com.android.launcher3.LauncherPrefs.get(getContext()).removeListener(mOpacityChangeListener,
                 com.android.launcher3.LauncherPrefs.ALLAPPS_OPACITY,
+                com.android.launcher3.LauncherPrefs.ALLAPPS_BG_MODE,
                 com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_OPACITY,
                 com.android.launcher3.LauncherPrefs.ALLAPPS_BLUR_INTENSITY,
                 com.android.launcher3.LauncherPrefs.TASKBAR_ALLAPPS_BLUR_INTENSITY,
                 com.android.launcher3.LauncherPrefs.DRAWER_PAGED,
                 com.android.launcher3.LauncherPrefs.ALL_APPS_CATEGORIES,
+                com.android.launcher3.LauncherPrefs.ALL_APPS_COLOR_FILTER,
                 com.android.launcher3.LauncherPrefs.ALL_APPS_SEARCH_BOTTOM,
                 com.android.launcher3.LauncherPrefs.SHOW_ALL_APPS_SEARCH);
     }
@@ -955,14 +977,25 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     int getBackgroundColor() {
+        String bgMode = Utilities.getAllAppsBgMode(getContext());
         int opacity = getEffectiveOpacity();
+        if ("blur".equals(bgMode)) {
+            int frostAlpha = Math.round(opacity * 0.45f * 2.55f);
+            return ColorUtils.setAlphaComponent(mBottomSheetBackgroundColorBlurFallback, frostAlpha);
+        }
+        int alpha = Math.round(opacity * 2.55f);
+        if ("light".equals(bgMode)) {
+            return ColorUtils.setAlphaComponent(Color.WHITE, alpha);
+        }
+        if ("dark".equals(bgMode)) {
+            return ColorUtils.setAlphaComponent(Color.BLACK, alpha);
+        }
         if (opacity >= 100) {
             return mBottomSheetBackgroundColorBlurFallback;
         }
         // Faux-blur frosted appearance: blend base theme surface with subtle frost tint
         int frostedBase = ColorUtils.blendARGB(mBottomSheetBackgroundColorBlurFallback,
                 mBottomSheetBackgroundColorOverBlur, 0.35f);
-        int alpha = Math.round(opacity * 2.55f);
         return ColorUtils.setAlphaComponent(frostedBase, alpha);
     }
 
@@ -1327,8 +1360,15 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
         setLayoutParams(mlp);
 
+        boolean customBg = !"default".equals(Utilities.getAllAppsBgMode(getContext()));
+        if (mBottomSheetHandleArea != null) {
+            mBottomSheetHandleArea.setVisibility(customBg ? GONE : VISIBLE);
+        }
         if (!grid.isVerticalBarLayout() || FeatureFlags.enableResponsiveWorkspace()) {
-            int topPadding = grid.getAllAppsProfile().getPadding().top;
+            boolean showCategories = Utilities.isAllAppsCategoriesEnabled(getContext()) && !isSearching();
+            int topPadding = customBg
+                    ? (showCategories ? 0 : insets.top + Utilities.dpToPx(6))
+                    : grid.getAllAppsProfile().getPadding().top;
             setPadding(grid.getAllAppsProfile().getLeftRightMargin(), topPadding,
                     grid.getAllAppsProfile().getLeftRightMargin(), 0);
         }
@@ -1511,15 +1551,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mCategoryBarContainer.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         mCategoryBarContainer.setGravity(android.view.Gravity.CENTER_VERTICAL);
         mCategoryBarContainer.setPadding(
-                Utilities.dpToPx(8), Utilities.dpToPx(6), Utilities.dpToPx(8), Utilities.dpToPx(6));
-
-        android.graphics.drawable.GradientDrawable barBg = new android.graphics.drawable.GradientDrawable();
-        barBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-        barBg.setCornerRadius(Utilities.dpToPx(24));
-        barBg.setColor(0xC81C1C20);
-        barBg.setStroke(Utilities.dpToPx(1), 0x38FFFFFF);
-        mCategoryBarContainer.setBackground(barBg);
-        mCategoryBarContainer.setElevation(Utilities.dpToPx(2));
+                Utilities.dpToPx(4), Utilities.dpToPx(4), Utilities.dpToPx(4), Utilities.dpToPx(4));
+        mCategoryBarContainer.setBackground(null);
+        mCategoryBarContainer.setElevation(0f);
 
         android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(context);
         hsv.setHorizontalScrollBarEnabled(false);
@@ -1547,24 +1581,21 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             final int catIndex = i;
             android.widget.LinearLayout tabItem = new android.widget.LinearLayout(context);
             tabItem.setOrientation(android.widget.LinearLayout.VERTICAL);
-            tabItem.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            tabItem.setGravity(android.view.Gravity.CENTER);
             tabItem.setPadding(
-                    Utilities.dpToPx(10), Utilities.dpToPx(6), Utilities.dpToPx(10), Utilities.dpToPx(4));
+                    Utilities.dpToPx(16), Utilities.dpToPx(8), Utilities.dpToPx(16), Utilities.dpToPx(8));
 
             android.widget.TextView tv = new android.widget.TextView(context);
             tv.setText(catLabels[i]);
-            tv.setTextSize(15f);
+            tv.setTextSize(14f);
             tv.setSingleLine(true);
 
             View indicator = new View(context);
-            android.widget.LinearLayout.LayoutParams indLp =
-                    new android.widget.LinearLayout.LayoutParams(
-                            Utilities.dpToPx(18), Utilities.dpToPx(2.5f));
-            indLp.topMargin = Utilities.dpToPx(4);
+            indicator.setVisibility(GONE);
 
             tabItem.addView(tv, new android.widget.LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            tabItem.addView(indicator, indLp);
+            tabItem.addView(indicator, new android.widget.LinearLayout.LayoutParams(0, 0));
             tabItem.setOnClickListener(v -> {
                 mSelectedCategory = catIndex;
                 refreshCategoryTabsUi();
@@ -1573,8 +1604,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
             mCategoryTabViews.add(tv);
             mCategoryIndicatorViews.add(indicator);
-            tabsRow.addView(tabItem, new android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            android.widget.LinearLayout.LayoutParams tabLp =
+                    new android.widget.LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tabLp.setMargins(Utilities.dpToPx(4), 0, Utilities.dpToPx(4), 0);
+            tabsRow.addView(tabItem, tabLp);
         }
 
         hsv.addView(tabsRow, new android.widget.FrameLayout.LayoutParams(
@@ -1583,8 +1617,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
         android.widget.ImageButton settingsBtn = new android.widget.ImageButton(context);
         settingsBtn.setImageResource(R.drawable.ic_setting);
-        settingsBtn.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        settingsBtn.setColorFilter(android.graphics.Color.WHITE);
+        android.graphics.drawable.GradientDrawable settingsBg =
+                new android.graphics.drawable.GradientDrawable();
+        settingsBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        settingsBg.setColor(0xF5FFFFFF);
+        settingsBtn.setBackground(settingsBg);
+        settingsBtn.setColorFilter(0xFF1F2937);
         settingsBtn.setPadding(Utilities.dpToPx(8), Utilities.dpToPx(8), Utilities.dpToPx(8), Utilities.dpToPx(8));
         settingsBtn.setOnClickListener(v -> {
             android.content.Intent intent = new android.content.Intent(
@@ -1592,8 +1630,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
         });
-        mCategoryBarContainer.addView(settingsBtn, new android.widget.LinearLayout.LayoutParams(
-                Utilities.dpToPx(36), Utilities.dpToPx(36)));
+        android.widget.LinearLayout.LayoutParams settingsLp =
+                new android.widget.LinearLayout.LayoutParams(
+                        Utilities.dpToPx(38), Utilities.dpToPx(38));
+        settingsLp.leftMargin = Utilities.dpToPx(8);
+        mCategoryBarContainer.addView(settingsBtn, settingsLp);
 
         mCategoryBarContainer.setVisibility(GONE);
         LayoutParams barLp = new LayoutParams(
@@ -1613,30 +1654,17 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         for (int i = 0; i < mCategoryTabViews.size(); i++) {
             boolean selected = (i == mSelectedCategory);
             android.widget.TextView tv = mCategoryTabViews.get(i);
-            tv.setTextColor(selected ? android.graphics.Color.WHITE : 0xB3FFFFFF);
+            tv.setTextColor(selected ? android.graphics.Color.WHITE : 0xFF1F2937);
             tv.setTypeface(null, selected
                     ? android.graphics.Typeface.BOLD
                     : android.graphics.Typeface.NORMAL);
             if (tv.getParent() instanceof View tabParent) {
-                if (selected) {
-                    android.graphics.drawable.GradientDrawable pill =
-                            new android.graphics.drawable.GradientDrawable();
-                    pill.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-                    pill.setCornerRadius(Utilities.dpToPx(16));
-                    pill.setColor(android.graphics.Color.argb(
-                            68,
-                            android.graphics.Color.red(accentColor),
-                            android.graphics.Color.green(accentColor),
-                            android.graphics.Color.blue(accentColor)));
-                    pill.setStroke(Utilities.dpToPx(1), android.graphics.Color.argb(
-                            140,
-                            android.graphics.Color.red(accentColor),
-                            android.graphics.Color.green(accentColor),
-                            android.graphics.Color.blue(accentColor)));
-                    tabParent.setBackground(pill);
-                } else {
-                    tabParent.setBackground(null);
-                }
+                android.graphics.drawable.GradientDrawable pill =
+                        new android.graphics.drawable.GradientDrawable();
+                pill.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+                pill.setCornerRadius(Utilities.dpToPx(20));
+                pill.setColor(selected ? accentColor : 0xF5FFFFFF);
+                tabParent.setBackground(pill);
             }
             View ind = mCategoryIndicatorViews.get(i);
             ind.setBackgroundColor(android.graphics.Color.TRANSPARENT);
@@ -1664,7 +1692,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             barLp.topMargin = Utilities.dpToPx(4);
         } else {
             barLp.addRule(ALIGN_PARENT_TOP);
-            barLp.topMargin = mInsets.top + Utilities.dpToPx(22);
+            boolean customBg = !"default".equals(Utilities.getAllAppsBgMode(getContext()));
+            barLp.topMargin = mInsets.top + Utilities.dpToPx(customBg ? 4 : 22);
         }
         mCategoryBarContainer.setLayoutParams(barLp);
 
@@ -1709,6 +1738,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mHorizontalPager.setLayoutParams(pagerLp);
         }
         applyCategoryFilter();
+        updateColorBar();
         updateSearchBarLayout();
     }
 
@@ -1743,18 +1773,166 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mSearchContainer.setLayoutParams(searchLp);
     }
 
+    private void initColorBar() {
+        Context context = getContext();
+        mColorBarContainer = new android.widget.LinearLayout(context) {
+            @Override
+            protected void dispatchDraw(Canvas canvas) {
+                if (mColorWaveProgress < 1f && getWidth() > 0 && getHeight() > 0) {
+                    int save = canvas.save();
+                    mColorWaveRect.set(0f, 0f, getWidth(), getHeight());
+                    float corner = Utilities.dpToPx(24);
+                    mColorWaveClipPath.reset();
+                    mColorWaveClipPath.addRoundRect(
+                            mColorWaveRect, corner, corner, Path.Direction.CW);
+                    canvas.clipPath(mColorWaveClipPath);
+
+                    float maxR = getWidth();
+                    float r1 = Utilities.dpToPx(8) + mColorWaveProgress * maxR;
+                    float fade = 1f - mColorWaveProgress;
+                    mColorWavePaint.setStyle(Paint.Style.STROKE);
+                    mColorWavePaint.setColor(mColorWaveColor);
+                    mColorWavePaint.setAlpha((int) (145f * fade));
+                    mColorWavePaint.setStrokeWidth(Utilities.dpToPx(10) * (0.4f + 0.6f * fade));
+                    canvas.drawCircle(mColorWaveCx, mColorWaveCy, r1, mColorWavePaint);
+
+                    mColorWavePaint.setAlpha((int) (75f * fade));
+                    mColorWavePaint.setStrokeWidth(Utilities.dpToPx(5) * (0.4f + 0.6f * fade));
+                    canvas.drawCircle(mColorWaveCx, mColorWaveCy, r1 * 0.68f, mColorWavePaint);
+                    canvas.restoreToCount(save);
+                }
+                super.dispatchDraw(canvas);
+            }
+        };
+        mColorBarContainer.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        mColorBarContainer.setGravity(android.view.Gravity.CENTER);
+        mColorBarContainer.setClipChildren(false);
+        mColorBarContainer.setClipToPadding(false);
+        mColorBarContainer.setPadding(
+                Utilities.dpToPx(14), Utilities.dpToPx(10), Utilities.dpToPx(14), Utilities.dpToPx(10));
+
+        android.graphics.drawable.GradientDrawable pillBg =
+                new android.graphics.drawable.GradientDrawable();
+        pillBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        pillBg.setCornerRadius(Utilities.dpToPx(24));
+        pillBg.setColor(0xEBFFFFFF);
+        mColorBarContainer.setBackground(pillBg);
+        mColorBarContainer.setElevation(Utilities.dpToPx(4));
+
+        mColorDotViews.clear();
+        for (int i = 0; i < HyperColorGroupHelper.DOT_COLORS.length; i++) {
+            final int bucket = i;
+            View dot = new View(context);
+            dot.setOnClickListener(v -> {
+                mSelectedColorBucket = (mSelectedColorBucket == bucket)
+                        ? HyperColorGroupHelper.COLOR_NONE
+                        : bucket;
+                triggerColorBarShockwave(
+                        v.getLeft() + v.getWidth() * 0.5f,
+                        v.getTop() + v.getHeight() * 0.5f,
+                        HyperColorGroupHelper.DOT_COLORS[bucket]);
+                refreshColorDotsUi();
+                applyCategoryFilter();
+            });
+            mColorDotViews.add(dot);
+            android.widget.LinearLayout.LayoutParams lp =
+                    new android.widget.LinearLayout.LayoutParams(
+                            Utilities.dpToPx(18), Utilities.dpToPx(18));
+            lp.setMargins(Utilities.dpToPx(6), Utilities.dpToPx(2), Utilities.dpToPx(6), Utilities.dpToPx(2));
+            mColorBarContainer.addView(dot, lp);
+        }
+
+        LayoutParams barLp = new LayoutParams(
+                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        barLp.addRule(ALIGN_PARENT_BOTTOM);
+        barLp.addRule(CENTER_HORIZONTAL);
+        barLp.bottomMargin = Utilities.dpToPx(72);
+        addView(mColorBarContainer, barLp);
+        refreshColorDotsUi();
+        updateColorBar();
+    }
+
+    private void triggerColorBarShockwave(float cx, float cy, int color) {
+        if (mColorBarContainer == null) {
+            return;
+        }
+        if (mColorWaveAnimator != null) {
+            mColorWaveAnimator.cancel();
+        }
+        mColorWaveCx = cx;
+        mColorWaveCy = cy;
+        mColorWaveColor = color;
+        mColorWaveProgress = 0f;
+        mColorWaveAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        mColorWaveAnimator.setDuration(420L);
+        mColorWaveAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        mColorWaveAnimator.addUpdateListener(anim -> {
+            mColorWaveProgress = (float) anim.getAnimatedValue();
+            if (mColorBarContainer != null) {
+                mColorBarContainer.invalidate();
+            }
+        });
+        mColorWaveAnimator.start();
+    }
+
+    private boolean isColorFilterBarVisible() {
+        return Utilities.isAllAppsCategoriesEnabled(getContext())
+                && Utilities.isAllAppsColorFilterEnabled(getContext())
+                && !isSearching();
+    }
+
+    private void updateColorBar() {
+        if (mColorBarContainer == null) {
+            return;
+        }
+        boolean showColorBar = isColorFilterBarVisible();
+        mColorBarContainer.setVisibility(showColorBar ? VISIBLE : GONE);
+        if (!showColorBar && mSelectedColorBucket != HyperColorGroupHelper.COLOR_NONE) {
+            mSelectedColorBucket = HyperColorGroupHelper.COLOR_NONE;
+            refreshColorDotsUi();
+        }
+        applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
+    }
+
+    private void refreshColorDotsUi() {
+        for (int i = 0; i < mColorDotViews.size(); i++) {
+            boolean selected = (i == mSelectedColorBucket);
+            android.graphics.drawable.GradientDrawable d =
+                    new android.graphics.drawable.GradientDrawable();
+            d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            d.setColor(HyperColorGroupHelper.DOT_COLORS[i]);
+            if (selected) {
+                d.setStroke(Utilities.dpToPx(2.5f), 0xFF1F2937);
+            }
+            mColorDotViews.get(i).setBackground(d);
+            mColorDotViews.get(i).setScaleX(selected ? 1.25f : 1f);
+            mColorDotViews.get(i).setScaleY(selected ? 1.25f : 1f);
+        }
+    }
+
     private void applyCategoryFilter() {
         AdapterHolder mainHolder = mAH.get(AdapterHolder.MAIN);
         if (mainHolder == null || mainHolder.mAppsList == null) {
             return;
         }
         boolean showCategories = Utilities.isAllAppsCategoriesEnabled(getContext()) && !isSearching();
-        if (!showCategories || mSelectedCategory == 0) {
+        final int cat = showCategories ? mSelectedCategory : 0;
+        final int colorBucket = isColorFilterBarVisible()
+                ? mSelectedColorBucket
+                : HyperColorGroupHelper.COLOR_NONE;
+
+        if (cat == 0 && colorBucket == HyperColorGroupHelper.COLOR_NONE) {
             mainHolder.mAppsList.updateItemFilter(mPersonalMatcher);
         } else {
-            final int cat = mSelectedCategory;
-            mainHolder.mAppsList.updateItemFilter(info ->
-                    mPersonalMatcher.test(info) && matchesAppCategory(info, cat));
+            mainHolder.mAppsList.updateItemFilter(info -> {
+                if (!mPersonalMatcher.test(info)) return false;
+                if (cat != 0 && !matchesAppCategory(info, cat)) return false;
+                if (colorBucket != HyperColorGroupHelper.COLOR_NONE
+                        && info instanceof com.android.launcher3.model.data.AppInfo appInfo) {
+                    return HyperColorGroupHelper.getColorBucket(appInfo) == colorBucket;
+                }
+                return true;
+            });
         }
         if (Utilities.isDrawerPagedEnabled(getContext()) && mHorizontalPager != null) {
             mHorizontalPager.rebuildPages();
@@ -1802,7 +1980,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     private void applyAdapterSideAndBottomPaddings(DeviceProfile grid) {
-        int bottomPadding = Math.max(mInsets.bottom, mNavBarScrimHeight);
+        int extraColorBarSpace = isColorFilterBarVisible() ? Utilities.dpToPx(76) : 0;
+        int bottomPadding = Math.max(mInsets.bottom, mNavBarScrimHeight) + extraColorBarSpace;
         mAH.forEach(adapterHolder -> {
             adapterHolder.mPadding.bottom = bottomPadding;
             adapterHolder.mPadding.left = grid.getAllAppsProfile().getPadding().left;
@@ -1999,6 +2178,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         float backgroundAlpha = Color.alpha(backgroundColor) / 255.0f;
         mHeaderPaint.setColor(backgroundColor);
         mHeaderPaint.setAlpha((int) (backgroundAlpha * 255));
+
+        if (!"default".equals(Utilities.getAllAppsBgMode(getContext()))) {
+            mTmpRectF.set(0f, Math.max(0f, translationY), canvas.getWidth(), bottomWithOffset);
+            mTmpPath.reset();
+            mTmpPath.addRect(mTmpRectF, Direction.CW);
+            canvas.drawPath(mTmpPath, mHeaderPaint);
+            return;
+        }
 
         mTmpRectF.set(
                 leftWithScale,

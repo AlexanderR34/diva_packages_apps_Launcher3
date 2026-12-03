@@ -171,6 +171,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name="com.android.launcher3.settings.AllAppsBackgroundActivity"
+            android:label="@string/allapps_bg_mode_title"
+            android:theme="@style/HomeSettings.Theme"
+            android:exported="false" />
+
         <provider
             android:name="com.android.launcher3.testing.TestInformationProvider"
             android:authorities="${applicationId}.TestInfo"

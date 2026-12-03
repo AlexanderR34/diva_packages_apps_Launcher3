@@ -400,6 +400,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val ALL_APPS_CATEGORIES = backedUpItem(KEY_ALL_APPS_CATEGORIES, false)
 
+        const val KEY_ALL_APPS_COLOR_FILTER: String = "pref_all_apps_color_filter"
+
+        @JvmField
+        val ALL_APPS_COLOR_FILTER = backedUpItem(KEY_ALL_APPS_COLOR_FILTER, true)
+
         const val KEY_HIDDEN_APP_PACKAGES: String = "pref_hidden_app_packages"
 
         @JvmField
@@ -502,6 +507,11 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
 
         @JvmField
         val ALLAPPS_OPACITY = backedUpItem(KEY_ALLAPPS_OPACITY, 70)
+
+        const val KEY_ALLAPPS_BG_MODE: String = "pref_allapps_bg_mode"
+
+        @JvmField
+        val ALLAPPS_BG_MODE = backedUpItem(KEY_ALLAPPS_BG_MODE, "default")
 
         const val KEY_ALLAPPS_BLUR_INTENSITY: String = "pref_allapps_blur_intensity"
 

@@ -716,6 +716,19 @@
 
     <!-- Visuals and blur customization -->
     <string name="interface_customization_title">Visuals &amp; interface</string>
+    <string name="allapps_bg_mode_title">App drawer background</string>
+    <string-array name="allapps_bg_mode_entries">
+        <item>Default</item>
+        <item>Light</item>
+        <item>Dark</item>
+        <item>Blur</item>
+    </string-array>
+    <string-array name="allapps_bg_mode_values" translatable="false">
+        <item>default</item>
+        <item>light</item>
+        <item>dark</item>
+        <item>blur</item>
+    </string-array>
     <string name="allapps_opacity_title">App drawer opacity</string>
     <string name="allapps_opacity_summary">Adjust background opacity and translucency in the app drawer (100% solid, lower values increase translucency)</string>
     <string name="allapps_blur_intensity_title">App drawer opacity</string>
@@ -778,6 +791,8 @@
     <string name="all_apps_search_bottom_summary">Place the drawer search bar floating above the navigation bar instead of at the top</string>
     <string name="all_apps_categories_title">App drawer categories (HyperOS)</string>
     <string name="all_apps_categories_summary">Organize apps by category tabs at the top of the drawer</string>
+    <string name="all_apps_color_filter_title">Color filter bar (HyperOS)</string>
+    <string name="all_apps_color_filter_summary">Show floating color dots to group apps by icon color</string>
     <string name="all_apps_cat_all">All</string>
     <string name="all_apps_cat_communication">Communication</string>
     <string name="all_apps_cat_entertainment">Entertainment</string>

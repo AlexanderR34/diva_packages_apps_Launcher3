@@ -204,6 +204,10 @@ public class TaskOverlayFactory {
             }
         }
 
+        public void triggerSelectMode() {
+            endLiveTileMode(this::enterSelectMode);
+        }
+
         public void enterSelectMode() {
             RecentsView recentsView = mTaskContainer.getTaskView().getRecentsView();
             if (recentsView != null && mTaskContainer.getTask() != null && mTaskContainer.getTask().key != null) {
